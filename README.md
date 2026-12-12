@@ -306,10 +306,10 @@ The project is organized into four major milestones.
 
 **Goal:** Build the core CRM application using the established Claude Code Harness.
 
-- [ ] Initialize backend project.
+- [x] Initialize backend project.
 - [ ] Initialize frontend project.
-- [ ] Configure PostgreSQL.
-- [ ] Configure Flyway migrations.
+- [x] Configure PostgreSQL.
+- [x] Configure Flyway migrations.
 - [ ] Implement authentication.
 - [ ] Implement workspace management.
 - [ ] Implement workspace membership and roles.
@@ -323,7 +323,7 @@ The project is organized into four major milestones.
 - [ ] Implement support ticket management.
 - [ ] Implement order management.
 - [ ] Implement audit logging.
-- [ ] Configure OpenAPI documentation.
+- [x] Configure OpenAPI documentation.
 - [ ] Add unit and integration tests.
 - [ ] Add workspace isolation tests.
 - [ ] Configure CI pipeline.

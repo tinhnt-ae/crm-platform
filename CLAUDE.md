@@ -4,9 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-The repo currently contains only `README.md` (the project spec). No backend, frontend, build tooling, tests or CI exist yet, so there are no build/lint/test commands. Current focus is **M1 — Claude Code Harness**, before any CRM code. When you add tooling, add its commands here, including how to run a single test.
+Backend is scaffolded in `backend/` (Kotlin, Spring Boot 4, Gradle, Flyway, springdoc, Testcontainers); module packages exist but contain no business code yet. `frontend/` is still empty. Current focus is M1 (Claude Code harness) plus the start of M2. The README's milestone checklists are the source of truth for what is done.
 
-The README's directory layout (`backend/`, `frontend/`, `database/`, `docs/`, `scripts/`, `.claude/{rules,skills,agents,hooks,settings.json}`, `.github/workflows/`) is the *intended* structure. Create directories incrementally; don't scaffold them all up front.
+## Commands
+
+Run two ways (details in `backend/README.md`):
+
+- Everything in Docker: `docker compose --profile full up --build`
+- DB in Docker, backend local: `docker compose up -d db`, then `cd backend && ./gradlew bootRun`
+
+Backend, from `backend/`: `./gradlew build` (compile + tests + lint), `./gradlew test`, single test `./gradlew test --tests 'com.crmplatform.CrmApplicationTests'`, `./gradlew ktlintFormat`, `./gradlew ktlintCheck detekt`. Tests use Testcontainers, so Docker must be running. No frontend commands yet.
 
 ## What this project is
 

@@ -1,0 +1,11 @@
+# Developer defaults, active when SPRING_PROFILES_ACTIVE=local.
+# Set automatically by `./gradlew bootRun` (see build.gradle.kts) and by the docker compose `full` profile.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/crm}
+    username: ${DB_USERNAME:crm}
+    password: ${DB_PASSWORD:crm}
+
+logging:
+  level:
+    com.crmplatform: DEBUG
