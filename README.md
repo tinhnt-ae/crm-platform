@@ -278,16 +278,16 @@ The project is organized into four major milestones.
 **Goal:** Establish a reliable Claude Code development workflow.
 
 - [ ] Review Claude Code capabilities and configuration.
-- [ ] Define project-level instructions in `CLAUDE.md`.
+- [x] Define project-level instructions in `CLAUDE.md`.
 - [ ] Define engineering standards.
-- [ ] Create scoped rules.
-- [ ] Design the initial skill structure.
+- [x] Create scoped rules.
+- [x] Design the initial skill structure.
 - [ ] Implement `implement-feature`.
 - [ ] Implement `review-code`.
 - [ ] Implement `generate-tests`.
 - [ ] Implement `investigate-bug`.
 - [ ] Configure agent permissions.
-- [ ] Configure hooks for relevant automated checks.
+- [x] Configure hooks for relevant automated checks.
 - [ ] Evaluate whether specialized agents are necessary.
 - [ ] Configure required MCP integrations.
 - [ ] Define context management conventions.
@@ -307,7 +307,7 @@ The project is organized into four major milestones.
 **Goal:** Build the core CRM application using the established Claude Code Harness.
 
 - [x] Initialize backend project.
-- [ ] Initialize frontend project.
+- [x] Initialize frontend project.
 - [x] Configure PostgreSQL.
 - [x] Configure Flyway migrations.
 - [ ] Implement authentication.
@@ -434,14 +434,16 @@ The initial project will not attempt to:
 
 | Milestone | Status |
 |---|---|
-| M1 — Claude Code Harness | Not started |
-| M2 — CRM Foundation | Not started |
+| M1 — Claude Code Harness | In progress |
+| M2 — CRM Foundation | In progress (backend scaffold done) |
 | M3 — Subscription and Billing | Not started |
 | M4 — Portfolio Release | Not started |
 
-**Current focus:** M1 — Claude Code Harness.
+**Current focus:** M1 — Claude Code Harness, with the parts of M2 that the harness depends on (project scaffold, code conventions, lint and test tooling) running in parallel.
 
-The immediate priority is to establish a working development workflow with Claude Code before expanding into CRM implementation.
+The immediate priority is to establish a working development workflow with Claude Code. Feature work (authentication, workspaces, CRM modules) waits until the four skills have been tried on a real task and the remaining M1 items are settled.
+
+M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place. The four skills are skeletons that have not been run on a real task yet. Agent permissions are minimal (only a `.env` read deny). Engineering standards, agents, MCP, context conventions, evaluation and the limitations doc are not started.
 
 ---
 

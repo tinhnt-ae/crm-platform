@@ -4,6 +4,17 @@
 
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
+# Make node reachable in non-interactive shells (nvm is not on PATH by default).
+ensure_node() {
+  command -v node >/dev/null 2>&1 && return 0
+  [ -s "$HOME/.nvm/nvm.sh" ] || return 1
+  # shellcheck disable=SC1091
+  . "$HOME/.nvm/nvm.sh" --no-use >/dev/null 2>&1
+  v="$(cat "$root/frontend/.nvmrc" 2>/dev/null)"
+  nvm use "${v:-default}" >/dev/null 2>&1 || nvm use default >/dev/null 2>&1
+  command -v node >/dev/null 2>&1
+}
+
 if command -v jq >/dev/null 2>&1; then
   active="$(jq -r '.stop_hook_active // false')"
   [ "$active" = "true" ] && exit 0
@@ -18,15 +29,22 @@ if [ -x "$root/backend/gradlew" ]; then
 fi
 
 if [ -f "$root/frontend/package.json" ] && [ -d "$root/frontend/node_modules" ]; then
-  cd "$root/frontend" || exit 0
-  if command -v npm >/dev/null 2>&1 && grep -q '"lint"' package.json; then
-    out="$(npm run --silent lint 2>&1)" || fail="${fail}Frontend lint failed:\n${out}\n\n"
-  fi
-  if [ -x node_modules/.bin/prettier ]; then
-    out="$(node_modules/.bin/prettier --check . 2>&1)" || fail="${fail}Prettier check failed:\n${out}\n\n"
-  fi
-  if [ -f tsconfig.json ] && [ -x node_modules/.bin/tsc ]; then
-    out="$(node_modules/.bin/tsc --noEmit 2>&1)" || fail="${fail}TypeScript check failed:\n${out}\n\n"
+  if ensure_node; then
+    cd "$root/frontend" || exit 2
+    run_script() {
+      if command -v pnpm >/dev/null 2>&1; then pnpm run --silent "$1"; else npm run --silent "$1"; fi
+    }
+    if grep -q '"lint"' package.json; then
+      out="$(run_script lint 2>&1)" || fail="${fail}Frontend lint failed:\n${out}\n\n"
+    fi
+    if [ -x node_modules/.bin/prettier ]; then
+      out="$(node_modules/.bin/prettier --check . 2>&1)" || fail="${fail}Prettier check failed:\n${out}\n\n"
+    fi
+    if [ -f tsconfig.json ] && grep -q '"typecheck"' package.json; then
+      out="$(run_script typecheck 2>&1)" || fail="${fail}TypeScript check failed:\n${out}\n\n"
+    fi
+  else
+    fail="${fail}Frontend checks were skipped: node was not found (install it or run nvm install; see frontend/.nvmrc).\n\n"
   fi
 fi
 

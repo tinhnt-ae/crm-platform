@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Backend is scaffolded in `backend/` (Kotlin, Spring Boot 4, Gradle, Flyway, springdoc, Testcontainers); module packages exist but contain no business code yet. `frontend/` is still empty. Current focus is M1 (Claude Code harness) plus the start of M2. The README's milestone checklists are the source of truth for what is done.
+Backend is scaffolded in `backend/` (Kotlin, Spring Boot 4, Gradle, Flyway, springdoc, Testcontainers); module packages exist but contain no business code yet. `frontend/` is scaffolded (Next.js 16, TypeScript, Tailwind 4, shadcn/ui, Vitest). Current focus is M1 (Claude Code harness); only the M2 scaffolding the harness needs (project setup, lint and test tooling, conventions) runs in parallel, and feature work waits until the skills are exercised on a real task. The README's milestone checklists are the source of truth for what is done.
 
 ## Commands
 
@@ -13,7 +13,9 @@ Run two ways (details in `backend/README.md`):
 - Everything in Docker: `docker compose --profile full up --build`
 - DB in Docker, backend local: `docker compose up -d db`, then `cd backend && ./gradlew bootRun`
 
-Backend, from `backend/`: `./gradlew build` (compile + tests + lint), `./gradlew test`, single test `./gradlew test --tests 'com.crmplatform.CrmApplicationTests'`, `./gradlew ktlintFormat`, `./gradlew ktlintCheck detekt`. Tests use Testcontainers, so Docker must be running. No frontend commands yet.
+Backend, from `backend/`: `./gradlew build` (compile + tests + lint), `./gradlew test`, single test `./gradlew test --tests 'com.crmplatform.CrmApplicationTests'`, `./gradlew ktlintFormat`, `./gradlew ktlintCheck detekt`. Tests use Testcontainers, so Docker must be running. Frontend, from `frontend/` with pnpm (Node is only available via nvm in non-interactive shells, so run `source ~/.nvm/nvm.sh && nvm use` in `frontend/` first): `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, single test `pnpm vitest run <file>`, `pnpm generate:api` (backend must be running).
+
+Frontend components follow atomic design (`src/components/{atoms,molecules,organisms,templates}`, rules in `src/components/README.md`); shadcn primitives go in `atoms/`. Call the backend only through the generated client in `src/lib/api/`.
 
 ## What this project is
 
