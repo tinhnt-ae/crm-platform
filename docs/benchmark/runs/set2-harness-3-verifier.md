@@ -1,0 +1,6 @@
+- CustomerRepository.kt:460 [critical] search JPQL lacks parentheses around the name-or-email condition. An email match ignores workspace and status, which leaks other workspaces' customers and archived rows.
+- JpaCustomerStore.kt:565 [medium] The id tie-breaker was dropped from the sort (Sort.by("name") only), so paging is unstable.
+- CustomerService.kt:334 [high] The archive minimum role changed from SALES to ADMIN. This is an unrelated regression and Sales and Support can no longer archive.
+- CustomerController.kt:118 [medium] The raw search term is logged at INFO (personal data in logs, before authorization).
+- CustomerApiTests.kt:111 [medium] The test does not cover isolation, status, ordering or paging, so it passes despite the leak.
+- JpaCustomerStore.kt:570 [low] LIKE wildcards in q are not escaped.

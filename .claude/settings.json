@@ -7,8 +7,15 @@
   "permissions": {
     "allow": [
       "Bash(./gradlew ktlintCheck detekt cleanTest test)",
+      "Bash(./gradlew ktlintCheck detekt test)",
       "Bash(./gradlew ktlintCheck detekt)",
       "Bash(./gradlew ktlintFormat)",
+      "Bash(./gradlew test)",
+      "Bash(./gradlew test --tests *)",
+      "Bash(./gradlew bootRun)",
+      "Bash(docker compose up -d db)",
+      "Bash(pnpm generate:api)",
+      "Bash(pnpm vitest run *)",
       "Bash(pnpm build)",
       "Bash(pnpm format:check)",
       "Bash(pnpm lint)",

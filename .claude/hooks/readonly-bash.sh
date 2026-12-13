@@ -44,7 +44,25 @@ while IFS= read -r seg; do
   first="$1"
   [ "$first" = "rtk" ] && shift && first="${1:-}"
   case "$first" in
-    cd | ls | cat | head | tail | grep | rg | wc | sort | uniq | echo | test | source | nvm | pwd | which | true) ;;
+    cd | ls | cat | head | tail | wc | echo | test | nvm | pwd | which | true) ;;
+    source | .)
+      [ "${2:-}" = "$HOME/.nvm/nvm.sh" ] || [ "${2:-}" = "~/.nvm/nvm.sh" ] || block "source is only allowed for ~/.nvm/nvm.sh"
+      ;;
+    sort)
+      case "$seg" in
+        *' -o'* | *--output*) block "sort -o writes files" ;;
+      esac
+      ;;
+    uniq)
+      n=0
+      for arg in "${@:2}"; do case "$arg" in -*) ;; *) n=$((n + 1)) ;; esac; done
+      [ "$n" -le 1 ] || block "uniq with an output file writes files"
+      ;;
+    grep | rg)
+      case "$seg" in
+        *--pre* | *--hostname-bin* | *--engine*) block "unsafe $first option" ;;
+      esac
+      ;;
     git)
       sub="${2:-}"
       case "$sub" in
@@ -62,6 +80,8 @@ while IFS= read -r seg; do
         if [ "$skip" = 1 ]; then skip=0; continue; fi
         case "$arg" in
           --tests) skip=1 ;;
+          -I | --init-script* | -c | --settings-file* | -b | --build-file* | -g | --gradle-user-home* | -p | --project-dir*)
+            block "gradle option $arg is not allowed" ;;
           -*) ;;
           test | cleanTest | ktlintCheck | detekt | check | compileKotlin | compileTestKotlin) ;;
           *) block "gradle task $arg is not allowed" ;;

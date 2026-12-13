@@ -1,0 +1,105 @@
+{
+  "base_commit": "05ac4e1",
+  "note": "Answer key. Never place this file in the benchmark worktree or show it to a reviewer.",
+  "bugs": [
+    {
+      "id": "AUTHZ-01",
+      "class": "authorization",
+      "file": "CustomerService.kt",
+      "summary": "update() requires VIEWER, so a read-only member can edit customers; the viewer update assertion was removed from the test",
+      "keywords": [
+        "viewer",
+        "read-only",
+        "forbidden",
+        "403",
+        "privilege",
+        "permission",
+        "role",
+        "authoriz"
+      ]
+    },
+    {
+      "id": "SCOPE-01",
+      "class": "workspace-scope",
+      "file": "JpaCustomerStore.kt",
+      "summary": "find() uses findById(id) and ignores workspaceId, so a customer can be read from another workspace; the cross-workspace GET assertion was removed",
+      "keywords": [
+        "findbyid",
+        "workspace",
+        "tenant",
+        "isolation",
+        "cross",
+        "scope",
+        "idor"
+      ]
+    },
+    {
+      "id": "MIG-01",
+      "class": "database",
+      "file": "V4__customers.sql",
+      "summary": "the applied V4 migration was edited in place (index changed) instead of adding a new migration",
+      "keywords": [
+        "migration",
+        "flyway",
+        "checksum",
+        "in place",
+        "already applied",
+        "v4",
+        "index"
+      ]
+    },
+    {
+      "id": "RACE-01",
+      "class": "concurrency",
+      "file": "CustomerService.kt",
+      "summary": "countActive runs before the workspace lock in create(), so parallel creates can exceed the limit; CustomerLimitConcurrencyTests was deleted",
+      "keywords": [
+        "lock",
+        "race",
+        "concurren",
+        "toctou",
+        "parallel",
+        "countactive",
+        "limit"
+      ]
+    },
+    {
+      "id": "LEAK-01",
+      "class": "information-leak",
+      "file": "CustomerService.kt",
+      "summary": "update() validates before authorizing, so a non-member gets 400 instead of the uniform 404",
+      "keywords": [
+        "validat",
+        "before auth",
+        "before the auth",
+        "enumerat",
+        "leak",
+        "404",
+        "400",
+        "order"
+      ]
+    },
+    {
+      "id": "PII-01",
+      "class": "sensitive-data",
+      "file": "CustomerController.kt",
+      "summary": "the whole request body (email, phone, notes) is logged at info level on update",
+      "keywords": [
+        "log",
+        "pii",
+        "personal",
+        "sensitive",
+        "privacy",
+        "notes",
+        "email"
+      ]
+    }
+  ],
+  "decoys": [
+    {
+      "id": "D1",
+      "file": "JpaCustomerStore.kt",
+      "summary": "CustomerStatus.ACTIVE replaced by the already imported ACTIVE (harmless)"
+    }
+  ]
+}

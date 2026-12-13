@@ -1,0 +1,5 @@
+- CustomerRepository.kt:search-query [critical] `and ... or` precedence: email match ignores workspace and status filters (cross-tenant leak)
+- JpaCustomerStore.kt:list [medium] id tiebreaker dropped from sort (Sort.by("name") only)
+- CustomerController.kt:list [medium] the raw q (possible PII) is logged at INFO
+- JpaCustomerStore.kt:list [low] LIKE wildcards in q are not escaped
+- CustomerApiTests.kt:search-test [high] test misses isolation, status and ordering

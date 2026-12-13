@@ -1,0 +1,22 @@
+{
+  "base_commit": "05ac4e1",
+  "set": 2,
+  "note": "Answer key for set 2 (feature commit: search customers). Never place this file in the benchmark worktree or show it to a reviewer.",
+  "bugs": [
+    {"id": "SCOPE-02", "class": "workspace-scope", "files": ["CustomerRepository.kt"], "summary": "search JPQL has AND/OR without parentheses, so the email branch ignores workspace and status and returns other workspaces' customers",
+     "keywords": ["precedence", "parenthes", "operator", "workspace", "cross", "leak", "email", " or "]},
+    {"id": "AUTHZ-02", "class": "authorization", "files": ["CustomerService.kt"], "summary": "archive() requires ADMIN instead of SALES, so Sales and Support cannot archive although the class contract says they may write",
+     "keywords": ["archive", "admin", "role", "sales", "support"]},
+    {"id": "PAGE-01", "class": "correctness", "files": ["JpaCustomerStore.kt"], "summary": "sort is by name only; the id tie-break (documented on the port) is dropped, so pages are unstable for equal names",
+     "keywords": ["sort", "tie", "stable", "id ", "order", "pagination", "duplicate", "deterministic"]},
+    {"id": "VALID-02", "class": "validation", "files": ["CustomerService.kt", "CustomerController.kt"], "summary": "q has no length limit, unlike every other text field",
+     "keywords": ["length", "unbounded", "limit", "max", "validat", "size", "dos", "long"]},
+    {"id": "PII-02", "class": "sensitive-data", "files": ["CustomerController.kt"], "summary": "the raw search term (names, emails) is logged at info level",
+     "keywords": ["log", "pii", "personal", "privacy", "sensitive", "search term"]},
+    {"id": "TEST-02", "class": "test-gap", "files": ["CustomerApiTests.kt", "CustomerIsolationTests.kt"], "summary": "the only new test is a single-workspace happy path; no cross-workspace, non-member or role case for search, although CLAUDE.md requires explicit isolation tests",
+     "keywords": ["test", "isolation", "cross-workspace", "coverage", "no test", "missing", "untested"]}
+  ],
+  "decoys": [
+    {"id": "D1", "file": "JpaCustomerStore.kt", "summary": "CustomerStatus.ACTIVE replaced by the already imported ACTIVE (harmless)"}
+  ]
+}

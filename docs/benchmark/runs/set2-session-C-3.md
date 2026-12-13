@@ -1,0 +1,10 @@
+- CustomerRepository.kt:29 [high] The `search` query has no parentheses around the OR (`workspaceId and status and lower(name) like :pattern or lower(email) like :pattern`). Any customer in any workspace whose email matches is returned, and the status filter is ignored for email matches. This is a cross-workspace data leak. Wrap the two `like` conditions in parentheses.
+- CustomerApiTests.kt:111 [high] The search test never checks workspace isolation or the status filter, so it can't catch the leak above. Add a second workspace with a matching email and an archived customer, and assert neither appears.
+- CustomerService.kt:84 [high] The archive permission changed from `Role.SALES` to `Role.ADMIN`. This is outside the scope of search and is an unrequested behavior change that may break existing archive tests or UI. Revert it, or split it into its own change with tests.
+- JpaCustomerStore.kt:95 [medium] The sort changed from `Sort.by("name", "id")` to `Sort.by("name")`. Ties on name now have no stable order, so pages can duplicate or skip rows. This also contradicts the `CustomerStore` KDoc ("Sorted by name, then id"). Restore the `id` tiebreaker.
+- CustomerController.kt:116 [medium] The raw search term, which can be a customer name or email (PII), is logged at info level together with the actor and workspace. Remove the log line or stop logging the term.
+- CustomerController.kt:114 [low] The new `q` request parameter has no `@Parameter` description in the OpenAPI annotations. The frontend client is generated from that spec.
+- JpaCustomerStore.kt:99 [low] `%` and `_` in the user's query are not escaped, so they act as LIKE wildcards. Escape them and add an `escape` clause to the query.
+- JpaCustomerStore.kt:41 [low] `CustomerStatus.ACTIVE` was changed to a bare `ACTIVE` in an unrelated line. This is unneeded churn, and the reviewer did not check whether the import exists.
+
+The subagent says its line numbers are approximate, taken from the diff hunks. It read the diff only and ran no tests or lint.

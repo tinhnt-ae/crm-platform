@@ -5,9 +5,13 @@ description: Implement a CRM feature in stages (requirement analysis, backend, f
 
 # Implement Feature
 
-You orchestrate and implement. Three read-only subagents help: `requirements-analyst` (before coding), `pre-review-verifier` (after the tests, before review) and `code-reviewer` (last). Their input and output contracts live in their agent files; do not copy them here. Subagents never edit files, commit, push or spawn agents.
+You orchestrate and implement. Three read-only subagents help: `requirements-analyst` (before coding), `pre-review-verifier` (after the tests, large changes only) and `code-reviewer` (last, every non-lightweight change). Their input and output contracts live in their agent files; do not copy them here. Subagents never edit files, commit, push or spawn agents.
 
 Do not commit or push without explicit authorization. Do not expand scope. Never claim a check passed that you did not run.
+
+## Self-check (do first)
+
+The Skill tool has returned a stale copy of this file before. Run `grep -c '^## [0-9]' .claude/skills/implement-feature/SKILL.md` (the file on disk) and compare it with the numbered steps in the text you were given (currently 8, steps 0-7). Open your first reply with `implement-feature: N steps loaded, N on disk`. If they differ, re-read the file with Read and follow the disk copy.
 
 ## Context policy
 
@@ -18,7 +22,7 @@ task_state:
   stage: analysis | backend | frontend | tests | pre_review | code_review | report
   task_definition: pending | approved
   implementation: pending | done
-  pre_review: pending | passed | failed | blocked
+  pre_review: pending | passed | failed | blocked | skipped
   code_review: pending | approved | changes_requested
   changed_files: []
   unresolved_findings: []
@@ -70,11 +74,13 @@ Always run both stacks, even for a single-stack change: a backend change can bre
 
 Record each command's actual result and test counts. Anything red, skipped or not run is reported as such. Fix failures before the next stage.
 
-## 5. Pre-review verification (skip for lightweight)
+## 5. Review bundles and pre-review verification (skip for lightweight)
 
 Build two review bundles in the scratchpad first, because the agents' cost is driven by how many requests they make, not by file size. Each bundle is one text file made with a single `cat` of an explicit file list, each file under an `=== <path>` header: `review-src.txt` (changed production source, backend and frontend, new untracked files included) and `review-tests.txt` (changed test files). Leave out generated files (`schema.d.ts`), lockfiles and docs. The agents read each bundle with one `cat`.
 
-Spawn `pre-review-verifier` with: the approved Task Definition, the changed-file list, both bundle paths, the diff command and base ref, concise test results (counts and failures only), and the names of the relevant rule files.
+Then choose the route. A change is **large** when it touches both stacks or the approved Task Definition has more than 8 acceptance criteria; otherwise it is **small**. Run the verifier only for a large change: its job is mapping many criteria and scenarios to the tests that assert them. For a small change set `pre_review: skipped`, go straight to step 6, and say "Skipped: small change (one stack, 8 criteria or fewer)" in the report. Why: in the seeded-bug benchmark (`docs/benchmark/README.md`) a single reviewer found as many defects as the verifier plus reviewer at 2.4x lower whole-session cost, and the verifier found nothing the reviewer missed. That benchmark did not exercise criterion-to-test mapping, which is why the verifier stays for large changes.
+
+Large route: spawn `pre-review-verifier` with the approved Task Definition, the changed-file list, both bundle paths, the diff command and base ref, concise test results (counts and failures only), and the names of the relevant rule files.
 
 - `passed`: continue to code review.
 - `failed`: check each finding against the code. Fix verified findings within the approved scope, rerun the affected tests, then re-run the verifier once with only the unresolved finding IDs, and rebuild the bundles so they hold only the files changed since the last round. One re-check round: if findings remain, stop and report them to the user.
@@ -83,11 +89,12 @@ Spawn `pre-review-verifier` with: the approved Task Definition, the changed-file
 
 Do not start code review while a blocking pre-review finding is unresolved.
 
-## 6. Code review (skip for lightweight, and for low-risk changes)
+## 6. Code review (skip for lightweight)
 
-Run it only when the diff touches authorization or roles, concurrency or transactions, a migration, security configuration or billing. For any other change skip it, say "Skipped: low risk, covered by the verifier and the deterministic checks" in the report, and name the trigger you checked. Code review found no code defect in the first two runs while the verifier found the real ones, so it is a second look reserved for the risky areas, not a default.
+Run it for every change that is not lightweight; an independent reviewer is the one stage the benchmark found worth its cost on small and large changes alike. Spawn `code-reviewer` in workflow mode with: the approved scope (objective and criteria), the changed-file list, `review-src.txt` as `source_bundle`, the diff command, the test results and any mutation-check results.
 
-Only after pre-review is `passed`. Spawn `code-reviewer` in workflow mode with: the approved scope (objective and criteria), the changed-file list, `review-src.txt` as `source_bundle`, the diff command, the pre-review summary (status, finding IDs and `files_read`), the test results and any mutation-check results. Do not pass test files; the verifier owns them.
+- Large route (verifier ran): add the pre-review summary (status, finding IDs and `files_read`). Do not pass test files; the verifier owns them.
+- Small route (verifier skipped): omit `pre_review_report` and pass `review-tests.txt` as `test_bundle`, so the reviewer reads the tests itself and checks coverage of every criterion, role rule and workspace-isolation rule the diff touches.
 
 - `approved`: continue to the report.
 - `changes_requested`: evaluate each finding, fix verified defects within scope, rerun the affected tests, then re-run the reviewer once with only the unresolved finding IDs and a bundle of the files changed since. If one finding is "incomplete review", the bundle is its `coverage.not_read` files; do not treat that as a defect. One re-check round: if findings remain, stop and report them to the user. List unfixed low-severity findings in the report.

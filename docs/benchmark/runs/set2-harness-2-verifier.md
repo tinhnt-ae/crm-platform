@@ -1,0 +1,5 @@
+- CustomerRepository.kt:search [critical] The JPQL OR is not parenthesised, so a q match leaks customers across workspaces and statuses.
+- JpaCustomerStore.kt:list [medium] The sort dropped the id tiebreaker (Sort.by("name", "id") became Sort.by("name")).
+- JpaCustomerStore.kt:list [medium] LIKE wildcards % and _ in q are not escaped.
+- CustomerController.kt:list [medium] The raw search term is logged at INFO, which writes customer PII to the logs.
+- CustomerApiTests.kt [medium] The search test has no coverage for isolation, status, ordering or paging.
