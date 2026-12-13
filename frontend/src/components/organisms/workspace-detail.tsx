@@ -15,6 +15,7 @@ import { Badge } from "@/components/atoms/badge";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { TextLink } from "@/components/atoms/text-link";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
+import { WorkspaceContacts } from "@/components/organisms/workspace-contacts";
 import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
 import { WorkspaceMembers } from "@/components/organisms/workspace-members";
 import { roleLabel } from "@/lib/api/members";
@@ -31,7 +32,8 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "ready"; workspace: Workspace };
 
-export type WorkspaceSection = "customers" | "members" | "settings";
+export type WorkspaceSection =
+  "customers" | "contacts" | "members" | "settings";
 
 const SECTION_COPY: Record<
   WorkspaceSection,
@@ -40,6 +42,10 @@ const SECTION_COPY: Record<
   customers: {
     title: "Customers",
     subtitle: "People and companies you sell to or support.",
+  },
+  contacts: {
+    title: "Contacts",
+    subtitle: "The people you talk to at each customer.",
   },
   members: {
     title: "Members",
@@ -170,6 +176,9 @@ export function WorkspaceDetail({
       </div>
       {section === "customers" ? (
         <WorkspaceCustomers workspace={workspace} />
+      ) : null}
+      {section === "contacts" ? (
+        <WorkspaceContacts workspace={workspace} />
       ) : null}
       {section === "members" ? (
         <WorkspaceMembers

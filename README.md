@@ -315,7 +315,7 @@ The project is organized into four major milestones.
 - [x] Implement workspace membership and roles.
 - [x] Implement workspace-level authorization.
 - [x] Implement customer management.
-- [ ] Implement contact management.
+- [x] Implement contact management.
 - [ ] Implement lead management.
 - [ ] Implement lead conversion.
 - [ ] Implement deal management.

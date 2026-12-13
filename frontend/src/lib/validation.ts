@@ -39,3 +39,17 @@ export const validateCustomerName = (value: string) => {
 /** Email is optional on a customer; when present it must look like an address. */
 export const validateOptionalEmail = (value: string) =>
   value.trim() ? validateEmail(value) : undefined;
+
+export const CONTACT_NAME_MAX = 200;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateContactName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a contact name";
+  if (name.length > CONTACT_NAME_MAX)
+    return `Name must be at most ${CONTACT_NAME_MAX} characters`;
+  return undefined;
+};
+
+export const validateContactCustomer = (value: string) =>
+  value ? undefined : "Choose a customer";
