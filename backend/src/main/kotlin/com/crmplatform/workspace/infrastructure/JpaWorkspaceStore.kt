@@ -1,6 +1,12 @@
 package com.crmplatform.workspace.infrastructure
 
+import com.crmplatform.auth.infrastructure.UserRepository
+import com.crmplatform.workspace.domain.MemberRecord
+import com.crmplatform.workspace.domain.MemberService
+import com.crmplatform.workspace.domain.MemberStore
 import com.crmplatform.workspace.domain.Role
+import com.crmplatform.workspace.domain.UserDirectory
+import com.crmplatform.workspace.domain.UserRef
 import com.crmplatform.workspace.domain.WorkspaceAccess
 import com.crmplatform.workspace.domain.WorkspaceService
 import com.crmplatform.workspace.domain.WorkspaceStore
@@ -47,7 +53,76 @@ class JpaWorkspaceStore(
     workspaces.rename(workspaceId, name)
   }
 
+  /** Must run inside the caller's transaction; the lock is released when it ends. */
+  @Transactional
+  override fun lock(workspaceId: UUID): Boolean = workspaces.lockById(workspaceId) != null
+
   private fun MembershipRow.toView() = WorkspaceView(workspaceId, name, role, createdAt)
+}
+
+@Component
+class JpaMemberStore(
+  private val members: WorkspaceMemberRepository,
+) : MemberStore {
+  @Transactional(readOnly = true)
+  override fun list(workspaceId: UUID): List<MemberRecord> =
+    members.findByWorkspaceIdOrderByCreatedAtAscUserIdAsc(workspaceId).map { it.toRecord() }
+
+  @Transactional(readOnly = true)
+  override fun find(
+    workspaceId: UUID,
+    userId: UUID,
+  ): MemberRecord? = members.findByWorkspaceIdAndUserId(workspaceId, userId)?.toRecord()
+
+  @Transactional(readOnly = true)
+  override fun countOwners(workspaceId: UUID): Int = members.countByWorkspaceIdAndRole(workspaceId, Role.OWNER)
+
+  @Transactional
+  override fun add(
+    workspaceId: UUID,
+    userId: UUID,
+    role: Role,
+  ): MemberRecord {
+    val row = WorkspaceMemberEntity(UUID.randomUUID(), workspaceId, userId, role, Instant.now())
+    return members.saveAndFlush(row).toRecord()
+  }
+
+  @Transactional
+  override fun changeRole(
+    workspaceId: UUID,
+    userId: UUID,
+    role: Role,
+  ) {
+    members.findByWorkspaceIdAndUserId(workspaceId, userId)?.let { it.role = role }
+    members.flush()
+  }
+
+  @Transactional
+  override fun remove(
+    workspaceId: UUID,
+    userId: UUID,
+  ) {
+    members.deleteByWorkspaceIdAndUserId(workspaceId, userId)
+    members.flush()
+  }
+
+  private fun WorkspaceMemberEntity.toRecord() = MemberRecord(userId, role, createdAt)
+}
+
+/** Reads users through the auth module's repository so the workspace domain never imports auth code. */
+@Component
+class JpaUserDirectory(
+  private val users: UserRepository,
+) : UserDirectory {
+  @Transactional(readOnly = true)
+  override fun findActiveByEmail(email: String): UserRef? =
+    users.findByEmail(email)?.takeIf { it.enabled }?.let { UserRef(it.id, it.email) }
+
+  @Transactional(readOnly = true)
+  override fun emailsOf(ids: Collection<UUID>): Map<UUID, String> {
+    val found = users.findAllById(ids)
+    return found.associate { it.id to it.email }
+  }
 }
 
 @Configuration
@@ -60,4 +135,12 @@ class WorkspaceBeans {
     store: WorkspaceStore,
     access: WorkspaceAccess,
   ) = WorkspaceService(store, access)
+
+  @Bean
+  fun memberService(
+    workspaces: WorkspaceStore,
+    members: MemberStore,
+    users: UserDirectory,
+    access: WorkspaceAccess,
+  ) = MemberService(workspaces, members, users, access)
 }

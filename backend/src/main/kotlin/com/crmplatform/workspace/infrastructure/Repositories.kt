@@ -1,7 +1,9 @@
 package com.crmplatform.workspace.infrastructure
 
 import com.crmplatform.workspace.domain.Role
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import java.time.Instant
@@ -22,6 +24,11 @@ interface WorkspaceRepository : JpaRepository<WorkspaceEntity, UUID> {
     id: UUID,
     name: String,
   ): Int
+
+  /** Locks the workspace row until the transaction ends (SELECT ... FOR UPDATE). */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select w from WorkspaceEntity w where w.id = :id")
+  fun lockById(id: UUID): WorkspaceEntity?
 }
 
 interface WorkspaceMemberRepository : JpaRepository<WorkspaceMemberEntity, UUID> {
@@ -41,4 +48,21 @@ interface WorkspaceMemberRepository : JpaRepository<WorkspaceMemberEntity, UUID>
     workspaceId: UUID,
     userId: UUID,
   ): MembershipRow?
+
+  fun findByWorkspaceIdOrderByCreatedAtAscUserIdAsc(workspaceId: UUID): List<WorkspaceMemberEntity>
+
+  fun findByWorkspaceIdAndUserId(
+    workspaceId: UUID,
+    userId: UUID,
+  ): WorkspaceMemberEntity?
+
+  fun countByWorkspaceIdAndRole(
+    workspaceId: UUID,
+    role: Role,
+  ): Int
+
+  fun deleteByWorkspaceIdAndUserId(
+    workspaceId: UUID,
+    userId: UUID,
+  ): Long
 }
