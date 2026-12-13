@@ -23,7 +23,12 @@ backend through a generated OpenAPI client from a different origin (`localhost:3
 
 ## Known limitations / follow-ups
 
-- The frontend keeps tokens in memory only, so a page reload requires logging in again. Follow-up: a Next.js BFF that stores the
+- The frontend persists tokens in `localStorage` so a reload keeps the session; it ends only on logout or when refresh answers 401
+  (14-day refresh TTL). Cross-tab refreshes are serialised with the Web Locks API and skipped when another tab already rotated the
+  tokens, so reuse detection does not log the user out. Risk: XSS can read the tokens, including the long-lived refresh token, so keep a strict
+  Content-Security-Policy in view. Browsers without Web Locks refresh unserialised, so a cross-tab refresh-token reuse can still end the session there.
+  If storage is blocked or full the tokens stay in memory for that tab only; the store is client-only. A logout during an in-flight refresh wins (the late
+  response is dropped). Follow-up: a Next.js BFF that stores the
   refresh token in an HttpOnly cookie.
 - Email delivery is not implemented. In `local` the reset link is logged; other profiles log only that a reset was requested.
 - Registering a duplicate email returns 409 (reveals that the email exists, and skips the bcrypt work, so timing differs too). Accepted for now; revisit with email verification.
