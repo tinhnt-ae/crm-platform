@@ -18,6 +18,11 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/workspaces", () => api);
 
+// The members section has its own tests; here it is replaced by a stub.
+vi.mock("@/components/organisms/workspace-members", () => ({
+  WorkspaceMembers: () => <div data-testid="members" />,
+}));
+
 const ws = (role: Workspace["role"], name = "Acme"): Workspace => ({
   id: "w1",
   name,
@@ -96,8 +101,8 @@ describe("WorkspaceDetail", () => {
       await screen.findByRole("heading", { name: "Workspace not found" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Back to your account/ }),
-    ).toHaveAttribute("href", "/account");
+      screen.getByRole("link", { name: /Back to your workspaces/ }),
+    ).toHaveAttribute("href", "/workspaces");
   });
 
   it("TC-14 shows an error with retry when loading fails, and a 401 goes to login", async () => {

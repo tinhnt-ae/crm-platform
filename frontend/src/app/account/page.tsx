@@ -8,6 +8,7 @@ export default function AccountPage() {
   return (
     <AppShell
       title="CRM Platform"
+      homeHref="/workspaces"
       nav={
         <Suspense fallback={null}>
           <WorkspaceSwitcher />

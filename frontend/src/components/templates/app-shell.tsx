@@ -2,13 +2,20 @@ import Link from "next/link";
 
 type AppShellProps = {
   title: string;
+  /** Where the brand link goes. Signed-in screens pass the workspaces home; the default is the public page. */
+  homeHref?: string;
   /** Optional header slot for signed-in navigation, such as the workspace switcher. */
   nav?: React.ReactNode;
   children: React.ReactNode;
 };
 
 /** Template: page layout with a sticky header and a content area. No data fetching here. */
-export function AppShell({ title, nav, children }: AppShellProps) {
+export function AppShell({
+  title,
+  homeHref = "/",
+  nav,
+  children,
+}: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col">
       <a
@@ -20,7 +27,7 @@ export function AppShell({ title, nav, children }: AppShellProps) {
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-3">
           <Link
-            href="/"
+            href={homeHref}
             className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span
@@ -29,7 +36,9 @@ export function AppShell({ title, nav, children }: AppShellProps) {
             >
               C
             </span>
-            <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+            <h1 className="text-lg font-semibold tracking-tight max-sm:sr-only">
+              {title}
+            </h1>
           </Link>
           {nav ? <div className="ml-auto">{nav}</div> : null}
         </div>

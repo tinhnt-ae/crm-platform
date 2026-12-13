@@ -1,3 +1,4 @@
+import { call, type ApiResult } from "./call";
 import { api } from "./client";
 import type { components } from "./schema";
 import { notifyWorkspacesChanged } from "./workspace-events";
@@ -5,42 +6,7 @@ import { notifyWorkspacesChanged } from "./workspace-events";
 export type Workspace = components["schemas"]["WorkspaceResponse"];
 export type Role = Workspace["role"];
 
-export type WorkspaceResult<T> =
-  { ok: true; data: T } | { ok: false; status: number; message: string };
-
-const messageOf = (error: unknown, fallback: string) =>
-  typeof error === "object" &&
-  error !== null &&
-  "message" in error &&
-  typeof error.message === "string"
-    ? error.message
-    : fallback;
-
-/** Network failures become status 0 so callers handle them like any other failed call. */
-async function call<T>(
-  request: () => Promise<{
-    data?: T;
-    error?: unknown;
-    response: Response;
-  }>,
-  fallback: string,
-): Promise<WorkspaceResult<T>> {
-  try {
-    const { data, error, response } = await request();
-    if (data !== undefined) return { ok: true, data };
-    return {
-      ok: false,
-      status: response.status,
-      message: messageOf(error, fallback),
-    };
-  } catch {
-    return {
-      ok: false,
-      status: 0,
-      message: "Could not reach the server. Please try again.",
-    };
-  }
-}
+export type WorkspaceResult<T> = ApiResult<T>;
 
 export const listWorkspaces = () =>
   call(() => api.GET("/api/workspaces"), "Could not load workspaces");
