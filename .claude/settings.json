@@ -5,8 +5,29 @@
   },
   "includeCoAuthoredBy": false,
   "permissions": {
-    "allow": [],
-    "deny": ["Read(./.env)", "Read(./.env.*)"]
+    "allow": [
+      "Bash(./gradlew ktlintCheck detekt cleanTest test)",
+      "Bash(./gradlew ktlintCheck detekt)",
+      "Bash(./gradlew ktlintFormat)",
+      "Bash(pnpm build)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm test)",
+      "Bash(pnpm typecheck)"
+    ],
+    "deny": [
+      "Bash(git clean -f*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf *)",
+      "Read(./**/*.key)",
+      "Read(./**/*.pem)",
+      "Read(./**/secrets/**)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ],
+    "ask": ["Bash(gh pr *)", "Bash(git commit *)", "Bash(git push *)"]
   },
   "hooks": {
     "PostToolUse": [

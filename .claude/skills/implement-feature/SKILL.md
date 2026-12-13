@@ -92,4 +92,4 @@ If code changed after the last full run, repeat step 4 once before reporting.
 
 ## 7. Report
 
-Read `report-template.md` in this skill folder, fill every section, and print it in chat. Do not write a report file. Verify each acceptance criterion and scenario with evidence (a test name or command output). Label unmet or unverified items; never omit them. Include each subagent's token usage as shown in its Agent result, or say it was not shown.
+Read `report-template.md` in this skill folder, fill every section, and print it in chat. Do not write a report file. Verify each acceptance criterion and scenario with evidence (a test name or command output). Label unmet or unverified items; never omit them. Take each subagent's token usage from the local tracker (`./scripts/usage-report.sh --group-by agent --from <today>`, and the `executions` rows for per-run figures), not from the Agent result: the number shown there is the size of the agent's last request only and understates its work (3-4x in practice). Say so if the tracker was not available.

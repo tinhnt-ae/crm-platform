@@ -42,18 +42,18 @@ Scenarios (from the approved Task Definition):
 
 ## 5. Stages and findings
 
-| Stage                | Status                                 | Rounds | Subagent tokens (from the Agent result) |
-| -------------------- | -------------------------------------- | ------ | --------------------------------------- |
-| Requirement analysis | ready / clarified / Skipped: <reason>  |        |                                         |
-| Pre-review           | passed / failed / blocked / Skipped    |        |                                         |
-| Code review          | approved / changes_requested / Skipped |        |                                         |
+| Stage                | Status                                 | Rounds | Subagent tokens (usage tracker, all requests) |
+| -------------------- | -------------------------------------- | ------ | --------------------------------------------- |
+| Requirement analysis | ready / clarified / Skipped: <reason>  |        |                                               |
+| Pre-review           | passed / failed / blocked / Skipped    |        |                                               |
+| Code review          | approved / changes_requested / Skipped |        |                                               |
 
 | ID    | Severity | Finding | File:line | Status       |
 | ----- | -------- | ------- | --------- | ------------ |
 | PV-01 | high     | ...     | ...       | Fixed / Open |
 | CR-01 | medium   | ...     | ...       | Fixed / Open |
 
-Write "not shown" for tokens the Agent result did not report. State the lightweight path here if it was used.
+Write "not available" when the usage tracker has no row for the run; the Agent result figure is last-request only, so do not use it. State the lightweight path here if it was used.
 
 ## 6. Decisions, deviations and risks
 

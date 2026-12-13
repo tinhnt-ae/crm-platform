@@ -32,6 +32,7 @@ review_input:
 
 - Review the actual diff and read surrounding source only when needed. Do not rediscover requirements, reload the repository or repeat checks the pre-review already completed with evidence.
 - Focus on defects the change introduces: correctness and maintainability, architecture and dependency boundaries, security and workspace isolation, data integrity and transactions, regression risk, unintended scope expansion, and test quality.
+- Coverage: read every non-generated file in `changed_files` (new files are untracked, so read them directly) before returning `approved`. Report the files you did not read in `coverage.not_read`; if a source or test file with logic is unread, return `changes_requested` with a `medium` finding named "incomplete review" instead of approving. Say what you did not verify in `residual_risks`.
 - Run tests only if a finding needs it. Report only actionable findings you verified; no speculation presented as defects, no subjective preferences, no duplicates of pre-review findings unless new evidence changes their severity.
 - Use the checklists below as the standard, applied to the diff.
 
@@ -52,10 +53,13 @@ code_review:
       suggested_fix: ""
   positive_observations: []
   residual_risks: []
+  coverage:
+    read: []
+    not_read: []
   summary: ""
 ```
 
-`changes_requested` if any critical or high finding is open. Target an input of 5-10K tokens.
+`changes_requested` if any critical or high finding is open, or if a source or test file with logic was not read (workflow mode). Target an input of 5-10K tokens.
 
 ## Scope
 
