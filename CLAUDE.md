@@ -30,6 +30,7 @@ Kotlin + Spring Boot backend (Spring Data JPA, Spring Security, OpenAPI/Swagger)
 - 2-space indentation everywhere, defined in `.editorconfig` (and `.prettierrc.json` for the frontend).
 - `.claude/hooks/format-lint-file.sh` (PostToolUse on Edit/Write) auto-formats the edited file (ktlint for Kotlin; Prettier + ESLint `--fix` for TS/JS) and exits 2 with remaining lint errors. Re-read a file after editing it, since the hook may have rewritten it.
 - `.claude/hooks/lint-all.sh` (Stop) runs check-only ktlint/detekt, `npm run lint`, Prettier and `tsc --noEmit`, and blocks until they pass.
+- `.claude/hooks/collect-usage.sh` (Stop and SessionEnd, async) records agent token usage into a local, git-ignored SQLite database; `./scripts/usage-report.sh` reports it without any LLM call. See `docs/usage-tracking.md`.
 - Both hooks silently no-op until the tooling exists. The backend needs the ktlint and detekt Gradle plugins, and the frontend needs ESLint, Prettier and a `lint` npm script.
 
 ## Architecture rules
