@@ -1,12 +1,19 @@
 "use client";
 
-import { Settings, Users, UserSquare2, type LucideIcon } from "lucide-react";
+import {
+  Contact,
+  Settings,
+  Users,
+  UserSquare2,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { cn } from "cn";
 
 const SECTIONS: { slug: string; label: string; icon: LucideIcon }[] = [
   { slug: "customers", label: "Customers", icon: UserSquare2 },
+  { slug: "contacts", label: "Contacts", icon: Contact },
   { slug: "members", label: "Members", icon: Users },
   { slug: "settings", label: "Settings", icon: Settings },
 ];

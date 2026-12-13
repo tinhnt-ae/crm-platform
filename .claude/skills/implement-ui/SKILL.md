@@ -33,7 +33,7 @@ atoms (shadcn primitives go here) -> molecules -> organisms -> templates -> a th
 
 - From `frontend/` with node on PATH (`source ~/.nvm/nvm.sh && nvm use`): `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 - Add or update Vitest tests for behavior: each state, accessible names, focus. Mock the `src/lib/api` module with `vi.mock`, not `fetch`.
-- Look at it using the screenshot recipe in `reference.md`. State plainly which states you did not capture.
+- Look at it using the screenshot recipe in `reference.md`, and compare the screenshot with the matching mockup. List every difference you left in place. State plainly which states you did not capture.
 
 ## 5. Report
 

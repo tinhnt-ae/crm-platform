@@ -15,6 +15,7 @@ import { Badge } from "@/components/atoms/badge";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { TextLink } from "@/components/atoms/text-link";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
+import { WorkspaceContacts } from "@/components/organisms/workspace-contacts";
 import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
 import { WorkspaceMembers } from "@/components/organisms/workspace-members";
 import { roleLabel } from "@/lib/api/members";
@@ -31,7 +32,31 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "ready"; workspace: Workspace };
 
-export type WorkspaceSection = "customers" | "members" | "settings";
+export type WorkspaceSection =
+  "customers" | "contacts" | "members" | "settings";
+
+const SECTION_COPY: Record<
+  WorkspaceSection,
+  { title: string; subtitle: string }
+> = {
+  customers: {
+    title: "Customers",
+    subtitle: "People and companies you sell to or support.",
+  },
+  contacts: {
+    title: "Contacts",
+    subtitle: "The people you talk to at each customer.",
+  },
+  members: {
+    title: "Members",
+    subtitle:
+      "Who can see and change this workspace's data, and with which role.",
+  },
+  settings: {
+    title: "Settings",
+    subtitle: "Workspace name and other rarely changed options.",
+  },
+};
 
 /**
  * Organism: the workspace named in the URL. A page header with its name and the caller's role, then
@@ -135,17 +160,25 @@ export function WorkspaceDetail({
   const { workspace } = state;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
-          {workspace.name}
-        </h2>
-        <Badge tone="brand">
-          <span className="sr-only">Your role: </span>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="truncate text-2xl font-semibold tracking-tight">
+            {SECTION_COPY[section].title}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {SECTION_COPY[section].subtitle}
+          </p>
+        </div>
+        <Badge tone="brand" className="ml-auto">
+          <span className="sr-only">Your role in {workspace.name}: </span>
           {roleLabel(workspace.role)}
         </Badge>
       </div>
       {section === "customers" ? (
         <WorkspaceCustomers workspace={workspace} />
+      ) : null}
+      {section === "contacts" ? (
+        <WorkspaceContacts workspace={workspace} />
       ) : null}
       {section === "members" ? (
         <WorkspaceMembers

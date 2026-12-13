@@ -95,7 +95,7 @@ export function AppShell({
         </header>
         <main
           id="main"
-          className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-8"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8"
         >
           {children}
         </main>

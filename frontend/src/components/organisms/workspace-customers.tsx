@@ -2,12 +2,12 @@
 
 import { AlertCircle, Archive, Pencil, Plus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cn } from "cn";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
 import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
+import { SegmentedControl } from "@/components/atoms/segmented-control";
 import { Skeleton } from "@/components/atoms/skeleton";
 import {
   Table,
@@ -126,7 +126,7 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
   const heading = (subtitle?: string) => (
     <div className="flex min-w-0 flex-col gap-0.5">
       <CardTitle className="text-base">
-        <h3>Customers</h3>
+        <h3>All customers</h3>
       </CardTitle>
       {subtitle ? (
         <p className="text-sm text-muted-foreground">{subtitle}</p>
@@ -188,28 +188,15 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
           `${total} ${status === "ACTIVE" ? "active" : "archived"} ${total === 1 ? "customer" : "customers"} in ${workspace.name}`,
         )}
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label="Customer status"
-            className="inline-flex rounded-lg bg-muted p-0.5"
-          >
-            {(["ACTIVE", "ARCHIVED"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => chooseStatus(value)}
-                className={cn(
-                  "h-7 rounded-md px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  status === value
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {value === "ACTIVE" ? "Active" : "Archived"}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Customer status"
+            value={status}
+            options={[
+              { value: "ACTIVE", label: "Active" },
+              { value: "ARCHIVED", label: "Archived" },
+            ]}
+            onChange={chooseStatus}
+          />
           {writable ? (
             <Button
               onClick={() => {
@@ -277,13 +264,29 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
           >
             <Users className="size-5" />
           </span>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            {status === "ACTIVE"
-              ? writable
-                ? "No customers yet. Add the first one."
-                : "No customers yet."
-              : "No archived customers."}
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="text-base font-medium">
+              {status === "ACTIVE"
+                ? "No customers yet"
+                : "No archived customers"}
+            </p>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              {status === "ACTIVE"
+                ? "Add your first customer so deals, tickets and orders have someone to belong to."
+                : "Archived customers appear here. Archiving frees a slot against the plan limit."}
+            </p>
+          </div>
+          {status === "ACTIVE" && writable ? (
+            <Button
+              onClick={() => {
+                setMode({ kind: "create" });
+                setOpen(true);
+              }}
+            >
+              <Plus aria-hidden="true" />
+              Add customer
+            </Button>
+          ) : null}
         </div>
       ) : (
         <Table>
@@ -318,28 +321,31 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
           </TableBody>
         </Table>
       )}
-      {lastPage > 0 ? (
+      {items.length > 0 ? (
         <nav
           aria-label="Customer pages"
-          className="flex items-center justify-between gap-3 border-t p-3"
+          className="flex items-center justify-between gap-3 border-t px-4 py-3"
         >
-          <Button
-            variant="outline"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            Previous
-          </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page + 1} of {lastPage + 1}
+            Showing {page * CUSTOMERS_PAGE_SIZE + 1}-
+            {page * CUSTOMERS_PAGE_SIZE + items.length} of {total}
           </span>
-          <Button
-            variant="outline"
-            disabled={page >= lastPage}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </Button>
+          <span className="flex gap-2">
+            <Button
+              variant="outline"
+              disabled={page === 0}
+              onClick={() => setPage(page - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              disabled={page >= lastPage}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </Button>
+          </span>
         </nav>
       ) : null}
     </Card>

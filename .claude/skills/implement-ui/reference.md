@@ -39,7 +39,7 @@ Model: `organisms/workspace-customers.tsx` (table, status filter, dialog form, p
 ## Scale
 
 - Type: `text-xs`/`text-sm`/`text-base`/`text-xl`/`text-4xl` (12/14/16/20/36). Body copy and input text 16 px minimum on mobile; secondary text (errors, helper text, links) may be `text-sm`. Page titles `font-semibold tracking-tight`.
-- Spacing: Tailwind 4 and 8 px steps (`gap-3`, `gap-4`, `p-6`). Page content width `max-w-5xl`; forms and status cards `max-w-md`.
+- Spacing: Tailwind 4 and 8 px steps (`gap-3`, `gap-4`, `p-6`). Page content width `max-w-5xl` signed out and `max-w-6xl` inside the app shell with a sidebar; forms and status cards `max-w-md`.
 - Radii and shadows come from tokens (`rounded-lg`, `rounded-2xl` cards, `shadow-sm`/`shadow-md`).
 
 ## New screens that do not exist yet

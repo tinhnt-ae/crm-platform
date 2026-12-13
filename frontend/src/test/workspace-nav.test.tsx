@@ -14,13 +14,17 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("WorkspaceNav", () => {
-  it("links the three sections and marks the current one", () => {
+  it("links the four sections and marks the current one", () => {
     route.params = { workspaceId: "w1" };
     route.pathname = "/workspaces/w1/members";
     render(<WorkspaceNav />);
     expect(screen.getByRole("link", { name: "Customers" })).toHaveAttribute(
       "href",
       "/workspaces/w1/customers",
+    );
+    expect(screen.getByRole("link", { name: "Contacts" })).toHaveAttribute(
+      "href",
+      "/workspaces/w1/contacts",
     );
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
       "href",

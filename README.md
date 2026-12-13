@@ -315,7 +315,7 @@ The project is organized into four major milestones.
 - [x] Implement workspace membership and roles.
 - [x] Implement workspace-level authorization.
 - [x] Implement customer management.
-- [ ] Implement contact management.
+- [x] Implement contact management.
 - [ ] Implement lead management.
 - [ ] Implement lead conversion.
 - [ ] Implement deal management.
@@ -445,7 +445,7 @@ The immediate priority is to establish a working development workflow with Claud
 
 M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place.
 
-- `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end twice (workspace management, then membership and roles) with the real agents. After run 2 the review stages were made cheaper: one review bundle per stage, `code-reviewer` only for high-risk changes (authorization, concurrency, migrations, security, billing), one re-check round, and the reviewer no longer re-reads tests the verifier covered. A dry run cut the two stages' weighted cost by about 32% (one sample; see `docs/agent-evaluation.md`). Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
+- `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end twice (workspace management, then membership and roles) with the real agents. After run 2 the review stages were made cheaper: one review bundle per stage, `code-reviewer` only for high-risk changes (authorization, concurrency, migrations, security, billing), one re-check round, and the reviewer no longer re-reads tests the verifier covered. A dry run cut the two stages' weighted cost by about 32% (one sample; see `docs/agent-evaluation.md`). A later seeded-bug benchmark (`docs/benchmark/README.md`) found that the verifier added about 2.4x whole-session cost without finding more defects than `code-reviewer` alone on single-stack changes, so the verifier now runs only for large changes (both stacks or more than 8 criteria) and `code-reviewer` runs on every non-lightweight change, reading the tests itself when the verifier is skipped. Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
 - `implement-ui` keeps UI work consistent with the design system (an addition to the four planned skills).
 - `review-code`, `generate-tests` and `investigate-bug` are still skeletons that have not been run on a real task.
 - Agent permissions: project rules deny reading `.env` files, keys and `secrets/` and destructive git/rm commands, ask before commit, push and `gh pr`, and allow only exact check commands. The subagents have tool allowlists and a read-only Bash guard hook that also blocks secret paths. The deny rule was verified to bind subagents.

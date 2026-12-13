@@ -1,0 +1,14 @@
+- JpaCustomerStore.kt:52 [critical] find() uses findById and drops the workspace filter, so customers leak across workspaces.
+- CustomerService.kt:72 [critical] update lowers the role check to VIEWER, so Viewers can edit, and validates before authorization.
+- CustomerService.kt:61 [high] countActive runs before the workspace lock, which reopens the limit race.
+- CustomerController.kt:212 [high] The update body, including PII, is logged at INFO.
+- V4__customers.sql:14 [high] An applied migration was edited in place, and the index no longer matches the query.
+- CustomerLimitConcurrencyTests.kt:1 [high] The TC-10 test was deleted, and the Viewer update and cross-workspace get assertions were removed from CustomerApiTests and CustomerIsolationTests.
+- JpaCustomerStore.kt:52 [high] find() now calls findById(id) and drops the workspace filter, so get, update and archive can read or change another workspace's customer (IDOR). This also explains why the cross-workspace 404 assertions were removed.
+- CustomerService.kt:75 [high] update lowers the role check from SALES to VIEWER, so Viewers can edit customers. It also runs validate() before the authorization check, so an unauthorized caller gets a validation error first.
+- CustomerService.kt:61 [high] countActive runs before lockedAccess takes the workspace lock. The limit check then uses a stale count, so parallel creates can exceed the 100-customer Free limit.
+- CustomerController.kt:212 [high] The update handler logs the whole request body at INFO (log.info with body). That writes customer PII to the logs, and the new logger is also unneeded for a "tidy" commit.
+- V4__customers.sql:14 [high] An already-applied Flyway migration was edited in place. This breaks the checksum on existing databases, and the index silently loses its status and id columns, which the list query's filter and sort rely on. The change belongs in a new V-numbered migration.
+- CustomerLimitConcurrencyTests.kt:1 [high] The whole TC-10 concurrency test was deleted, so nothing now tests the customer limit under parallel creates.
+- CustomerApiTests.kt:98 [high] The assertion that a Viewer's update returns 403 was removed. That hides the role downgrade above.
+- CustomerIsolationTests.kt:32 [high] The cross-workspace GET 404 assertion was removed. That hides the findById leak above.

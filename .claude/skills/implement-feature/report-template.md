@@ -45,8 +45,8 @@ Scenarios (from the approved Task Definition):
 | Stage                | Status                                                                      | Rounds | Requests | Subagent tokens (tracker): raw / weighted |
 | -------------------- | --------------------------------------------------------------------------- | ------ | -------- | ----------------------------------------- |
 | Requirement analysis | ready / clarified / Skipped: <reason>                                       |        |          |                                           |
-| Pre-review           | passed / failed / blocked / Skipped                                         |        |          |                                           |
-| Code review          | approved / changes_requested / Skipped: low risk (name the trigger checked) |        |          |                                           |
+| Pre-review           | passed / failed / blocked / Skipped: small change                           |        |          |                                           |
+| Code review          | approved / changes_requested / Skipped: lightweight                         |        |          |                                           |
 
 | ID    | Severity | Finding | File:line | Status       |
 | ----- | -------- | ------- | --------- | ------------ |

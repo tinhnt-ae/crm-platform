@@ -10,6 +10,8 @@ const badgeVariants = cva(
         neutral: "bg-muted text-muted-foreground",
         brand: "bg-accent text-accent-foreground",
         success: "bg-success/12 text-success",
+        warning: "bg-warning/14 text-warning",
+        danger: "bg-destructive/10 text-destructive",
       },
     },
     defaultVariants: { tone: "neutral" },

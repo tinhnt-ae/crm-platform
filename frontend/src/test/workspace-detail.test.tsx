@@ -51,9 +51,7 @@ describe("WorkspaceDetail", () => {
       expect(input).toHaveValue("Acme");
       fireEvent.change(input, { target: { value: " Renamed " } });
       fireEvent.click(screen.getByRole("button", { name: "Save name" }));
-      await waitFor(() =>
-        expect(screen.getByRole("heading", { name: "Renamed" })).toBeVisible(),
-      );
+      expect(await screen.findByText("Your role in Renamed:")).toBeVisible();
       expect(api.renameWorkspace).toHaveBeenLastCalledWith("w1", "Renamed");
       view.unmount();
     }
@@ -64,8 +62,9 @@ describe("WorkspaceDetail", () => {
       api.getWorkspace.mockResolvedValue(ok(ws(role)));
       const view = render(<WorkspaceDetail />);
       expect(
-        await screen.findByRole("heading", { name: "Acme" }),
+        await screen.findByRole("heading", { name: "Settings" }),
       ).toBeInTheDocument();
+      expect(screen.getByText("Your role in Acme:")).toBeInTheDocument();
       expect(
         screen.queryByLabelText("Rename workspace"),
       ).not.toBeInTheDocument();
@@ -87,7 +86,7 @@ describe("WorkspaceDetail", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your role does not allow this action",
     );
-    expect(screen.getByRole("heading", { name: "Acme" })).toBeInTheDocument();
+    expect(screen.getByText("Your role in Acme:")).toBeInTheDocument();
   });
 
   it("shows a skeleton first, then a not-found state for a 404 with a way back", async () => {
@@ -115,7 +114,7 @@ describe("WorkspaceDetail", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(
-      await screen.findByRole("heading", { name: "Acme" }),
+      await screen.findByRole("heading", { name: "Settings" }),
     ).toBeInTheDocument();
 
     api.getWorkspace.mockResolvedValueOnce(
