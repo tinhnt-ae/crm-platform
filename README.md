@@ -282,16 +282,16 @@ The project is organized into four major milestones.
 - [ ] Define engineering standards.
 - [x] Create scoped rules.
 - [x] Design the initial skill structure.
-- [ ] Implement `implement-feature`.
+- [x] Implement `implement-feature`.
 - [ ] Implement `review-code`.
 - [ ] Implement `generate-tests`.
 - [ ] Implement `investigate-bug`.
-- [ ] Configure agent permissions.
+- [x] Configure agent permissions.
 - [x] Configure hooks for relevant automated checks.
-- [ ] Evaluate whether specialized agents are necessary.
+- [x] Evaluate whether specialized agents are necessary.
 - [ ] Configure required MCP integrations.
-- [ ] Define context management conventions.
-- [ ] Test the complete development workflow on a sample task.
+- [x] Define context management conventions.
+- [x] Test the complete development workflow on a sample task.
 - [ ] Document limitations and known failure cases.
 
 **Definition of Done:**
@@ -310,8 +310,8 @@ The project is organized into four major milestones.
 - [x] Initialize frontend project.
 - [x] Configure PostgreSQL.
 - [x] Configure Flyway migrations.
-- [ ] Implement authentication.
-- [ ] Implement workspace management.
+- [x] Implement authentication.
+- [x] Implement workspace management.
 - [ ] Implement workspace membership and roles.
 - [ ] Implement workspace-level authorization.
 - [ ] Implement customer management.
@@ -435,15 +435,22 @@ The initial project will not attempt to:
 | Milestone | Status |
 |---|---|
 | M1 — Claude Code Harness | In progress |
-| M2 — CRM Foundation | In progress (backend scaffold done) |
+| M2 — CRM Foundation | In progress (scaffold, authentication and workspace basics done) |
 | M3 — Subscription and Billing | Not started |
 | M4 — Portfolio Release | Not started |
 
 **Current focus:** M1 — Claude Code Harness, with the parts of M2 that the harness depends on (project scaffold, code conventions, lint and test tooling) running in parallel.
 
-The immediate priority is to establish a working development workflow with Claude Code. Feature work (authentication, workspaces, CRM modules) waits until the four skills have been tried on a real task and the remaining M1 items are settled.
+The immediate priority is to establish a working development workflow with Claude Code. Authentication (backend and a minimal frontend, see `docs/decisions/0001-authentication.md`) was built ahead of that plan and served as the first real task for the harness; its review rounds shaped the staged `implement-feature` workflow. Workspace management (create, list, view, rename, a switcher and the reusable `WorkspaceAccess` check, see `docs/decisions/0002-workspaces.md`) was then built as the first full run of the staged workflow. Membership changes (invitations, roles, removal) and the other CRM modules (customers, leads, and so on) are next.
 
-M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place. The four skills are skeletons that have not been run on a real task yet. Agent permissions are minimal (only a `.env` read deny). Engineering standards, agents, MCP, context conventions, evaluation and the limitations doc are not started.
+M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place.
+
+- `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end once, on workspace management, with the real agents. Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
+- `implement-ui` keeps UI work consistent with the design system (an addition to the four planned skills).
+- `review-code`, `generate-tests` and `investigate-bug` are still skeletons that have not been run on a real task.
+- Agent permissions: project rules deny reading `.env` files, keys and `secrets/` and destructive git/rm commands, ask before commit, push and `gh pr`, and allow only exact check commands. The subagents have tool allowlists and a read-only Bash guard hook that also blocks secret paths. The deny rule was verified to bind subagents.
+- Local token-usage tracking records usage per agent (`docs/usage-tracking.md`). The first agent evaluation (`docs/agent-evaluation.md`) is based on one run; verdicts are keep, keep with a tightened rule, and change, to be re-checked on a second feature.
+- `review-code`, `generate-tests` and `investigate-bug` were not part of that run. Engineering standards, MCP integrations and the limitations document are not started.
 
 ---
 
