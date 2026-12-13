@@ -312,8 +312,8 @@ The project is organized into four major milestones.
 - [x] Configure Flyway migrations.
 - [x] Implement authentication.
 - [x] Implement workspace management.
-- [ ] Implement workspace membership and roles.
-- [ ] Implement workspace-level authorization.
+- [x] Implement workspace membership and roles.
+- [x] Implement workspace-level authorization.
 - [ ] Implement customer management.
 - [ ] Implement contact management.
 - [ ] Implement lead management.
@@ -435,17 +435,17 @@ The initial project will not attempt to:
 | Milestone | Status |
 |---|---|
 | M1 — Claude Code Harness | In progress |
-| M2 — CRM Foundation | In progress (scaffold, authentication and workspace basics done) |
+| M2 — CRM Foundation | In progress (scaffold, authentication, workspaces and membership done) |
 | M3 — Subscription and Billing | Not started |
 | M4 — Portfolio Release | Not started |
 
 **Current focus:** M1 — Claude Code Harness, with the parts of M2 that the harness depends on (project scaffold, code conventions, lint and test tooling) running in parallel.
 
-The immediate priority is to establish a working development workflow with Claude Code. Authentication (backend and a minimal frontend, see `docs/decisions/0001-authentication.md`) was built ahead of that plan and served as the first real task for the harness; its review rounds shaped the staged `implement-feature` workflow. Workspace management (create, list, view, rename, a switcher and the reusable `WorkspaceAccess` check, see `docs/decisions/0002-workspaces.md`) was then built as the first full run of the staged workflow. Membership changes (invitations, roles, removal) and the other CRM modules (customers, leads, and so on) are next.
+The immediate priority is to establish a working development workflow with Claude Code. Authentication (backend and a minimal frontend, see `docs/decisions/0001-authentication.md`) was built ahead of that plan and served as the first real task for the harness; its review rounds shaped the staged `implement-feature` workflow. Workspace management (create, list, view, rename, a switcher and the reusable `WorkspaceAccess` check, see `docs/decisions/0002-workspaces.md`) was then built as the first full run of the staged workflow. Membership and roles followed as the second run of the workflow (`docs/decisions/0003-workspace-members.md`): add an existing user by email, change roles under an Owner/Admin policy, leave or remove, and a last-Owner rule that holds under concurrent requests. The same change fixed the logo sending a signed-in user back to the public page. Email invitations and the other CRM modules (customers, leads, and so on) are next; workspace isolation tests exist for workspaces and members only until those modules do.
 
 M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place.
 
-- `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end once, on workspace management, with the real agents. Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
+- `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end twice (workspace management, then membership and roles) with the real agents. Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
 - `implement-ui` keeps UI work consistent with the design system (an addition to the four planned skills).
 - `review-code`, `generate-tests` and `investigate-bug` are still skeletons that have not been run on a real task.
 - Agent permissions: project rules deny reading `.env` files, keys and `secrets/` and destructive git/rm commands, ask before commit, push and `gh pr`, and allow only exact check commands. The subagents have tool allowlists and a read-only Bash guard hook that also blocks secret paths. The deny rule was verified to bind subagents.

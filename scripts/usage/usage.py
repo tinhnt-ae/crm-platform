@@ -354,7 +354,20 @@ def filters(args, time_column: str):
     return where, params
 
 
-GROUP_COLUMNS = {"agent": "agent_id", "model": "model", "run": "run_id"}
+GROUP_COLUMNS = {"agent": "agent_id", "model": "model", "run": "run_id",
+                 "instance": "agent_instance"}
+
+# Relative price weights per token kind (input = 1). An estimate of relative cost for comparing
+# runs, not a bill: cache reads are cheap, cache creation and output cost more than plain input.
+WEIGHTS = {"input": 1.0, "output": 5.0, "cache_read": 0.1, "cache_creation": 1.25}
+
+
+def weighted(inp, outp, cread, ccreate):
+    values = (inp, outp, cread, ccreate)
+    if any(v is None for v in values):
+        return None
+    return round(inp * WEIGHTS["input"] + outp * WEIGHTS["output"]
+                 + cread * WEIGHTS["cache_read"] + ccreate * WEIGHTS["cache_creation"])
 
 
 def aggregate(conn, args):
@@ -391,23 +404,27 @@ def csv_safe(value):
 def render_text(args, groups, total, executions, quality) -> str:
     label = args.group_by.capitalize()
     width = max([len(label), 5] + [len(str(g[0])) for g in groups]) + 2
-    line = width + 58
+    line = width + 71
     out = ["Agent Usage Report", "=" * line]
     for name, value in (("Run", args.run), ("Agent", args.agent), ("Model", args.model),
                         ("From", args.date_from), ("To", args.date_to)):
         if value:
             out.append(f"{name}: {value}")
     out.append(f"{label:<{width}}{'Calls':>8}{'Input':>12}{'Output':>12}"
-               f"{'CacheRead':>13}{'CacheCreate':>13}")
+               f"{'CacheRead':>13}{'CacheCreate':>13}{'Weighted':>13}")
     out.append("-" * line)
     for name, calls, inp, outp, cread, ccreate, _missing in groups:
         out.append(f"{str(name):<{width}}{calls:>8}{fmt(inp):>12}{fmt(outp):>12}"
-                   f"{fmt(cread):>13}{fmt(ccreate):>13}")
+                   f"{fmt(cread):>13}{fmt(ccreate):>13}"
+                   f"{fmt(weighted(inp, outp, cread, ccreate)):>13}")
     out.append("-" * line)
     calls, inp, outp, cread, ccreate, missing = total
     out.append(f"{'Total':<{width}}{calls:>8}{fmt(inp):>12}{fmt(outp):>12}"
-               f"{fmt(cread):>13}{fmt(ccreate):>13}")
+               f"{fmt(cread):>13}{fmt(ccreate):>13}"
+               f"{fmt(weighted(inp, outp, cread, ccreate)):>13}")
     out.append("")
+    out.append("Weighted = input x1 + output x5 + cache read x0.1 + cache creation x1.25 "
+               "(relative cost estimate, not a bill)")
     out.append(f"Cache Read:     {fmt(cread)}")
     out.append(f"Cache Creation: {fmt(ccreate)}")
     out.append("")

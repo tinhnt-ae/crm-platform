@@ -313,6 +313,16 @@ class ReportTests(UsageTestCase):
         self.assertEqual(rows["TOTAL"]["events_with_missing_tokens"], "1")
         self.assertEqual(rows["code-reviewer"]["cache_creation_tokens"], "40")
 
+    def test_weighted_cost_and_instance_grouping(self):
+        self.assertEqual(usage.weighted(10, 2, 100, 8), round(10 + 2 * 5 + 100 * 0.1 + 8 * 1.25))
+        self.assertIsNone(usage.weighted(10, None, 100, 8))
+        self.seed()
+        _, text = self.run_cli("report")
+        self.assertIn("Weighted", text)
+        self.assertIn("relative cost estimate, not a bill", text)
+        _, text = self.run_cli("report", "--group-by", "instance", "--format", "csv")
+        self.assertIn("instance", text.splitlines()[0])
+
     def test_all_null_group_is_reported_as_missing_not_zero(self):
         self.write(self.transcript, [assistant("n1", "2026-12-10T10:00:00.000Z", usage_fields=False)])
         self.collect()

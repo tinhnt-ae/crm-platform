@@ -24,6 +24,8 @@ The prompt contains only these fields. You do not see the conversation.
 verification_input:
   task_definition: {} # approved; source of truth
   changed_files: []
+  source_bundle: "" # one file holding every changed production source file
+  test_bundle: "" # one file holding every changed test file
   diff_command: "" # e.g. git diff <base> -- <files>; run it yourself
   test_results: [] # concise: commands, counts, failures
   relevant_project_rules: [] # file names; read only these
@@ -33,7 +35,7 @@ verification_input:
 ## How to work
 
 - Treat the Task Definition as the source of truth. Do not re-read the original request or rediscover requirements.
-- Run `diff_command` and read the changed files, plus only the direct dependencies you need. Do not load the repository, unrelated modules or all docs.
+- Read `source_bundle` and `test_bundle` with one `cat` each (they hold the changed files, backend and frontend), run `diff_command`, and open another file only for a specific doubt. Use at most 8 tool calls. Do not load the repository, unrelated modules or all docs. A criterion whose files you did not read stays `not_verified`; you own reading the tests, because the code reviewer will not.
 - Check every acceptance criterion and every scenario against the implementation and the test assertions. A test existing is not evidence that a scenario passes: read what it asserts.
 - Run targeted tests only when a claim cannot be checked by reading (for example one test class). Do not rerun the full suite the main agent already ran.
 - On re-verification, check only the listed unresolved finding IDs and what changed since.
@@ -66,6 +68,7 @@ pre_review:
       actual_behavior: ""
       reproduction_or_evidence: ""
       suggested_fix: ""
+  files_read: [] # every changed file you read in full, so the reviewer can skip re-verifying tests
   execution:
     tests_passed: []
     tests_failed: []

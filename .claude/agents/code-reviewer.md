@@ -22,8 +22,9 @@ If the prompt contains a `review_input` block, you are the final stage of `imple
 review_input:
   task_definition: {} # approved scope: objective and acceptance criteria
   changed_files: []
+  source_bundle: "" # path of one file holding every changed production source file; read it with one cat
   diff_command: "" # run it yourself; do not ask for the diff text
-  pre_review_report: {} # status and finding IDs; treat conclusive passes as done
+  pre_review_report: {} # status, finding IDs and files_read; treat conclusive passes as done
   relevant_architecture_rules: []
   relevant_security_rules: []
   test_results: []
@@ -32,7 +33,7 @@ review_input:
 
 - Review the actual diff and read surrounding source only when needed. Do not rediscover requirements, reload the repository or repeat checks the pre-review already completed with evidence.
 - Focus on defects the change introduces: correctness and maintainability, architecture and dependency boundaries, security and workspace isolation, data integrity and transactions, regression risk, unintended scope expansion, and test quality.
-- Coverage: read every non-generated file in `changed_files` (new files are untracked, so read them directly) before returning `approved`. Report the files you did not read in `coverage.not_read`; if a source or test file with logic is unread, return `changes_requested` with a `medium` finding named "incomplete review" instead of approving. Say what you did not verify in `residual_risks`.
+- Coverage and budget: read `source_bundle` with a single `cat` (production source is all you must read in full), run `diff_command`, and open another file only for a specific doubt. Use at most 8 tool calls and return as soon as the diff is covered. Production source in `changed_files` that you did not read (backend and frontend alike) is `coverage.not_read` and makes the result `changes_requested` with a `medium` finding named "incomplete review". Test files are not required reading: the pre-review verifier already read them against the criteria. For tests, list the test names with `grep` and rely on `test_results` and the mutation results in the input, and read a test body only when a finding depends on it. Say what you did not verify in `residual_risks`.
 - Run tests only if a finding needs it. Report only actionable findings you verified; no speculation presented as defects, no subjective preferences, no duplicates of pre-review findings unless new evidence changes their severity.
 - Use the checklists below as the standard, applied to the diff.
 
@@ -59,7 +60,7 @@ code_review:
   summary: ""
 ```
 
-`changes_requested` if any critical or high finding is open, or if a source or test file with logic was not read (workflow mode). Target an input of 5-10K tokens.
+`changes_requested` if any critical or high finding is open, or if a production source file was not read (workflow mode). Target an input of 5-10K tokens.
 
 ## Scope
 

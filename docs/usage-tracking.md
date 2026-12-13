@@ -77,13 +77,13 @@ Transcript lines skipped: 0 unparseable, 0 without a request id
 | `agent_id`                                                                      | `main`, or the subagent type (`code-reviewer`, `general-purpose`, ...), from the subagent's metadata.                                                                  |
 | `run_id`                                                                        | The Claude Code session id. Claude Code does not expose a workflow run, so one session is one run; use `--agent`/`--from` to isolate a workflow inside a long session. |
 | `task_id`, `parent_session_id`, per-request `duration_ms`, per-request `status` | Not exposed: always NULL. Subagents share the parent's session id.                                                                                                     |
-| Execution duration                                                              | Derived from the first and last request timestamps (4% below the figure Claude Code reports for the one subagent where both were available); labelled derived.                                                    |
+| Execution duration                                                              | Derived from the first and last request timestamps (4% below the figure Claude Code reports for the one subagent where both were available); labelled derived.         |
 | Execution status                                                                | `finished` or `unfinished` from subagent metadata. Failed runs are not exposed and are never inferred.                                                                 |
 
 ## Reading the numbers
 
 - Totals add every API request. The "tokens" figure Claude Code prints for a finished subagent is the size of its **last** request only (verified: it matched the collector's last request for 13 of 13 subagents), so it understates the work. Example: a reviewer run reported as 45,205 tokens made 9 requests totalling 303,540.
-- Cache-read tokens are re-read context and dominate the totals. They are listed separately; they are not a bill. This tool does no cost estimation.
+- Cache-read tokens are re-read context and dominate the totals. They are listed separately; they are not a bill. The `Weighted` column combines the four counts with fixed relative weights (input 1, output 5, cache read 0.1, cache creation 1.25) so runs can be compared by likely cost rather than by raw volume. It is an estimate of relative cost, not a price: the weights are assumptions, not read from any bill. `--group-by instance` splits a session into its individual subagent runs.
 
 ## Privacy
 

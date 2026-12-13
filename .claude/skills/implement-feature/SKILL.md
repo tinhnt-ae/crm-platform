@@ -72,24 +72,28 @@ Record each command's actual result and test counts. Anything red, skipped or no
 
 ## 5. Pre-review verification (skip for lightweight)
 
-Spawn `pre-review-verifier` with: the approved Task Definition, the changed-file list, the diff command and base ref, concise test results (counts and failures only), and the names of the relevant rule files.
+Build two review bundles in the scratchpad first, because the agents' cost is driven by how many requests they make, not by file size. Each bundle is one text file made with a single `cat` of an explicit file list, each file under an `=== <path>` header: `review-src.txt` (changed production source, backend and frontend, new untracked files included) and `review-tests.txt` (changed test files). Leave out generated files (`schema.d.ts`), lockfiles and docs. The agents read each bundle with one `cat`.
+
+Spawn `pre-review-verifier` with: the approved Task Definition, the changed-file list, both bundle paths, the diff command and base ref, concise test results (counts and failures only), and the names of the relevant rule files.
 
 - `passed`: continue to code review.
-- `failed`: check each finding against the code. Fix verified findings within the approved scope, rerun the affected tests, then re-run the verifier with only the unresolved finding IDs plus the new changed files. At most two re-verification rounds; if findings remain, stop and report them to the user.
+- `failed`: check each finding against the code. Fix verified findings within the approved scope, rerun the affected tests, then re-run the verifier once with only the unresolved finding IDs, and rebuild the bundles so they hold only the files changed since the last round. One re-check round: if findings remain, stop and report them to the user.
 - `blocked`: resolve the missing prerequisite (usually a test that could not run), then re-run once.
 - `clarification_required`: ask the user.
 
 Do not start code review while a blocking pre-review finding is unresolved.
 
-## 6. Code review (skip for lightweight)
+## 6. Code review (skip for lightweight, and for low-risk changes)
 
-Only after pre-review is `passed`. Spawn `code-reviewer` in workflow mode with: the approved scope (objective and criteria), the changed-file list, the diff command, the pre-review report summary (status and finding IDs) and the test results.
+Run it only when the diff touches authorization or roles, concurrency or transactions, a migration, security configuration or billing. For any other change skip it, say "Skipped: low risk, covered by the verifier and the deterministic checks" in the report, and name the trigger you checked. Code review found no code defect in the first two runs while the verifier found the real ones, so it is a second look reserved for the risky areas, not a default.
+
+Only after pre-review is `passed`. Spawn `code-reviewer` in workflow mode with: the approved scope (objective and criteria), the changed-file list, `review-src.txt` as `source_bundle`, the diff command, the pre-review summary (status, finding IDs and `files_read`), the test results and any mutation-check results. Do not pass test files; the verifier owns them.
 
 - `approved`: continue to the report.
-- `changes_requested`: evaluate each finding, fix verified defects within scope, rerun the affected tests, then re-run the reviewer with only the unresolved finding IDs. Do not restart the whole workflow. List unfixed low-severity findings in the report.
+- `changes_requested`: evaluate each finding, fix verified defects within scope, rerun the affected tests, then re-run the reviewer once with only the unresolved finding IDs and a bundle of the files changed since. If one finding is "incomplete review", the bundle is its `coverage.not_read` files; do not treat that as a defect. One re-check round: if findings remain, stop and report them to the user. List unfixed low-severity findings in the report.
 
 If code changed after the last full run, repeat step 4 once before reporting.
 
 ## 7. Report
 
-Read `report-template.md` in this skill folder, fill every section, and print it in chat. Do not write a report file. Verify each acceptance criterion and scenario with evidence (a test name or command output). Label unmet or unverified items; never omit them. Take each subagent's token usage from the local tracker (`./scripts/usage-report.sh --group-by agent --from <today>`, and the `executions` rows for per-run figures), not from the Agent result: the number shown there is the size of the agent's last request only and understates its work (3-4x in practice). Say so if the tracker was not available.
+Read `report-template.md` in this skill folder, fill every section, and print it in chat. Do not write a report file. Verify each acceptance criterion and scenario with evidence (a test name or command output). Label unmet or unverified items; never omit them. Take each subagent's token usage from the local tracker (`./scripts/usage-report.sh --group-by agent --from <today>`, and the `executions` rows for per-run figures), not from the Agent result: the number shown there is the size of the agent's last request only and understates its work (3-4x in practice). Say so if the tracker was not available. Use `--group-by instance` for per-run figures and quote both the raw total and the `Weighted` column (a relative cost estimate: cache reads count 0.1, cache creation 1.25, output 5), because raw totals are mostly cheap cache reads. Report how many requests each subagent made.
