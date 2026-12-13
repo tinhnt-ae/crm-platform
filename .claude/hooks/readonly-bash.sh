@@ -19,6 +19,13 @@ case "$cmd" in
   *'$('* | *'`'* | *'<('*) block "command substitution is not allowed" ;;
 esac
 
+# No secret-bearing paths. The project denies Read on .env files and keys; without this guard
+# `cat .env` or `grep KEY .env.local` would bypass that rule. Best effort: a glob such as `.e*`
+# is not caught, so this is a guard against mistakes, not against a determined agent.
+if printf '%s' "$cmd" | grep -Eq '(^|[^A-Za-z0-9_])\.env|\.(pem|key|p12|pfx)([^A-Za-z0-9_]|$)|(^|/)secrets?/|id_rsa|id_ed25519|(^|/)\.(ssh|aws|gnupg)(/|[^A-Za-z0-9_]|$)'; then
+  block "the command references a secret-bearing path (.env, keys, secrets/)"
+fi
+
 # No output redirection except to /dev/null or merging stderr.
 stripped="${cmd//2>&1/}"
 stripped="${stripped//>\/dev\/null/}"

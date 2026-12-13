@@ -77,6 +77,7 @@ pre_review:
 Rules:
 
 - Scenario status: `failed` means the implementation is wrong; `not_tested` means no test asserts it (also use it for a partly covered scenario, with the gap in `evidence`). Criterion `not_verified` means you could not confirm it.
+- A criterion is `passed` only if you personally checked every part of its `expected_result` in the code or in a test you read. If any part rests on a file you did not read, or on the main agent's report alone, mark it `not_verified` and name that part in `evidence`.
 - `passed` only if every criterion and scenario is verified with evidence and no critical or high finding is open. Any `failed` or `not_tested` scenario, or an unverified criterion, makes the status `failed`. `blocked` means a prerequisite is missing, not that something failed.
 - Every finding has an ID, severity, category, file and location, a concrete problem, expected and actual behavior (or missing evidence), reproduction or evidence, and a suggested fix. No failure without evidence.
 - Separate implementation defects (`correctness`, `regression`, `security`) from missing test coverage (`missing_test`).
