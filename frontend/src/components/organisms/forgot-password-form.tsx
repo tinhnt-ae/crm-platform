@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
+import { Card, CardContent } from "@/components/atoms/card";
+import { TextLink } from "@/components/atoms/text-link";
 import { AuthForm } from "@/components/molecules/auth-form";
 import { requestPasswordReset } from "@/lib/api/auth";
 import { validateEmail } from "@/lib/validation";
@@ -13,12 +14,14 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <p role="status" className="text-center">
-        If an account exists for that email, a reset link is on its way.{" "}
-        <Link href="/login" className="underline">
-          Back to login
-        </Link>
-      </p>
+      <Card animate className="mx-auto w-full max-w-md">
+        <CardContent role="status" className="flex flex-col gap-3 text-center">
+          <p>
+            If an account exists for that email, a reset link is on its way.
+          </p>
+          <TextLink href="/login">Back to login</TextLink>
+        </CardContent>
+      </Card>
     );
   }
   return (

@@ -1,10 +1,10 @@
 import { RegisterForm } from "@/components/organisms/register-form";
-import { AppShell } from "@/components/templates/app-shell";
+import { AuthLayout } from "@/components/templates/auth-layout";
 
 export default function RegisterPage() {
   return (
-    <AppShell title="CRM Platform">
+    <AuthLayout>
       <RegisterForm />
-    </AppShell>
+    </AuthLayout>
   );
 }

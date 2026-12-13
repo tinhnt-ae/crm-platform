@@ -1,16 +1,39 @@
+import Link from "next/link";
+
 type AppShellProps = {
   title: string;
   children: React.ReactNode;
 };
 
-/** Template: page layout with a header and a content area. No data fetching here. */
+/** Template: page layout with a sticky header and a content area. No data fetching here. */
 export function AppShell({ title, children }: AppShellProps) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b px-6 py-4">
-        <h1 className="text-lg font-semibold">{title}</h1>
+    <div className="flex min-h-dvh flex-1 flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-6 py-3">
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-8 place-items-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-sm"
+            >
+              C
+            </span>
+            <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
+          </Link>
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+        {children}
+      </main>
     </div>
   );
 }

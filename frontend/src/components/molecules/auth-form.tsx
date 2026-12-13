@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
 import {
@@ -41,6 +41,19 @@ export function AuthForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+
+  function validateField(field: AuthField, value: string) {
+    const message = field.validate?.(value);
+    setErrors((current) => {
+      const next = { ...current };
+      if (message) next[field.name] = message;
+      else delete next[field.name];
+      return next;
+    });
+    return message;
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -51,25 +64,36 @@ export function AuthForm({
     }
     setErrors(nextErrors);
     setFormError(undefined);
-    if (Object.keys(nextErrors).length > 0) return;
+    const firstInvalid = fields.find((field) => nextErrors[field.name]);
+    if (firstInvalid) {
+      // Entered values are kept; move focus to the first problem.
+      formRef.current
+        ?.querySelector<HTMLInputElement>(`[name="${firstInvalid.name}"]`)
+        ?.focus();
+      return;
+    }
 
     setPending(true);
     try {
-      setFormError(await onSubmit(values));
+      const message = await onSubmit(values);
+      setFormError(message);
+      if (message) requestAnimationFrame(() => errorRef.current?.focus());
     } catch {
       setFormError("Could not reach the server. Please try again.");
+      requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card animate className="mx-auto w-full max-w-md">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           noValidate
           className="flex flex-col gap-4"
@@ -84,18 +108,31 @@ export function AuthForm({
               autoComplete={field.autoComplete}
               value={values[field.name] ?? ""}
               error={errors[field.name]}
-              onChange={(e) =>
-                setValues((v) => ({ ...v, [field.name]: e.target.value }))
-              }
+              onBlur={(e) => {
+                if (e.target.value || errors[field.name])
+                  validateField(field, e.target.value);
+              }}
+              onChange={(e) => {
+                const value = e.target.value;
+                setValues((v) => ({ ...v, [field.name]: value }));
+                // Clear an error as soon as the value becomes valid.
+                if (errors[field.name] && !field.validate?.(value))
+                  validateField(field, value);
+              }}
             />
           ))}
           {formError ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p
+              ref={errorRef}
+              role="alert"
+              tabIndex={-1}
+              className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive outline-none"
+            >
               {formError}
             </p>
           ) : null}
-          <Button type="submit" disabled={pending}>
-            {pending ? "Please wait…" : submitLabel}
+          <Button type="submit" size="lg" loading={pending}>
+            {submitLabel}
           </Button>
           {footer}
         </form>

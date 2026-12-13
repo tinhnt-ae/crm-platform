@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { Card, CardContent } from "@/components/atoms/card";
+import { TextLink } from "@/components/atoms/text-link";
 import { AuthForm } from "@/components/molecules/auth-form";
 import { confirmPasswordReset } from "@/lib/api/auth";
 import { validateNewPassword } from "@/lib/validation";
@@ -15,12 +16,12 @@ export function ResetPasswordForm() {
 
   if (done) {
     return (
-      <p role="status" className="text-center">
-        Password updated.{" "}
-        <Link href="/login" className="underline">
-          Log in
-        </Link>
-      </p>
+      <Card animate className="mx-auto w-full max-w-md">
+        <CardContent role="status" className="flex flex-col gap-3 text-center">
+          <p>Password updated.</p>
+          <TextLink href="/login">Log in</TextLink>
+        </CardContent>
+      </Card>
     );
   }
   return (

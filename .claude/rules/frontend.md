@@ -13,3 +13,4 @@ paths:
 - Pages in `src/app/` only compose templates/organisms; no business logic there.
 - Call the backend only through the generated client in `src/lib/api/` (regenerate with `pnpm generate:api`).
 - Use pnpm. Node is only on PATH via nvm; the hooks handle this, but shell commands may need `source ~/.nvm/nvm.sh && nvm use` (run in `frontend/`, reads `.nvmrc`).
+- UI work follows the `implement-ui` skill and `frontend/src/components/README.md` (Theming and motion), so every screen shares one style.

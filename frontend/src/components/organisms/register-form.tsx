@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { TextLink } from "@/components/atoms/text-link";
 import { AuthForm } from "@/components/molecules/auth-form";
 import { login, register } from "@/lib/api/auth";
 import { validateEmail, validateNewPassword } from "@/lib/validation";
@@ -39,10 +39,7 @@ export function RegisterForm() {
       }}
       footer={
         <p className="text-sm">
-          Already registered?{" "}
-          <Link href="/login" className="underline">
-            Log in
-          </Link>
+          Already registered? <TextLink href="/login">Log in</TextLink>
         </p>
       }
     />

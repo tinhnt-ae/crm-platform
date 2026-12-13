@@ -22,6 +22,9 @@ describe("FormField", () => {
   it("links the label to the input and shows an error", () => {
     render(<FormField id="email" label="Email" error="Required" />);
     expect(screen.getByLabelText("Email")).toBeInvalid();
-    expect(screen.getByRole("alert")).toHaveTextContent("Required");
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Required",
+    );
   });
 });
