@@ -24,7 +24,7 @@ A component may compose others from its own layer (e.g. `AuthForm` uses `FormFie
 
 ## App pages and data views
 
-- Signed-in workspace screens use `AppShell` with a `sidebar` (`WorkspaceNav`): a left sidebar on desktop, a scrollable strip under the top bar on narrow screens. Content is `max-w-5xl`, left-aligned, never a stack of narrow centred cards.
+- Signed-in workspace screens use `AppShell` with a `sidebar` (`WorkspaceNav`): a left sidebar on desktop, a scrollable strip under the top bar on narrow screens. Content is `max-w-6xl`, left-aligned, never a stack of narrow centred cards.
 - Each workspace section is its own route (`/workspaces/[id]/customers`, `/members`, `/settings`) and `WorkspaceDetail` renders the page header (name and role badge) plus one section.
 - A list of records is a `Card` with `gap-0 py-0`: a toolbar row (`h3` title and count on the left, filter and one primary action on the right), then a `Table`, then pagination. Never a list of `divide-y` text rows.
 - Create and edit forms open in a `Dialog`, not inline. Rename and other rare settings live under Settings, not above the data.

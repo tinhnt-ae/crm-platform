@@ -80,9 +80,10 @@ describe("WorkspaceCustomers", () => {
 
   it("shows an empty state", async () => {
     await renderAs("SALES", []);
+    expect(screen.getByText("No customers yet")).toBeInTheDocument();
     expect(
-      screen.getByText("No customers yet. Add the first one."),
-    ).toBeInTheDocument();
+      screen.getAllByRole("button", { name: "Add customer" }),
+    ).toHaveLength(2);
   });
 
   it("shows an error with Retry that reloads", async () => {
@@ -116,7 +117,7 @@ describe("WorkspaceCustomers", () => {
   it("TC-01 adds a customer and refreshes the list", async () => {
     await renderAs("SUPPORT", []);
     api.createCustomer.mockResolvedValue(ok(customer("c1", "Initech")));
-    fireEvent.click(screen.getByRole("button", { name: "Add customer" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add customer" })[0]);
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Initech" },
     });
@@ -134,7 +135,7 @@ describe("WorkspaceCustomers", () => {
 
   it("TC-06 validates the name and email before calling the backend", async () => {
     await renderAs("SALES", []);
-    fireEvent.click(screen.getByRole("button", { name: "Add customer" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add customer" })[0]);
     const form = screen.getByRole("form", { name: "Add a customer" });
     fireEvent.change(within(form).getByLabelText("Email (optional)"), {
       target: { value: "nope" },
@@ -150,7 +151,7 @@ describe("WorkspaceCustomers", () => {
     api.createCustomer.mockResolvedValue(
       fail(500, undefined, "Could not add the customer"),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add customer" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add customer" })[0]);
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Initech" },
     });
@@ -167,7 +168,7 @@ describe("WorkspaceCustomers", () => {
     api.createCustomer.mockResolvedValue(
       fail(409, "customer_limit_reached", "x"),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Add customer" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Add customer" })[0]);
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "One too many" },
     });
@@ -239,7 +240,7 @@ describe("WorkspaceCustomers", () => {
       ok({ items: [customer("c1", "First")], page: 0, size: 20, total: 45 }),
     );
     render(<WorkspaceCustomers workspace={workspace("SALES")} />);
-    await screen.findByText("Page 1 of 3");
+    await screen.findByText(/Showing 1-1 of 45/);
     api.listCustomers.mockResolvedValue(
       ok({ items: [customer("c21", "Second")], page: 1, size: 20, total: 45 }),
     );
