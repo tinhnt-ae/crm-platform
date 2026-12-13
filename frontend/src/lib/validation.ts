@@ -13,3 +13,14 @@ export const validateNewPassword = (value: string) =>
 
 export const validateRequired = (message: string) => (value: string) =>
   value ? undefined : message;
+
+export const WORKSPACE_NAME_MAX = 100;
+
+/** Mirrors the backend rule: trimmed, 1-100 characters. */
+export const validateWorkspaceName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a workspace name";
+  if (name.length > WORKSPACE_NAME_MAX)
+    return `Name must be at most ${WORKSPACE_NAME_MAX} characters`;
+  return undefined;
+};

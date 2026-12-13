@@ -2,11 +2,13 @@ import Link from "next/link";
 
 type AppShellProps = {
   title: string;
+  /** Optional header slot for signed-in navigation, such as the workspace switcher. */
+  nav?: React.ReactNode;
   children: React.ReactNode;
 };
 
 /** Template: page layout with a sticky header and a content area. No data fetching here. */
-export function AppShell({ title, children }: AppShellProps) {
+export function AppShell({ title, nav, children }: AppShellProps) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col">
       <a
@@ -29,6 +31,7 @@ export function AppShell({ title, children }: AppShellProps) {
             </span>
             <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
           </Link>
+          {nav ? <div className="ml-auto">{nav}</div> : null}
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
