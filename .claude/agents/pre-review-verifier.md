@@ -3,6 +3,7 @@ name: pre-review-verifier
 description: Verifies a finished implementation against the approved Task Definition (acceptance criteria and test scenarios) before code review. Used by the implement-feature skill; read-only.
 tools: Read, Grep, Glob, Bash
 model: sonnet
+color: orange
 hooks:
   PreToolUse:
     - matcher: Bash

@@ -3,6 +3,7 @@ name: code-reviewer
 description: Read-only code reviewer for the CRM platform, covering the Kotlin/Spring Boot backend and the Next.js frontend. Use proactively after implementing or changing code, before considering work complete, or to audit a module, directory or the whole project.
 tools: Read, Grep, Glob, Bash
 model: inherit
+color: purple
 hooks:
   PreToolUse:
     - matcher: Bash
