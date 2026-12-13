@@ -6,3 +6,7 @@ CLAUDE.local.md
 
 # OS / editor
 .DS_Store
+
+# Agent usage telemetry (local only)
+.claude/usage/
+__pycache__/
