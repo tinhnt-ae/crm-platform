@@ -41,6 +41,8 @@ class WorkspaceAccessTests {
           workspaceId: UUID,
           name: String,
         ) = error("not used")
+
+        override fun lock(workspaceId: UUID) = error("not used")
       },
     )
 

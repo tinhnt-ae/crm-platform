@@ -24,3 +24,18 @@ export const validateWorkspaceName = (value: string) => {
     return `Name must be at most ${WORKSPACE_NAME_MAX} characters`;
   return undefined;
 };
+
+export const CUSTOMER_NAME_MAX = 200;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateCustomerName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a customer name";
+  if (name.length > CUSTOMER_NAME_MAX)
+    return `Name must be at most ${CUSTOMER_NAME_MAX} characters`;
+  return undefined;
+};
+
+/** Email is optional on a customer; when present it must look like an address. */
+export const validateOptionalEmail = (value: string) =>
+  value.trim() ? validateEmail(value) : undefined;

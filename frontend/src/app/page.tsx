@@ -1,11 +1,13 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/atoms/button";
+import { SignedInRedirect } from "@/components/organisms/signed-in-redirect";
 import { AppShell } from "@/components/templates/app-shell";
 
 export default function Home() {
   return (
     <AppShell title="CRM Platform">
+      <SignedInRedirect />
       <section className="flex flex-col items-start gap-6 py-10 sm:py-16">
         <div className="flex max-w-2xl animate-fade-up flex-col gap-4">
           <h2 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">

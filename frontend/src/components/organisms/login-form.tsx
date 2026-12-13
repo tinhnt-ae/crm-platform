@@ -7,7 +7,7 @@ import { AuthForm } from "@/components/molecules/auth-form";
 import { login } from "@/lib/api/auth";
 import { validateEmail, validateRequired } from "@/lib/validation";
 
-/** Organism: login flow. Redirects to the account page on success. */
+/** Organism: login flow. Redirects to the workspaces home on success. */
 export function LoginForm() {
   const router = useRouter();
   return (
@@ -32,7 +32,7 @@ export function LoginForm() {
       ]}
       onSubmit={async ({ email, password }) => {
         const result = await login(email, password);
-        if (result.ok) router.push("/account");
+        if (result.ok) router.push("/workspaces");
         else return result.message;
       }}
       footer={

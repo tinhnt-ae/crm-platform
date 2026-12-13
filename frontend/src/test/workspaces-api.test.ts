@@ -36,6 +36,7 @@ describe("workspaces api module", () => {
     expect(await renameWorkspace("w1", "X")).toEqual({
       ok: false,
       status: 403,
+      code: "forbidden",
       message: "Your role does not allow this action",
     });
   });

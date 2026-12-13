@@ -4,6 +4,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
@@ -97,5 +98,58 @@ class WorkspaceClient(
         .andReturn()
         .response.contentAsString
     return UUID.fromString(json.readTree(body)["id"].asString())
+  }
+
+  fun members(
+    token: String?,
+    workspaceId: String,
+  ): ResultActions = mvc.perform(authorized(get("/api/workspaces/$workspaceId/members"), token))
+
+  fun addMember(
+    token: String?,
+    workspaceId: String,
+    body: Map<String, String>,
+  ): ResultActions =
+    mvc.perform(
+      authorized(post("/api/workspaces/$workspaceId/members"), token)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(payload(body)),
+    )
+
+  /** Sends [raw] as the body, for malformed JSON and unknown enum values. */
+  fun changeRoleRaw(
+    token: String?,
+    workspaceId: String,
+    userId: String,
+    raw: String,
+  ): ResultActions =
+    mvc.perform(
+      authorized(patch("/api/workspaces/$workspaceId/members/$userId"), token)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(raw),
+    )
+
+  fun changeRole(
+    token: String?,
+    workspaceId: String,
+    userId: String,
+    role: String,
+  ): ResultActions = changeRoleRaw(token, workspaceId, userId, payload(mapOf("role" to role)))
+
+  fun removeMember(
+    token: String?,
+    workspaceId: String,
+    userId: String,
+  ): ResultActions = mvc.perform(authorized(delete("/api/workspaces/$workspaceId/members/$userId"), token))
+
+  /** Owner adds [user] with [role] through the real endpoint. */
+  fun join(
+    owner: TestUser,
+    workspaceId: UUID,
+    user: TestUser,
+    role: String,
+  ) {
+    addMember(owner.token, workspaceId.toString(), mapOf("email" to user.email, "role" to role))
+      .andExpect(status().isCreated)
   }
 }

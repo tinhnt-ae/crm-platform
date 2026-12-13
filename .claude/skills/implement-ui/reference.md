@@ -14,6 +14,10 @@ Copy the pattern from the canonical file instead of inventing a new one. Paths a
 | Buttons and links                      | `atoms/button.tsx` (`loading`, `size="lg"`), `buttonVariants` for link-styled buttons, `atoms/text-link.tsx` |                                                                                                                                                                         |
 | Tests                                  | `test/auth-form.test.tsx`, `test/app-shell.test.tsx`                                                         | Query by role and label; assert accessible descriptions and focus.                                                                                                      |
 
+## Data views (lists, tables, dialogs)
+
+Model: `organisms/workspace-customers.tsx` (table, status filter, dialog form, pagination) and `organisms/workspace-members.tsx`. Page shell: `app/workspaces/[workspaceId]/customers/page.tsx`. Rules are in the README section "App pages and data views". Skeleton, empty and error states live inside the same card as the toolbar so the layout does not jump.
+
 ## Motion utilities (defined in `app/globals.css`)
 
 - `animate-fade-up`: entrance for a card or hero block (220 ms). Use on one container per view.

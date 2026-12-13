@@ -21,3 +21,11 @@ A component may compose others from its own layer (e.g. `AuthForm` uses `FormFie
 - Forms: visible labels, validate on blur and submit (and re-validate on change once an error shows), keep entered values, errors are linked with `aria-describedby`, and the submit button is disabled only while the request is in flight (`loading`).
 - `cn` does not merge conflicting Tailwind classes (it is not `tailwind-merge`). Put colour classes on the variant; never override a base class with a conflicting one (e.g. `border-transparent` vs `border-input`).
 - Workflow and checklist for agents: the `implement-ui` skill (`.claude/skills/implement-ui/`).
+
+## App pages and data views
+
+- Signed-in workspace screens use `AppShell` with a `sidebar` (`WorkspaceNav`): a left sidebar on desktop, a scrollable strip under the top bar on narrow screens. Content is `max-w-5xl`, left-aligned, never a stack of narrow centred cards.
+- Each workspace section is its own route (`/workspaces/[id]/customers`, `/members`, `/settings`) and `WorkspaceDetail` renders the page header (name and role badge) plus one section.
+- A list of records is a `Card` with `gap-0 py-0`: a toolbar row (`h3` title and count on the left, filter and one primary action on the right), then a `Table`, then pagination. Never a list of `divide-y` text rows.
+- Create and edit forms open in a `Dialog`, not inline. Rename and other rare settings live under Settings, not above the data.
+- Desktop density: toolbar, table and row actions use the default button size (32 px); `size="lg"` stays for forms in dialogs and for auth screens. Status and role use `Badge`.

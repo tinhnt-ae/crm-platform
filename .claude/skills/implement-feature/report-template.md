@@ -42,11 +42,11 @@ Scenarios (from the approved Task Definition):
 
 ## 5. Stages and findings
 
-| Stage                | Status                                 | Rounds | Subagent tokens (usage tracker, all requests) |
-| -------------------- | -------------------------------------- | ------ | --------------------------------------------- |
-| Requirement analysis | ready / clarified / Skipped: <reason>  |        |                                               |
-| Pre-review           | passed / failed / blocked / Skipped    |        |                                               |
-| Code review          | approved / changes_requested / Skipped |        |                                               |
+| Stage                | Status                                                                      | Rounds | Requests | Subagent tokens (tracker): raw / weighted |
+| -------------------- | --------------------------------------------------------------------------- | ------ | -------- | ----------------------------------------- |
+| Requirement analysis | ready / clarified / Skipped: <reason>                                       |        |          |                                           |
+| Pre-review           | passed / failed / blocked / Skipped                                         |        |          |                                           |
+| Code review          | approved / changes_requested / Skipped: low risk (name the trigger checked) |        |          |                                           |
 
 | ID    | Severity | Finding | File:line | Status       |
 | ----- | -------- | ------- | --------- | ------------ |

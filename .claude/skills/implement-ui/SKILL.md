@@ -10,6 +10,7 @@ Every screen must look and behave like the existing ones. The style rules live i
 ## 1. Before writing
 
 - Read the README, `.claude/rules/frontend.md` and `reference.md`.
+- Open `docs/design/DESIGN.md` and the mockup for the screen (`docs/design/*.html`, start at `index.html`). Match its layout; compare your screenshot with it before reporting. Without a mockup, follow the layout rules in `DESIGN.md` and say which pattern you copied.
 - Inspect `src/components/` and reuse what exists. Add an atom, molecule or token only when nothing fits, and say why in the report.
 - Confirm every endpoint and field the UI needs is in `src/lib/api/schema.d.ts`. If not, stop and hand off to `implement-feature` (backend first). Never hand-write API calls or ship a dead control to work around it.
 

@@ -11,9 +11,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/atoms/card";
+import { Badge } from "@/components/atoms/badge";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { TextLink } from "@/components/atoms/text-link";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
+import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
+import { WorkspaceMembers } from "@/components/organisms/workspace-members";
+import { roleLabel } from "@/lib/api/members";
 import {
   canRename,
   getWorkspace,
@@ -27,11 +31,17 @@ type State =
   | { kind: "error"; message: string }
   | { kind: "ready"; workspace: Workspace };
 
+export type WorkspaceSection = "customers" | "members" | "settings";
+
 /**
- * Organism: the workspace named in the URL, with its name, the caller's role and, for Owner and Admin,
- * a rename form.
+ * Organism: the workspace named in the URL. A page header with its name and the caller's role, then
+ * one section: customers, members or settings (rename, for Owner and Admin).
  */
-export function WorkspaceDetail() {
+export function WorkspaceDetail({
+  section = "settings",
+}: {
+  section?: WorkspaceSection;
+}) {
   const router = useRouter();
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -55,9 +65,16 @@ export function WorkspaceDetail() {
     void load();
   }, [load]);
 
+  /** Re-reads the workspace without a loading state, e.g. after the caller's own role changed. */
+  const refresh = useCallback(async () => {
+    const result = await getWorkspace(workspaceId);
+    if (result.ok) setState({ kind: "ready", workspace: result.data });
+    else if (result.status === 404) setState({ kind: "missing" });
+  }, [workspaceId]);
+
   if (state.kind === "loading") {
     return (
-      <Card className="mx-auto w-full max-w-md">
+      <Card className="w-full max-w-md">
         <CardHeader>
           <div
             role="status"
@@ -74,7 +91,7 @@ export function WorkspaceDetail() {
 
   if (state.kind === "missing") {
     return (
-      <Card animate className="mx-auto w-full max-w-md">
+      <Card animate className="w-full max-w-md">
         <CardContent className="flex flex-col items-start gap-4">
           <span
             aria-hidden="true"
@@ -90,7 +107,7 @@ export function WorkspaceDetail() {
               It doesn&apos;t exist, or you aren&apos;t a member of it.
             </p>
           </div>
-          <TextLink href="/account">Back to your account</TextLink>
+          <TextLink href="/workspaces">Back to your workspaces</TextLink>
         </CardContent>
       </Card>
     );
@@ -98,7 +115,7 @@ export function WorkspaceDetail() {
 
   if (state.kind === "error") {
     return (
-      <Card animate className="mx-auto w-full max-w-md">
+      <Card animate className="w-full max-w-md">
         <CardContent className="flex flex-col items-start gap-4">
           <p role="alert" className="flex items-center gap-2 text-sm">
             <AlertCircle
@@ -117,40 +134,56 @@ export function WorkspaceDetail() {
 
   const { workspace } = state;
   return (
-    <Card animate className="mx-auto w-full max-w-md">
-      <CardHeader>
-        <CardTitle>
-          <h2 className="truncate">{workspace.name}</h2>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Your role:{" "}
-          <span className="font-medium text-foreground capitalize">
-            {workspace.role.toLowerCase()}
-          </span>
-        </p>
-      </CardHeader>
-      <CardContent>
-        {canRename(workspace.role) ? (
-          <WorkspaceNameForm
-            id="rename-workspace-name"
-            label="Rename workspace"
-            submitLabel="Save name"
-            initialValue={workspace.name}
-            onSubmit={async (name) => {
-              const result = await renameWorkspace(workspace.id, name);
-              if (!result.ok) {
-                if (result.status === 401) router.replace("/login");
-                return result.message;
-              }
-              setState({ kind: "ready", workspace: result.data });
-            }}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Only Owners and Admins can rename this workspace.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
+          {workspace.name}
+        </h2>
+        <Badge tone="brand">
+          <span className="sr-only">Your role: </span>
+          {roleLabel(workspace.role)}
+        </Badge>
+      </div>
+      {section === "customers" ? (
+        <WorkspaceCustomers workspace={workspace} />
+      ) : null}
+      {section === "members" ? (
+        <WorkspaceMembers
+          workspace={workspace}
+          onChanged={() => void refresh()}
+        />
+      ) : null}
+      {section === "settings" ? (
+        <Card animate className="w-full max-w-xl">
+          <CardHeader>
+            <CardTitle>
+              <h3>General</h3>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {canRename(workspace.role) ? (
+              <WorkspaceNameForm
+                id="rename-workspace-name"
+                label="Rename workspace"
+                submitLabel="Save name"
+                initialValue={workspace.name}
+                onSubmit={async (name) => {
+                  const result = await renameWorkspace(workspace.id, name);
+                  if (!result.ok) {
+                    if (result.status === 401) router.replace("/login");
+                    return result.message;
+                  }
+                  setState({ kind: "ready", workspace: result.data });
+                }}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Only Owners and Admins can rename this workspace.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
   );
 }
