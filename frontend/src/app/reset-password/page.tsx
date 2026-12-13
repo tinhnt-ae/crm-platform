@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 
 import { ResetPasswordForm } from "@/components/organisms/reset-password-form";
-import { AppShell } from "@/components/templates/app-shell";
+import { AuthLayout } from "@/components/templates/auth-layout";
 
 export default function ResetPasswordPage() {
   return (
-    <AppShell title="CRM Platform">
+    <AuthLayout>
       <Suspense>
         <ResetPasswordForm />
       </Suspense>
-    </AppShell>
+    </AuthLayout>
   );
 }

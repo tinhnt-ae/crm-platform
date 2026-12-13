@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { TextLink } from "@/components/atoms/text-link";
 import { AuthForm } from "@/components/molecules/auth-form";
 import { login } from "@/lib/api/auth";
 import { validateEmail, validateRequired } from "@/lib/validation";
@@ -36,14 +36,9 @@ export function LoginForm() {
         else return result.message;
       }}
       footer={
-        <p className="text-sm">
-          <Link href="/forgot-password" className="underline">
-            Forgot password?
-          </Link>{" "}
-          ·{" "}
-          <Link href="/register" className="underline">
-            Create an account
-          </Link>
+        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+          <TextLink href="/forgot-password">Forgot password?</TextLink>
+          <TextLink href="/register">Create an account</TextLink>
         </p>
       }
     />

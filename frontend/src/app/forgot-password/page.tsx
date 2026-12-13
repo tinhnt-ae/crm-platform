@@ -1,10 +1,10 @@
 import { ForgotPasswordForm } from "@/components/organisms/forgot-password-form";
-import { AppShell } from "@/components/templates/app-shell";
+import { AuthLayout } from "@/components/templates/auth-layout";
 
 export default function ForgotPasswordPage() {
   return (
-    <AppShell title="CRM Platform">
+    <AuthLayout>
       <ForgotPasswordForm />
-    </AppShell>
+    </AuthLayout>
   );
 }

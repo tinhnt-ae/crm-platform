@@ -40,7 +40,75 @@ describe("AuthForm", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+    // Focus moves to the first invalid field and the entered values are kept.
+    expect(screen.getByLabelText("Email")).toHaveFocus();
+    expect(screen.getByLabelText("Password")).toHaveValue("short");
+  });
+
+  it("validates a field on blur and clears the error once valid", () => {
+    render(
+      <AuthForm
+        title="T"
+        submitLabel="Go"
+        fields={fields}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const email = screen.getByLabelText("Email");
+    fireEvent.change(email, { target: { value: "nope" } });
+    fireEvent.blur(email);
+    expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+    fireEvent.change(email, { target: { value: "a@b.co" } });
+    expect(
+      screen.queryByText("Enter a valid email address"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("toggles password visibility with an accessible control", () => {
+    render(
+      <AuthForm
+        title="T"
+        submitLabel="Go"
+        fields={fields}
+        onSubmit={vi.fn()}
+      />,
+    );
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+    expect(
+      screen.getByRole("button", { name: "Hide password" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("disables the submit button only while the request is in flight", async () => {
+    let finish: (message?: string) => void = () => undefined;
+    const onSubmit = vi.fn(
+      () => new Promise<string | undefined>((resolve) => (finish = resolve)),
+    );
+    render(
+      <AuthForm
+        title="T"
+        submitLabel="Go"
+        fields={fields}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "a@b.co" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "correct-horse-battery" },
+    });
+    const submit = screen.getByRole("button", { name: "Go" });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(submit).toBeDisabled());
+    expect(submit).toHaveAttribute("aria-busy", "true");
+    finish();
+    await waitFor(() => expect(submit).toBeEnabled());
   });
 
   it("submits valid values and shows a server error", async () => {
