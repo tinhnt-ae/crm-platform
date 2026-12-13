@@ -137,3 +137,13 @@ describe("WorkspaceDetail", () => {
     expect(api.renameWorkspace).not.toHaveBeenCalled();
   });
 });
+
+describe("WorkspaceDetail sections", () => {
+  it("shows the members section without the rename form", async () => {
+    api.getWorkspace.mockResolvedValue(ok(ws("OWNER")));
+    render(<WorkspaceDetail section="members" />);
+    expect(await screen.findByTestId("members")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Rename workspace")).not.toBeInTheDocument();
+    expect(screen.getByText("Owner")).toBeInTheDocument();
+  });
+});

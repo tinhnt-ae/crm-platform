@@ -97,6 +97,19 @@ const renderAs = async (
   return onChanged;
 };
 
+/** Opens the add-member dialog and returns its form. */
+const openAddForm = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Add member" }));
+  return screen.getByRole("form", { name: "Add a member" });
+};
+const submitAdd = () =>
+  fireEvent.click(
+    within(screen.getByRole("form", { name: "Add a member" })).getByRole(
+      "button",
+      { name: "Add member" },
+    ),
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
   auth.currentUser.mockResolvedValue({ id: "me", email: "me@example.com" });
@@ -140,7 +153,7 @@ describe("WorkspaceMembers", () => {
       "Support",
       "Viewer",
     ]);
-    const add = within(screen.getByRole("form", { name: "Add a member" }));
+    const add = within(openAddForm());
     expect(add.getAllByRole("option")).toHaveLength(5);
   });
 
@@ -166,7 +179,7 @@ describe("WorkspaceMembers", () => {
     expect(
       screen.queryByRole("button", { name: "Remove own@example.com" }),
     ).not.toBeInTheDocument();
-    const add = within(screen.getByRole("form", { name: "Add a member" }));
+    const add = within(openAddForm());
     expect(add.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Sales",
       "Support",
@@ -242,23 +255,29 @@ describe("WorkspaceMembers", () => {
   it("TC-02 adding trims the email, sends the chosen role and clears the field", async () => {
     const onChanged = await renderAs("ADMIN", [member("me", "ADMIN")]);
     api.addMember.mockResolvedValue(ok(member("new", "SUPPORT")));
+    openAddForm();
     const email = screen.getByLabelText("Email of an existing user");
     fireEvent.change(email, { target: { value: "  new@example.com " } });
     fireEvent.change(screen.getByLabelText("Role"), {
       target: { value: "SUPPORT" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add member" }));
+    submitAdd();
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(api.addMember).toHaveBeenCalledWith(
       "w1",
       "new@example.com",
       "SUPPORT",
     );
-    expect(email).toHaveValue("");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("form", { name: "Add a member" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("TC-19 add failures show a plain message and keep what was typed", async () => {
     await renderAs("OWNER", ownerView());
+    openAddForm();
     const email = screen.getByLabelText("Email of an existing user");
     for (const [code, status, text] of [
       ["user_not_found", 404, /No account/],
@@ -266,21 +285,22 @@ describe("WorkspaceMembers", () => {
     ] as const) {
       api.addMember.mockResolvedValue(fail(status, code));
       fireEvent.change(email, { target: { value: "x@example.com" } });
-      fireEvent.click(screen.getByRole("button", { name: "Add member" }));
+      submitAdd();
       expect(await screen.findByText(text)).toBeInTheDocument();
       expect(email).toHaveValue("x@example.com");
     }
     api.addMember.mockResolvedValue(fail(403, "forbidden"));
-    fireEvent.click(screen.getByRole("button", { name: "Add member" }));
+    submitAdd();
     expect(await screen.findByText(/doesn't allow/)).toBeInTheDocument();
   });
 
   it("TC-16 an invalid email is rejected in the form without calling the backend", async () => {
     await renderAs("OWNER", ownerView());
+    openAddForm();
     fireEvent.change(screen.getByLabelText("Email of an existing user"), {
       target: { value: "not-an-email" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Add member" }));
+    submitAdd();
     expect(
       await screen.findByText("Enter a valid email address"),
     ).toBeInTheDocument();

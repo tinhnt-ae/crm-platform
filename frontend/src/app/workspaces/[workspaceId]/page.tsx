@@ -1,16 +1,20 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { SignedInNav } from "@/components/organisms/signed-in-nav";
-import { WorkspaceDetail } from "@/components/organisms/workspace-detail";
-import { AppShell } from "@/components/templates/app-shell";
+async function OpenCustomers({
+  params,
+}: Pick<PageProps<"/workspaces/[workspaceId]">, "params">): Promise<null> {
+  const { workspaceId } = await params;
+  redirect(`/workspaces/${workspaceId}/customers`);
+}
 
-// The organisms read the workspace id from the URL, which needs a Suspense boundary during prerender.
-export default function WorkspacePage() {
+/** A workspace opens on its customers. The params read sits under Suspense so the route can prerender. */
+export default function WorkspacePage({
+  params,
+}: PageProps<"/workspaces/[workspaceId]">) {
   return (
-    <AppShell title="CRM Platform" homeHref="/workspaces" nav={<SignedInNav />}>
-      <Suspense fallback={null}>
-        <WorkspaceDetail />
-      </Suspense>
-    </AppShell>
+    <Suspense fallback={null}>
+      <OpenCustomers params={params} />
+    </Suspense>
   );
 }

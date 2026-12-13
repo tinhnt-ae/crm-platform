@@ -1,0 +1,54 @@
+import * as React from "react";
+import { cn } from "cn";
+
+/** A data table. The wrapper scrolls sideways on narrow screens instead of squeezing columns. */
+function Table({ className, ...props }: React.ComponentProps<"table">) {
+  return (
+    <div className="w-full overflow-x-auto">
+      <table
+        data-slot="table"
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props}
+      />
+    </div>
+  );
+}
+
+function TableHeader(props: React.ComponentProps<"thead">) {
+  return <thead className="border-b bg-muted/40" {...props} />;
+}
+
+function TableBody(props: React.ComponentProps<"tbody">) {
+  return <tbody className="[&>tr:last-child]:border-b-0" {...props} />;
+}
+
+function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+  return (
+    <tr
+      className={cn(
+        "border-b transition-colors hover:bg-muted/40 has-aria-expanded:bg-muted/40",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  return (
+    <th
+      scope="col"
+      className={cn(
+        "h-10 px-4 text-left align-middle text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  return <td className={cn("px-4 py-3 align-middle", className)} {...props} />;
+}
+
+export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow };

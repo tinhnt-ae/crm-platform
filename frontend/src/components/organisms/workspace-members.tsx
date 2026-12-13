@@ -1,18 +1,23 @@
 "use client";
 
-import { AlertCircle, UserMinus } from "lucide-react";
+import { AlertCircle, UserMinus, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
+import { Card, CardContent, CardTitle } from "@/components/atoms/card";
+import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Select } from "@/components/atoms/select";
 import { Skeleton } from "@/components/atoms/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/atoms/table";
 import { MemberAddForm } from "@/components/molecules/member-add-form";
 import { currentUser } from "@/lib/api/auth";
 import type { ApiResult } from "@/lib/api/call";
@@ -53,6 +58,7 @@ export function WorkspaceMembers({
   const [notice, setNotice] = useState<string>();
   const [busyId, setBusyId] = useState<string>();
   const [removingId, setRemovingId] = useState<string>();
+  const [inviting, setInviting] = useState(false);
   const [leaving, setLeaving] = useState<"idle" | "confirm" | "busy">("idle");
 
   const load = useCallback(
@@ -119,36 +125,42 @@ export function WorkspaceMembers({
     else setNotice(memberErrorMessage(result));
   }
 
+  const heading = (subtitle?: string) => (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <CardTitle className="text-base">
+        <h3>Members</h3>
+      </CardTitle>
+      {subtitle ? (
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
+      ) : null}
+    </div>
+  );
+
   if (state.kind === "loading") {
     return (
-      <Card className="mx-auto w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle>
-            <h2>Members</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div
-            role="status"
-            aria-label="Loading members"
-            className="flex flex-col gap-4"
-          >
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-center gap-3">
-                <Skeleton className="size-10 rounded-full" />
-                <Skeleton className="h-4 w-56 max-w-full" />
-              </div>
-            ))}
-          </div>
-        </CardContent>
+      <Card className="w-full gap-0 py-0">
+        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
+        <div
+          role="status"
+          aria-label="Loading members"
+          className="flex flex-col divide-y"
+        >
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center gap-3 px-4 py-4">
+              <Skeleton className="size-8 rounded-full" />
+              <Skeleton className="h-4 w-56 max-w-full" />
+            </div>
+          ))}
+        </div>
       </Card>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="mx-auto w-full max-w-2xl">
-        <CardContent className="flex flex-col items-start gap-4">
+      <Card animate className="w-full gap-0 py-0">
+        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
+        <CardContent className="flex flex-col items-start gap-4 p-4">
           <p role="alert" className="flex items-center gap-2 text-sm">
             <AlertCircle
               className="size-4 shrink-0 text-destructive"
@@ -156,7 +168,7 @@ export function WorkspaceMembers({
             />
             {state.message}
           </p>
-          <Button variant="outline" size="lg" onClick={() => void load()}>
+          <Button variant="outline" onClick={() => void load()}>
             Retry
           </Button>
         </CardContent>
@@ -168,168 +180,186 @@ export function WorkspaceMembers({
   const addable = rolesYouCanAdd(workspace.role);
 
   return (
-    <Card animate className="mx-auto w-full max-w-2xl">
-      <CardHeader>
-        <CardTitle>
-          <h2>Members</h2>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {members.length} {members.length === 1 ? "person" : "people"} in{" "}
-          {workspace.name}
-        </p>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
+      <Card animate className="w-full gap-0 py-0">
+        <div className="flex flex-wrap items-center gap-3 border-b p-4">
+          {heading(
+            `${members.length} ${members.length === 1 ? "person" : "people"} in ${workspace.name}`,
+          )}
+          {addable.length > 0 ? (
+            <Button className="ml-auto" onClick={() => setInviting(true)}>
+              <UserPlus aria-hidden="true" />
+              Add member
+            </Button>
+          ) : null}
+        </div>
         {notice ? (
           <p
             role="alert"
-            className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
             {notice}
           </p>
         ) : null}
-        <ul className="flex flex-col divide-y">
-          {members.map((member) => {
-            const self = member.userId === meId;
-            const { permissions } = member;
-            return (
-              <li
-                key={member.userId}
-                className="flex flex-wrap items-center gap-3 py-3 first:pt-0"
-              >
-                <span
-                  aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-base font-semibold text-accent-foreground uppercase"
-                >
-                  {member.email.charAt(0)}
-                </span>
-                <p className="min-w-0 flex-1 basis-40 truncate text-sm font-medium">
-                  {member.email}
-                  {self ? (
-                    <span className="font-normal text-muted-foreground">
-                      {" "}
-                      (you)
-                    </span>
-                  ) : null}
-                </p>
-                {permissions.canChangeRole ? (
-                  <Select
-                    aria-label={`Role for ${member.email}`}
-                    className="w-36"
-                    value={member.role}
-                    disabled={busyId === member.userId}
-                    onChange={(e) =>
-                      void changeRole(
-                        member.userId,
-                        e.target.value as MemberRole,
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Member</TableHead>
+              <TableHead className="w-36">Role</TableHead>
+              <TableHead className="w-24 text-right">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {members.map((member) => {
+              const self = member.userId === meId;
+              const { permissions } = member;
+              return (
+                <TableRow key={member.userId}>
+                  <TableCell className="max-w-0 min-w-36">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground uppercase"
+                      >
+                        {member.email.charAt(0)}
+                      </span>
+                      <p className="min-w-0 truncate font-medium">
+                        {member.email}
+                        {self ? (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            (you)
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {permissions.canChangeRole ? (
+                      <Select
+                        aria-label={`Role for ${member.email}`}
+                        className="h-8 w-32 text-sm"
+                        value={member.role}
+                        disabled={busyId === member.userId}
+                        onChange={(e) =>
+                          void changeRole(
+                            member.userId,
+                            e.target.value as MemberRole,
+                          )
+                        }
+                      >
+                        {permissions.assignableRoles.map((role) => (
+                          <option key={role} value={role}>
+                            {roleLabel(role)}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Badge tone="neutral">{roleLabel(member.role)}</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {permissions.canRemove && !self ? (
+                      removingId === member.userId ? (
+                        <span
+                          role="group"
+                          aria-label={`Confirm removing ${member.email}`}
+                          className="inline-flex items-center gap-2"
+                        >
+                          <Button
+                            variant="destructive"
+                            loading={busyId === member.userId}
+                            onClick={() => void remove(member.userId)}
+                          >
+                            Remove
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => setRemovingId(undefined)}
+                          >
+                            Cancel
+                          </Button>
+                        </span>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove ${member.email}`}
+                          onClick={() => setRemovingId(member.userId)}
+                        >
+                          <UserMinus />
+                        </Button>
                       )
-                    }
-                  >
-                    {permissions.assignableRoles.map((role) => (
-                      <option key={role} value={role}>
-                        {roleLabel(role)}
-                      </option>
-                    ))}
-                  </Select>
-                ) : (
-                  <span className="w-36 px-3 text-sm text-muted-foreground">
-                    {roleLabel(member.role)}
-                  </span>
-                )}
-                {permissions.canRemove && !self ? (
-                  removingId === member.userId ? (
-                    <span
-                      role="group"
-                      aria-label={`Confirm removing ${member.email}`}
-                      className="flex items-center gap-2"
-                    >
-                      <Button
-                        variant="destructive"
-                        size="lg"
-                        loading={busyId === member.userId}
-                        onClick={() => void remove(member.userId)}
-                      >
-                        Remove
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        onClick={() => setRemovingId(undefined)}
-                      >
-                        Cancel
-                      </Button>
-                    </span>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-11"
-                      aria-label={`Remove ${member.email}`}
-                      onClick={() => setRemovingId(member.userId)}
-                    >
-                      <UserMinus />
-                    </Button>
-                  )
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-        {addable.length > 0 ? (
-          <MemberAddForm
-            roles={addable}
-            onSubmit={async (email, role) => {
-              const result = await addMember(workspace.id, email, role);
-              if (result.ok) {
-                setNotice(undefined);
-                await load(true);
-                onChanged();
-                return undefined;
-              }
-              if (result.status === 401) router.replace("/login");
-              return memberErrorMessage(result);
-            }}
-          />
-        ) : null}
-        <div className="border-t pt-6">
-          {leaving === "idle" ? (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setLeaving("confirm")}
-            >
-              Leave workspace
-            </Button>
-          ) : (
-            <div
-              role="group"
-              aria-label="Confirm leaving"
-              className="flex flex-col gap-3"
-            >
-              <p className="text-sm">
-                Leave {workspace.name}? You lose access until someone adds you
-                again.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="destructive"
-                  size="lg"
-                  loading={leaving === "busy"}
-                  onClick={() => void leave(meId)}
-                >
-                  Yes, leave
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => setLeaving("idle")}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Card>
+      {addable.length > 0 ? (
+        <Dialog open={inviting} onOpenChange={setInviting}>
+          <DialogContent
+            title="Add a member"
+            description="The person needs an account already."
+          >
+            <MemberAddForm
+              roles={addable}
+              onSubmit={async (email, role) => {
+                const result = await addMember(workspace.id, email, role);
+                if (result.ok) {
+                  setNotice(undefined);
+                  setInviting(false);
+                  await load(true);
+                  onChanged();
+                  return undefined;
+                }
+                if (result.status === 401) router.replace("/login");
+                return memberErrorMessage(result);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
+      <div className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/25 p-4">
+        <div>
+          <h3 className="text-sm font-semibold">Leave workspace</h3>
+          <p className="text-sm text-muted-foreground">
+            You lose access until someone adds you again.
+          </p>
         </div>
-      </CardContent>
-    </Card>
+        {leaving === "idle" ? (
+          <Button variant="outline" onClick={() => setLeaving("confirm")}>
+            Leave workspace
+          </Button>
+        ) : (
+          <div
+            role="group"
+            aria-label="Confirm leaving"
+            className="flex flex-col gap-3"
+          >
+            <p className="text-sm">
+              Leave {workspace.name}? You lose access until someone adds you
+              again.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                variant="destructive"
+                loading={leaving === "busy"}
+                onClick={() => void leave(meId)}
+              >
+                Yes, leave
+              </Button>
+              <Button variant="outline" onClick={() => setLeaving("idle")}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
