@@ -11,9 +11,15 @@ Fill every section. Write "None" or "Skipped: <reason>" rather than deleting a s
 
 ## 2. Acceptance criteria
 
-| AC  | Criterion | Verified by (test name or command output) | Result                     |
-| --- | --------- | ----------------------------------------- | -------------------------- |
-| AC1 | ...       | ...                                       | Met / Not met / Unverified |
+| AC    | Criterion | Verified by (test name or command output) | Result                     |
+| ----- | --------- | ----------------------------------------- | -------------------------- |
+| AC-01 | ...       | ...                                       | Met / Not met / Unverified |
+
+Scenarios (from the approved Task Definition):
+
+| TC    | Type | Covered by (test name) | Result                    |
+| ----- | ---- | ---------------------- | ------------------------- |
+| TC-01 | ...  | ...                    | Passed / Failed / Not run |
 
 ## 3. Changes
 
@@ -34,11 +40,20 @@ Fill every section. Write "None" or "Skipped: <reason>" rather than deleting a s
 
 **Not run:** list anything skipped, with the reason.
 
-## 5. Review findings
+## 5. Stages and findings
 
-| Severity | Finding | File:line | Status       |
-| -------- | ------- | --------- | ------------ |
-| Major    | ...     | ...       | Fixed / Open |
+| Stage                | Status                                 | Rounds | Subagent tokens (from the Agent result) |
+| -------------------- | -------------------------------------- | ------ | --------------------------------------- |
+| Requirement analysis | ready / clarified / Skipped: <reason>  |        |                                         |
+| Pre-review           | passed / failed / blocked / Skipped    |        |                                         |
+| Code review          | approved / changes_requested / Skipped |        |                                         |
+
+| ID    | Severity | Finding | File:line | Status       |
+| ----- | -------- | ------- | --------- | ------------ |
+| PV-01 | high     | ...     | ...       | Fixed / Open |
+| CR-01 | medium   | ...     | ...       | Fixed / Open |
+
+Write "not shown" for tokens the Agent result did not report. State the lightweight path here if it was used.
 
 ## 6. Decisions, deviations and risks
 
