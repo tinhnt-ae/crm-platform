@@ -14,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("WorkspaceNav", () => {
-  it("links the four sections and marks the current one", () => {
+  it("links the sections, grouped as in the design, and marks the current one", () => {
     route.params = { workspaceId: "w1" };
     route.pathname = "/workspaces/w1/members";
     render(<WorkspaceNav />);
@@ -22,9 +22,17 @@ describe("WorkspaceNav", () => {
       "href",
       "/workspaces/w1/customers",
     );
+    expect(screen.getByRole("link", { name: "Leads" })).toHaveAttribute(
+      "href",
+      "/workspaces/w1/leads",
+    );
     expect(screen.getByRole("link", { name: "Contacts" })).toHaveAttribute(
       "href",
       "/workspaces/w1/contacts",
+    );
+    expect(screen.getByRole("link", { name: "Deals" })).toHaveAttribute(
+      "href",
+      "/workspaces/w1/deals",
     );
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
       "href",
@@ -39,6 +47,26 @@ describe("WorkspaceNav", () => {
     );
   });
 
+  it("TC-19 labels the Sales, Service and Workspace groups in the designed order", () => {
+    route.params = { workspaceId: "w1" };
+    route.pathname = "/workspaces/w1/deals";
+    render(<WorkspaceNav />);
+    const labels = screen
+      .getAllByText(/^(Sales|Service|Workspace)$/)
+      .map((el) => el.textContent);
+    expect(labels).toEqual(["Sales", "Service", "Workspace"]);
+    const names = screen.getAllByRole("link").map((el) => el.textContent);
+    expect(names).toEqual([
+      "Leads",
+      "Customers",
+      "Contacts",
+      "Deals",
+      "Activities",
+      "Members",
+      "Settings",
+    ]);
+  });
+
   it("renders nothing outside a workspace", () => {
     route.params = {};
     route.pathname = "/workspaces";
@@ -48,6 +76,26 @@ describe("WorkspaceNav", () => {
 });
 
 describe("AppShell with a sidebar", () => {
+  it("TC-20 keeps the content at max-w-6xl unless the page is wide", () => {
+    const { rerender } = render(
+      <AppShell title="CRM Platform" sidebar={<nav aria-label="Sections" />}>
+        <p>content</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("main")).toHaveClass("max-w-6xl");
+    rerender(
+      <AppShell
+        wide
+        title="CRM Platform"
+        sidebar={<nav aria-label="Sections" />}
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    expect(screen.getByRole("main")).toHaveClass("max-w-none");
+    expect(screen.getByRole("main")).not.toHaveClass("max-w-6xl");
+  });
+
   it("places the section navigation and the content in the page", () => {
     render(
       <AppShell title="CRM Platform" sidebar={<nav aria-label="Sections" />}>

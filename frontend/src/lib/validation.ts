@@ -53,3 +53,57 @@ export const validateContactName = (value: string) => {
 
 export const validateContactCustomer = (value: string) =>
   value ? undefined : "Choose a customer";
+
+export const LEAD_NAME_MAX = 200;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateLeadName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a lead name";
+  if (name.length > LEAD_NAME_MAX)
+    return `Name must be at most ${LEAD_NAME_MAX} characters`;
+  return undefined;
+};
+
+export const DEAL_TITLE_MAX = 200;
+export const DEAL_AMOUNT_MAX = 999_999_999.99;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateDealTitle = (value: string) => {
+  const title = value.trim();
+  if (!title) return "Enter a deal title";
+  if (title.length > DEAL_TITLE_MAX)
+    return `Title must be at most ${DEAL_TITLE_MAX} characters`;
+  return undefined;
+};
+
+export const validateDealCustomer = (value: string) =>
+  value ? undefined : "Choose a customer";
+
+/** Optional; 0 to 999,999,999.99 with at most two decimals. */
+export const validateDealAmount = (value: string) => {
+  const text = value.trim();
+  if (!text) return undefined;
+  if (!/^\d+(\.\d{1,2})?$/.test(text))
+    return "Enter an amount of 0 or more with at most 2 decimals";
+  if (Number(text) > DEAL_AMOUNT_MAX)
+    return "Amount must be at most 999,999,999.99";
+  return undefined;
+};
+
+export const ACTIVITY_TITLE_MAX = 200;
+export const ACTIVITY_NOTES_MAX = 5000;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateActivityTitle = (value: string) => {
+  const title = value.trim();
+  if (!title) return "Enter a title";
+  if (title.length > ACTIVITY_TITLE_MAX)
+    return `Title must be at most ${ACTIVITY_TITLE_MAX} characters`;
+  return undefined;
+};
+
+export const validateActivityNotes = (value: string) =>
+  value.trim().length > ACTIVITY_NOTES_MAX
+    ? `Notes must be at most ${ACTIVITY_NOTES_MAX} characters`
+    : undefined;

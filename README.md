@@ -161,6 +161,31 @@ P0 represents the foundation required before expanding the application. P1 modul
 
 Authorization must be enforced by the backend, not merely by hiding frontend components.
 
+### Module Acceptance Scope
+
+What "done" means for each module. Every module is workspace-scoped, enforces roles on the backend, archives instead of hard-deleting, is documented in OpenAPI and has workspace isolation tests.
+
+| Module | Done when |
+|---|---|
+| Customers & Contacts | Customer CRUD and archive; contacts belong to one customer; list, paging and status filter; plan limit on active customers. |
+| Leads | Fields: name, email, phone, company, source, status (NEW, CONTACTED, QUALIFIED, LOST), owner, notes. Paged list with status tabs and counts, filters (status, source, owner, unassigned) and search; archive. **Conversion**: a lead becomes a customer plus a primary contact in one transaction, is marked CONVERTED, links to the new customer, and cannot be converted twice. |
+| Deals | Deal tied to a customer (and optionally a contact and the originating lead); fixed pipeline stages (e.g. PROSPECTING, PROPOSAL, NEGOTIATION, WON, LOST); amount, expected close date, owner; board or list by stage; stage change history. |
+| Activities | Note, call, meeting and task attached to a lead, deal, customer or ticket; tasks have an assignee, due date and done state; a timeline per record. |
+| Support | Ticket tied to a customer; status, priority, assignee; threaded messages; list filters by status, priority and assignee. |
+| Orders | Order tied to a customer (and optionally a won deal) with line items, totals computed on the server and a status lifecycle. |
+| Audit | Append-only record of who changed what and when for create, update, archive, conversion, stage change and role change; readable by Owner and Admin. |
+
+### Key Flows
+
+1. **Lead to customer**: lead is QUALIFIED, then converted. The customer and contact are created, the lead keeps a link to them, and an optional deal can be opened at the same time.
+2. **Deal to order**: a deal reaching WON can produce an order for the same customer.
+3. **Customer 360**: a customer page shows its contacts, deals, open tickets, orders and activity timeline.
+4. **Ticket handling**: a ticket is opened for a customer, assigned, discussed through messages and closed; each step is an activity and an audit record.
+
+### Later (Not in the Current Scope)
+
+Dashboard and reporting (pipeline value, leads by status, open tickets), global search, CSV import and export, tags or custom fields, and reminders or notifications. These are deliberately outside M2 and need a validated requirement before they are added.
+
 ## 6. Subscription and Billing
 
 The application will demonstrate SaaS subscription management using Stripe test mode.
@@ -316,10 +341,10 @@ The project is organized into four major milestones.
 - [x] Implement workspace-level authorization.
 - [x] Implement customer management.
 - [x] Implement contact management.
-- [ ] Implement lead management.
-- [ ] Implement lead conversion.
-- [ ] Implement deal management.
-- [ ] Implement activity management.
+- [x] Implement lead management.
+- [x] Implement lead conversion.
+- [x] Implement deal management.
+- [x] Implement activity management.
 - [ ] Implement support ticket management.
 - [ ] Implement order management.
 - [ ] Implement audit logging.

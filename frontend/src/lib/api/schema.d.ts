@@ -4,6 +4,44 @@
  */
 
 export interface paths {
+    "/api/workspaces/{workspaceId}/leads/{leadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One lead (any member) */
+        get: operations["get"];
+        /** Replace a lead's fields; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
+        put: operations["update"];
+        post?: never;
+        /** Archive a lead (soft delete, idempotent; Owner, Admin, Sales or Support) */
+        delete: operations["archive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/deals/{dealId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One deal (any member) */
+        get: operations["get_1"];
+        /** Replace a deal's fields, not its stage; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
+        put: operations["update_1"];
+        post?: never;
+        /** Archive a deal (soft delete, idempotent; Owner, Admin, Sales or Support) */
+        delete: operations["archive_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/customers/{customerId}": {
         parameters: {
             query?: never;
@@ -12,12 +50,12 @@ export interface paths {
             cookie?: never;
         };
         /** One customer (any member) */
-        get: operations["get"];
+        get: operations["get_2"];
         /** Replace a customer's fields (Owner, Admin, Sales or Support) */
-        put: operations["update"];
+        put: operations["update_2"];
         post?: never;
         /** Archive a customer (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive"];
+        delete: operations["archive_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -31,12 +69,31 @@ export interface paths {
             cookie?: never;
         };
         /** One contact (any member) */
-        get: operations["get_1"];
+        get: operations["get_3"];
         /** Replace a contact's fields; re-assigning needs an active customer (Owner, Admin, Sales or Support) */
-        put: operations["update_1"];
+        put: operations["update_3"];
         post?: never;
         /** Archive a contact (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_1"];
+        delete: operations["archive_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One activity (any member) */
+        get: operations["get_4"];
+        /** Replace an activity's fields, not its completion; null links and a null assigneeId clear them (Owner, Admin, Sales or Support) */
+        put: operations["update_4"];
+        post?: never;
+        /** Archive an activity (soft delete, idempotent; Owner, Admin, Sales or Support) */
+        delete: operations["archive_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -78,6 +135,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List leads, sorted by name (any member). Filter by status, source, ownerId or unassigned, and search name, company, email and phone. counts ignore the status filter. */
+        get: operations["list_2"];
+        put?: never;
+        /** Create a lead; status defaults to NEW (Owner, Admin, Sales or Support) */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/leads/{leadId}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert an open lead: creates a contact on customerId, or on a new customer built from the lead when customerId is omitted (Owner, Admin, Sales or Support). The lead becomes CONVERTED and read-only. */
+        post: operations["convert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List deals by expected close date (any member). Filter by stage, ownerId, unassigned, customerId and title search. counts ignore the stage filter. */
+        get: operations["list_3"];
+        put?: never;
+        /** Create a deal in PROSPECTING (Owner, Admin, Sales or Support). A stage in the body is ignored. */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/deals/{dealId}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a deal to any stage (Owner, Admin, Sales or Support). Records one history row per real change; moving to the current stage does nothing. WON and LOST set wonAt and lostAt, leaving them clears it. */
+        post: operations["changeStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/customers": {
         parameters: {
             query?: never;
@@ -86,10 +213,10 @@ export interface paths {
             cookie?: never;
         };
         /** List customers, sorted by name (any member). Defaults to ACTIVE customers. */
-        get: operations["list_2"];
+        get: operations["list_4"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
-        post: operations["create_1"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -104,10 +231,62 @@ export interface paths {
             cookie?: never;
         };
         /** List contacts, sorted by name (any member). Defaults to ACTIVE contacts; filter by customerId. */
-        get: operations["list_3"];
+        get: operations["list_5"];
         put?: never;
         /** Create a contact under an active customer (Owner, Admin, Sales or Support) */
-        post: operations["create_2"];
+        post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List activities (any member). Filter by type, status, assigneeId, unassigned, customerId, contactId, leadId, dealId and title search. Open ones come first by due time (none last); status=COMPLETED lists the newest completion first. counts ignore the type filter. */
+        get: operations["list_6"];
+        put?: never;
+        /** Log an activity, open (Owner, Admin, Sales or Support). A note has no due time. */
+        post: operations["create_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/activities/{activityId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a completed activity open again (Owner, Admin, Sales or Support) */
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/activities/{activityId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a task, call or meeting done; repeating it changes nothing (Owner, Admin, Sales or Support) */
+        post: operations["complete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -242,7 +421,7 @@ export interface paths {
             cookie?: never;
         };
         /** A workspace the caller belongs to (any role) */
-        get: operations["get_2"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -250,6 +429,40 @@ export interface paths {
         head?: never;
         /** Rename a workspace (Owner or Admin) */
         patch: operations["rename"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/deals/{dealId}/stage-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stage changes of a deal, oldest first (any member) */
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/deals/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pipeline board (any member): the five open and won stages with full count and total, at most 50 cards each, optionally for one owner or unassigned. openCount, openAmount and wonThisMonthAmount are workspace-wide. */
+        get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/me": {
@@ -273,6 +486,93 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LeadRequest: {
+            name?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            company?: string | null;
+            /** @enum {string|null} */
+            source?: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER" | null;
+            /** @enum {string|null} */
+            status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED" | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            notes?: string | null;
+        };
+        LeadResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            name: string;
+            email?: string | null;
+            phone?: string | null;
+            company?: string | null;
+            /** @enum {string} */
+            source: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER";
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
+            /** Format: uuid */
+            ownerId?: string | null;
+            ownerEmail?: string | null;
+            notes?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            convertedAt?: string | null;
+            /** Format: uuid */
+            convertedCustomerId?: string | null;
+            /** Format: uuid */
+            convertedContactId?: string | null;
+        };
+        DealRequest: {
+            title?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            /** Format: uuid */
+            leadId?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            amount?: number | null;
+            /** Format: date */
+            expectedCloseDate?: string | null;
+        };
+        DealResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            title: string;
+            /** Format: uuid */
+            customerId: string;
+            customerName?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            contactName?: string | null;
+            /** Format: uuid */
+            leadId?: string | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            ownerEmail?: string | null;
+            amount?: number | null;
+            /** Format: date */
+            expectedCloseDate?: string | null;
+            /** @enum {string} */
+            stage: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
+            closingSoon: boolean;
+            /** Format: date-time */
+            wonAt?: string | null;
+            /** Format: date-time */
+            lostAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         ErrorResponse: {
             error: string;
             message: string;
@@ -329,6 +629,56 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        ActivityRequest: {
+            /** @enum {string|null} */
+            type?: "TASK" | "CALL" | "MEETING" | "NOTE" | null;
+            title?: string | null;
+            notes?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            /** Format: uuid */
+            leadId?: string | null;
+            /** Format: uuid */
+            dealId?: string | null;
+            /** Format: uuid */
+            assigneeId?: string | null;
+        };
+        ActivityResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** @enum {string} */
+            type: "TASK" | "CALL" | "MEETING" | "NOTE";
+            title: string;
+            notes?: string | null;
+            /** Format: date-time */
+            dueAt?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            /** Format: uuid */
+            leadId?: string | null;
+            /** Format: uuid */
+            dealId?: string | null;
+            relatedName?: string | null;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeEmail?: string | null;
+            completed: boolean;
+            /** Format: date-time */
+            completedAt?: string | null;
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         WorkspaceResponse: {
             /** Format: uuid */
             id: string;
@@ -360,6 +710,14 @@ export interface components {
             email?: string | null;
             /** @enum {string|null} */
             role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
+        };
+        ConvertLeadRequest: {
+            /** Format: uuid */
+            customerId?: string | null;
+        };
+        DealStageRequest: {
+            /** @enum {string|null} */
+            stage?: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST" | null;
         };
         RegisterRequest: {
             /** Format: email */
@@ -397,6 +755,83 @@ export interface components {
             /** @enum {string|null} */
             role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
         };
+        LeadPageResponse: {
+            items: components["schemas"]["LeadResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["LeadStatusCounts"];
+        };
+        LeadStatusCounts: {
+            /** Format: int64 */
+            new: number;
+            /** Format: int64 */
+            contacted: number;
+            /** Format: int64 */
+            qualified: number;
+            /** Format: int64 */
+            lost: number;
+            /** Format: int64 */
+            converted: number;
+            /** Format: int64 */
+            all: number;
+        };
+        DealPageResponse: {
+            items: components["schemas"]["DealResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["DealStageCounts"];
+        };
+        DealStageCounts: {
+            /** Format: int64 */
+            prospecting: number;
+            /** Format: int64 */
+            qualified: number;
+            /** Format: int64 */
+            proposal: number;
+            /** Format: int64 */
+            negotiation: number;
+            /** Format: int64 */
+            won: number;
+            /** Format: int64 */
+            lost: number;
+            /** Format: int64 */
+            all: number;
+        };
+        DealStageChangeResponse: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            fromStage: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
+            /** @enum {string} */
+            toStage: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
+            /** Format: uuid */
+            changedBy?: string | null;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        DealBoardResponse: {
+            columns: components["schemas"]["DealColumnResponse"][];
+            /** Format: int64 */
+            openCount: number;
+            openAmount: number;
+            wonThisMonthAmount: number;
+        };
+        DealColumnResponse: {
+            /** @enum {string} */
+            stage: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
+            /** Format: int64 */
+            count: number;
+            total: number;
+            deals: components["schemas"]["DealResponse"][];
+        };
         CustomerPageResponse: {
             items: components["schemas"]["CustomerResponse"][];
             /** Format: int32 */
@@ -415,6 +850,28 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ActivityPageResponse: {
+            items: components["schemas"]["ActivityResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["ActivityTypeCounts"];
+        };
+        ActivityTypeCounts: {
+            /** Format: int64 */
+            task: number;
+            /** Format: int64 */
+            call: number;
+            /** Format: int64 */
+            meeting: number;
+            /** Format: int64 */
+            note: number;
+            /** Format: int64 */
+            all: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -425,6 +882,307 @@ export interface components {
 export type $defs = Record<string, never>;
 export interface operations {
     get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace, or a new owner who is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such deal in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Caller's role may not write deals */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such deal in the workspace, or customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found or owner_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description customer_archived (only when the customer changes) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+        };
+    };
+    archive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write deals */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such deal in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -465,7 +1223,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -528,7 +1286,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -576,7 +1334,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -617,7 +1375,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -689,7 +1447,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -723,6 +1481,152 @@ export interface operations {
                 content?: never;
             };
             /** @description Unknown workspace, caller is not a member, or no such contact in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such activity in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+        };
+    };
+    update_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Caller's role may not write activities */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such activity in the workspace, or customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found, deal_not_found or assignee_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+        };
+    };
+    archive_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write activities */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such activity in the workspace */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -916,6 +1820,379 @@ export interface operations {
     list_2: {
         parameters: {
             query?: {
+                status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
+                source?: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER";
+                ownerId?: string;
+                unassigned?: boolean;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, non-member, or owner not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    convert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConvertLeadRequest"];
+            };
+        };
+        responses: {
+            /** @description Converted; the lead carries the customer and contact ids */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace, or customer not found in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description lead_already_converted, lead_lost, customer_archived or customer_limit_reached */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
+                stage?: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
+                ownerId?: string;
+                unassigned?: boolean;
+                customerId?: string;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealPageResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Caller's role may not write deals */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member, or customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found or owner_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description customer_archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+        };
+    };
+    changeStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealStageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Missing or unknown stage */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Caller's role may not write deals */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such deal in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealResponse"];
+                };
+            };
+        };
+    };
+    list_4: {
+        parameters: {
+            query?: {
                 status?: "ACTIVE" | "ARCHIVED";
                 page?: number;
                 size?: number;
@@ -966,7 +2243,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1037,7 +2314,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_5: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED" | "ALL";
@@ -1091,7 +2368,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1158,6 +2435,247 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ContactResponse"];
+                };
+            };
+        };
+    };
+    list_6: {
+        parameters: {
+            query?: {
+                type?: "TASK" | "CALL" | "MEETING" | "NOTE";
+                status?: "OPEN" | "COMPLETED";
+                assigneeId?: string;
+                unassigned?: boolean;
+                customerId?: string;
+                contactId?: string;
+                leadId?: string;
+                dealId?: string;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPageResponse"];
+                };
+            };
+        };
+    };
+    create_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Caller's role may not write activities */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member, or customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found, deal_not_found or assignee_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description A note cannot be completed or reopened */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Caller's role may not write activities */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such activity in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+        };
+    };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description A note cannot be completed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Caller's role may not write activities */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such activity in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityResponse"];
                 };
             };
         };
@@ -1438,7 +2956,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1545,6 +3063,99 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealStageChangeResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealStageChangeResponse"][];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such deal in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealStageChangeResponse"][];
+                };
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query?: {
+                ownerId?: string;
+                unassigned?: boolean;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealBoardResponse"];
+                };
+            };
+            /** @description Malformed id, or ownerId combined with unassigned */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealBoardResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealBoardResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DealBoardResponse"];
                 };
             };
         };
