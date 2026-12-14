@@ -1,5 +1,9 @@
 package com.crmplatform.deal.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
@@ -32,6 +36,7 @@ class DealService(
   private val users: UserDirectory,
   private val access: WorkspaceAccess,
   private val clock: Clock,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -130,7 +135,9 @@ class DealService(
     references.requireContact(workspaceId, fields)
     references.requireLead(workspaceId, fields.leadId)
     references.requireOwnerMember(workspaceId, fields.ownerId)
-    return enrich(listOf(deals.insert(workspaceId, fields))).single()
+    val created = deals.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.DEAL, created.id, AuditAction.CREATED)
+    return enrich(listOf(created)).single()
   }
 
   fun update(
@@ -152,6 +159,17 @@ class DealService(
     if (fields.leadId != current.leadId) references.requireLead(workspaceId, fields.leadId)
     if (fields.ownerId != current.ownerId) references.requireOwnerMember(workspaceId, fields.ownerId)
     val updated = deals.update(workspaceId, id, fields) ?: throw DealNotFoundException()
+    val changed =
+      changedFields(
+        Triple("title", current.title, fields.title),
+        Triple("customerId", current.customerId, fields.customerId),
+        Triple("contactId", current.contactId, fields.contactId),
+        Triple("leadId", current.leadId, fields.leadId),
+        Triple("ownerId", current.ownerId, fields.ownerId),
+        Triple("amount", current.amount?.stripTrailingZeros(), fields.amount?.stripTrailingZeros()),
+        Triple("expectedCloseDate", current.expectedCloseDate, fields.expectedCloseDate),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.DEAL, id, changed)
     return enrich(listOf(updated)).single()
   }
 
@@ -168,6 +186,7 @@ class DealService(
     if (current.stage == target) return enrich(listOf(current)).single()
     val moved =
       checkNotNull(deals.changeStage(workspaceId, id, target, actorId, Instant.now(clock))) { "locked deal vanished" }
+    audit.record(workspaceId, actorId, AuditEntityType.DEAL, id, AuditAction.STATUS_CHANGED, listOf("stage"))
     return enrich(listOf(moved)).single()
   }
 
@@ -177,7 +196,10 @@ class DealService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SALES)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = deals.find(workspaceId, id) != null
     if (!deals.archive(workspaceId, id)) throw DealNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.DEAL, id, AuditAction.ARCHIVED)
   }
 
   private fun enrich(items: List<Deal>): List<Deal> {

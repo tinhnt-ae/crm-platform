@@ -1,5 +1,8 @@
 package com.crmplatform.workspace.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
@@ -25,6 +28,7 @@ class MemberService(
   private val members: MemberStore,
   private val users: UserDirectory,
   private val access: WorkspaceAccess,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -49,7 +53,9 @@ class MemberService(
     requireAssignable(me.role, grant)
     val user = users.findActiveByEmail(key) ?: throw UserNotFoundException()
     if (members.find(workspaceId, user.id) != null) throw AlreadyMemberException()
-    return entry(members.add(workspaceId, user.id, grant), user.email, me.role, actorId)
+    val added = members.add(workspaceId, user.id, grant)
+    audit.record(workspaceId, actorId, AuditEntityType.MEMBER, user.id, AuditAction.MEMBER_ADDED, listOf("role"))
+    return entry(added, user.email, me.role, actorId)
   }
 
   fun changeRole(
@@ -66,6 +72,8 @@ class MemberService(
     if (newRole != target.role) {
       requireNotLastOwner(workspaceId, target.role)
       members.changeRole(workspaceId, targetId, newRole)
+      val action = AuditAction.MEMBER_ROLE_CHANGED
+      audit.record(workspaceId, actorId, AuditEntityType.MEMBER, targetId, action, listOf("role"))
     }
     val email = users.emailsOf(listOf(targetId))[targetId].orEmpty()
     return entry(target.copy(role = newRole), email, me.role, actorId)
@@ -86,6 +94,7 @@ class MemberService(
       }
     requireNotLastOwner(workspaceId, target.role)
     members.remove(workspaceId, targetId)
+    audit.record(workspaceId, actorId, AuditEntityType.MEMBER, targetId, AuditAction.MEMBER_REMOVED)
   }
 
   private fun managedTarget(

@@ -1,5 +1,6 @@
 package com.crmplatform.deal.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.BOARD_STAGES
@@ -220,5 +221,6 @@ class DealBeans {
     members: MemberStore,
     users: UserDirectory,
     access: WorkspaceAccess,
-  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, Clock.systemUTC())
+    audit: AuditTrail,
+  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, Clock.systemUTC(), audit)
 }

@@ -1,5 +1,6 @@
 package com.crmplatform.lead.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.contact.domain.ContactService
 import com.crmplatform.customer.domain.CustomerService
 import com.crmplatform.lead.domain.Lead
@@ -209,5 +210,6 @@ class LeadBeans {
     access: WorkspaceAccess,
     customers: CustomerService,
     contacts: ContactService,
-  ) = LeadService(leads, members, users, access, customers, contacts)
+    audit: AuditTrail,
+  ) = LeadService(leads, members, users, access, customers, contacts, audit)
 }

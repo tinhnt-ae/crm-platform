@@ -1,5 +1,6 @@
 package com.crmplatform.support.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.support.domain.Ticket
@@ -188,5 +189,13 @@ class TicketBeans {
     members: MemberStore,
     users: UserDirectory,
     access: WorkspaceAccess,
-  ) = TicketService(tickets, TicketReferences(customers, contacts, members), users, access, Clock.systemUTC())
+    audit: AuditTrail,
+  ) = TicketService(
+    tickets,
+    TicketReferences(customers, contacts, members),
+    users,
+    access,
+    Clock.systemUTC(),
+    audit,
+  )
 }

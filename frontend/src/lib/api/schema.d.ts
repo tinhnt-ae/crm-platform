@@ -537,6 +537,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List audit entries, newest first (Owner and Admin only). Read-only: entries cannot be changed. Filter by entityType, entityId, actorUserId, action and an inclusive occurredFrom/occurredTo range. */
+        get: operations["list_8"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -999,6 +1016,31 @@ export interface components {
         };
         ContactPageResponse: {
             items: components["schemas"]["ContactResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        AuditEntryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            actorUserId: string;
+            actorEmail?: string | null;
+            /** @enum {string} */
+            entityType: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "MEMBER";
+            /** Format: uuid */
+            entityId: string;
+            /** @enum {string} */
+            action: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED";
+            changedFields: string[];
+        };
+        AuditPageResponse: {
+            items: components["schemas"]["AuditEntryResponse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3772,6 +3814,73 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DealBoardResponse"];
+                };
+            };
+        };
+    };
+    list_8: {
+        parameters: {
+            query?: {
+                entityType?: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "MEMBER";
+                entityId?: string;
+                actorUserId?: string;
+                action?: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED";
+                occurredFrom?: string;
+                occurredTo?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPageResponse"];
+                };
+            };
+            /** @description Malformed id, enum or date; invalid paging or range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPageResponse"];
+                };
+            };
+            /** @description Caller is not an Owner or Admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPageResponse"];
                 };
             };
         };

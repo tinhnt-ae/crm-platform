@@ -1,5 +1,9 @@
 package com.crmplatform.activity.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
@@ -27,6 +31,7 @@ class ActivityService(
   private val users: UserDirectory,
   private val access: WorkspaceAccess,
   private val clock: Clock,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -80,7 +85,9 @@ class ActivityService(
     val fields = validate(input)
     references.requireLinks(workspaceId, fields)
     references.requireAssignee(workspaceId, fields.assigneeId)
-    return enrich(listOf(activities.insert(workspaceId, fields))).single()
+    val created = activities.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.ACTIVITY, created.id, AuditAction.CREATED)
+    return enrich(listOf(created)).single()
   }
 
   fun update(
@@ -101,6 +108,19 @@ class ActivityService(
     if (linksChanged) references.requireLinks(workspaceId, fields)
     if (fields.assigneeId != current.assigneeId) references.requireAssignee(workspaceId, fields.assigneeId)
     val updated = activities.update(workspaceId, id, fields) ?: throw ActivityNotFoundException()
+    val changed =
+      changedFields(
+        Triple("type", current.type, fields.type),
+        Triple("title", current.title, fields.title),
+        Triple("notes", current.notes, fields.notes),
+        Triple("dueAt", current.dueAt, fields.dueAt),
+        Triple("customerId", current.customerId, fields.customerId),
+        Triple("contactId", current.contactId, fields.contactId),
+        Triple("leadId", current.leadId, fields.leadId),
+        Triple("dealId", current.dealId, fields.dealId),
+        Triple("assigneeId", current.assigneeId, fields.assigneeId),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.ACTIVITY, id, changed)
     return enrich(listOf(updated)).single()
   }
 
@@ -117,6 +137,7 @@ class ActivityService(
     if ((current.completedAt != null) == completed) return enrich(listOf(current)).single()
     val at = if (completed) Instant.now(clock) else null
     val saved = checkNotNull(activities.setCompletedAt(workspaceId, id, at)) { "locked activity vanished" }
+    audit.record(workspaceId, actorId, AuditEntityType.ACTIVITY, id, AuditAction.STATUS_CHANGED, listOf("completed"))
     return enrich(listOf(saved)).single()
   }
 
@@ -126,7 +147,10 @@ class ActivityService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SALES)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = activities.find(workspaceId, id) != null
     if (!activities.archive(workspaceId, id)) throw ActivityNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.ACTIVITY, id, AuditAction.ARCHIVED)
   }
 
   private fun requireNotCompletedNote(
