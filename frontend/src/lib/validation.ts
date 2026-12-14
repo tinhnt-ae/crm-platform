@@ -107,3 +107,33 @@ export const validateActivityNotes = (value: string) =>
   value.trim().length > ACTIVITY_NOTES_MAX
     ? `Notes must be at most ${ACTIVITY_NOTES_MAX} characters`
     : undefined;
+
+export const TICKET_SUBJECT_MAX = 200;
+export const TICKET_DESCRIPTION_MAX = 10000;
+export const TICKET_MESSAGE_MAX = 5000;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateTicketSubject = (value: string) => {
+  const subject = value.trim();
+  if (!subject) return "Enter a subject";
+  if (subject.length > TICKET_SUBJECT_MAX)
+    return `Subject must be at most ${TICKET_SUBJECT_MAX} characters`;
+  return undefined;
+};
+
+export const validateTicketCustomer = (value: string) =>
+  value ? undefined : "Choose a customer";
+
+export const validateTicketDescription = (value: string) =>
+  value.trim().length > TICKET_DESCRIPTION_MAX
+    ? `Description must be at most ${TICKET_DESCRIPTION_MAX} characters`
+    : undefined;
+
+/** Mirrors the backend rule: trimmed, 1-5,000 characters. */
+export const validateTicketMessage = (value: string) => {
+  const body = value.trim();
+  if (!body) return "Write a message first";
+  if (body.length > TICKET_MESSAGE_MAX)
+    return `Message must be at most ${TICKET_MESSAGE_MAX} characters`;
+  return undefined;
+};
