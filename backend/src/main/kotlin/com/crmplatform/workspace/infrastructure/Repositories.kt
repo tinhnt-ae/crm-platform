@@ -18,6 +18,7 @@ interface MembershipRow {
 }
 
 interface WorkspaceRepository : JpaRepository<WorkspaceEntity, UUID> {
+  // Kept as @Query: single-statement bulk update, no entity load.
   @Modifying(flushAutomatically = true, clearAutomatically = true)
   @Query("update WorkspaceEntity w set w.name = :name where w.id = :id")
   fun rename(
@@ -27,11 +28,11 @@ interface WorkspaceRepository : JpaRepository<WorkspaceEntity, UUID> {
 
   /** Locks the workspace row until the transaction ends (SELECT ... FOR UPDATE). */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select w from WorkspaceEntity w where w.id = :id")
-  fun lockById(id: UUID): WorkspaceEntity?
+  fun findForUpdateById(id: UUID): WorkspaceEntity?
 }
 
 interface WorkspaceMemberRepository : JpaRepository<WorkspaceMemberEntity, UUID> {
+  // Kept as @Query: join projection across two entities that have no mapped association.
   @Query(
     "select w.id as workspaceId, w.name as name, m.role as role, w.createdAt as createdAt " +
       "from WorkspaceMemberEntity m join WorkspaceEntity w on w.id = m.workspaceId " +
@@ -39,6 +40,7 @@ interface WorkspaceMemberRepository : JpaRepository<WorkspaceMemberEntity, UUID>
   )
   fun listFor(userId: UUID): List<MembershipRow>
 
+  // Kept as @Query: same join projection, for one membership.
   @Query(
     "select w.id as workspaceId, w.name as name, m.role as role, w.createdAt as createdAt " +
       "from WorkspaceMemberEntity m join WorkspaceEntity w on w.id = m.workspaceId " +

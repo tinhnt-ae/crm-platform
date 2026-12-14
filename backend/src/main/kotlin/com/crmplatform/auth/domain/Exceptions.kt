@@ -1,9 +1,9 @@
 package com.crmplatform.auth.domain
 
-class InvalidCredentialsException : RuntimeException("Invalid credentials")
+class InvalidCredentialsException : RuntimeException()
 
-class InvalidTokenException : RuntimeException("Invalid or expired token")
+class InvalidTokenException : RuntimeException()
 
-class EmailAlreadyRegisteredException : RuntimeException("Email already registered")
+class EmailAlreadyRegisteredException : RuntimeException()
 
-class TooManyAttemptsException : RuntimeException("Too many attempts, try again later")
+class TooManyAttemptsException : RuntimeException()

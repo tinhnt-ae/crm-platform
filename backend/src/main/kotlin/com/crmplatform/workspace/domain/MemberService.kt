@@ -146,10 +146,12 @@ private fun requireAssignable(
   if (granted !in MemberPolicy.assignable(actor)) throw InsufficientRoleException()
 }
 
-private fun requireRole(role: Role?) = role ?: throw InvalidMemberInputException("role is missing or not recognized")
+private fun requireRole(role: Role?) = role ?: throw InvalidMemberInputException("member.validation.roleInvalid")
 
 private fun normalizedEmail(email: String?): String {
   val key = email?.trim()?.lowercase().orEmpty()
-  if (key.length > EMAIL_MAX || !EMAIL_SHAPE.matches(key)) throw InvalidMemberInputException("email is not valid")
+  if (key.length > EMAIL_MAX || !EMAIL_SHAPE.matches(key)) {
+    throw InvalidMemberInputException("member.validation.emailInvalid")
+  }
   return key
 }

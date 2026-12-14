@@ -36,4 +36,10 @@ interface CustomerStore {
     page: Int,
     size: Int,
   ): CustomerPage
+
+  /** Display names for the given ids, scoped to the workspace. Ids that are not in the workspace are absent. */
+  fun names(
+    workspaceId: UUID,
+    ids: Set<UUID>,
+  ): Map<UUID, String>
 }

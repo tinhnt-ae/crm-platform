@@ -81,7 +81,7 @@ class JpaDealStore(
     id: UUID,
   ): Deal? =
     deals
-      .findForUpdate(workspaceId, id)
+      .findForUpdateByWorkspaceIdAndId(workspaceId, id)
       ?.takeIf { it.archivedAt == null }
       ?.let { reader.withNames(listOf(it)).single() }
 
@@ -136,7 +136,7 @@ class JpaDealStore(
     id: UUID,
   ): Boolean {
     // Locked like update and changeStage, so a concurrent edit is not overwritten with stale values.
-    val row = deals.findForUpdate(workspaceId, id) ?: return false
+    val row = deals.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
       val now = Instant.now()
       row.archivedAt = now
@@ -199,6 +199,14 @@ class JpaDealStore(
     workspaceId: UUID,
     id: UUID,
   ): DealEntity? = deals.findByWorkspaceIdAndId(workspaceId, id)?.takeIf { it.archivedAt == null }
+
+  override fun names(
+    workspaceId: UUID,
+    ids: Set<UUID>,
+  ): Map<UUID, String> {
+    if (ids.isEmpty()) return emptyMap()
+    return deals.findNamesByWorkspaceIdAndIdIn(workspaceId, ids).associate { it.id to it.title }
+  }
 }
 
 @Configuration

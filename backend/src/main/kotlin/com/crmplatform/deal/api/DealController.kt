@@ -1,5 +1,15 @@
 package com.crmplatform.deal.api
 
+import com.crmplatform.deal.api.mapper.toInput
+import com.crmplatform.deal.api.mapper.toResponse
+import com.crmplatform.deal.api.request.DealRequest
+import com.crmplatform.deal.api.request.DealStageRequest
+import com.crmplatform.deal.api.response.DealBoardResponse
+import com.crmplatform.deal.api.response.DealColumnResponse
+import com.crmplatform.deal.api.response.DealPageResponse
+import com.crmplatform.deal.api.response.DealResponse
+import com.crmplatform.deal.api.response.DealStageChangeResponse
+import com.crmplatform.deal.api.response.DealStageCounts
 import com.crmplatform.deal.domain.Deal
 import com.crmplatform.deal.domain.DealBoard
 import com.crmplatform.deal.domain.DealFilter
@@ -29,135 +39,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-/** Rules (required title and customer, amount range, reference membership) are enforced in the domain. */
-data class DealRequest(
-  val title: String? = null,
-  val customerId: UUID? = null,
-  val contactId: UUID? = null,
-  val leadId: UUID? = null,
-  val ownerId: UUID? = null,
-  val amount: BigDecimal? = null,
-  val expectedCloseDate: LocalDate? = null,
-)
-
-data class DealStageRequest(
-  val stage: DealStage? = null,
-)
-
-data class DealResponse(
-  val id: UUID,
-  val workspaceId: UUID,
-  val title: String,
-  val customerId: UUID,
-  val customerName: String?,
-  val contactId: UUID?,
-  val contactName: String?,
-  val leadId: UUID?,
-  val ownerId: UUID?,
-  val ownerEmail: String?,
-  val amount: BigDecimal?,
-  val expectedCloseDate: LocalDate?,
-  val stage: DealStage,
-  val closingSoon: Boolean,
-  val wonAt: Instant?,
-  val lostAt: Instant?,
-  val createdAt: Instant,
-  val updatedAt: Instant,
-)
-
-data class DealStageCounts(
-  val prospecting: Long,
-  val qualified: Long,
-  val proposal: Long,
-  val negotiation: Long,
-  val won: Long,
-  val lost: Long,
-  val all: Long,
-)
-
-data class DealPageResponse(
-  val items: List<DealResponse>,
-  val page: Int,
-  val size: Int,
-  val total: Long,
-  val counts: DealStageCounts,
-)
-
-data class DealColumnResponse(
-  val stage: DealStage,
-  val count: Long,
-  val total: BigDecimal,
-  val deals: List<DealResponse>,
-)
-
-data class DealBoardResponse(
-  val columns: List<DealColumnResponse>,
-  val openCount: Long,
-  val openAmount: BigDecimal,
-  val wonThisMonthAmount: BigDecimal,
-)
-
-data class DealStageChangeResponse(
-  val id: UUID,
-  val fromStage: DealStage,
-  val toStage: DealStage,
-  val changedBy: UUID?,
-  val changedAt: Instant,
-)
-
-private fun DealRequest.toInput() = DealInput(title, customerId, contactId, leadId, ownerId, amount, expectedCloseDate)
-
-private fun Deal.toResponse() =
-  DealResponse(
-    id,
-    workspaceId,
-    title,
-    customerId,
-    customerName,
-    contactId,
-    contactName,
-    leadId,
-    ownerId,
-    ownerEmail,
-    amount,
-    expectedCloseDate,
-    stage,
-    closingSoon,
-    wonAt,
-    lostAt,
-    createdAt,
-    updatedAt,
-  )
-
-private fun DealPage.toResponse(): DealPageResponse {
-  fun count(stage: DealStage) = counts[stage] ?: 0L
-  val stageCounts =
-    DealStageCounts(
-      count(DealStage.PROSPECTING),
-      count(DealStage.QUALIFIED),
-      count(DealStage.PROPOSAL),
-      count(DealStage.NEGOTIATION),
-      count(DealStage.WON),
-      count(DealStage.LOST),
-      counts.values.sum(),
-    )
-  return DealPageResponse(items.map { it.toResponse() }, page, size, total, stageCounts)
-}
-
-private fun DealBoard.toResponse() =
-  DealBoardResponse(
-    columns.map { DealColumnResponse(it.stage, it.count, it.total, it.deals.map(Deal::toResponse)) },
-    openCount,
-    openAmount,
-    wonThisMonthAmount,
-  )
-
-private fun DealStageChange.toResponse() = DealStageChangeResponse(id, fromStage, toStage, changedBy, changedAt)
-
 private const val UNAUTHORIZED = "Unauthorized"
+
 private const val FORBIDDEN = "Caller's role may not write deals"
+
 private const val NO_WORKSPACE = "Unknown workspace or caller is not a member"
+
 private const val NO_DEAL = "Unknown workspace, caller is not a member, or no such deal in the workspace"
+
 private const val BAD_REFERENCE =
   "customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found or owner_not_found"
 

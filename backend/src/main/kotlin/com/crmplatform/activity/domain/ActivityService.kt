@@ -40,22 +40,22 @@ class ActivityService(
     val problem =
       when {
         page < 0 || size < 1 || size > ACTIVITY_PAGE_SIZE_MAX -> {
-          "page must be 0 or more and size between 1 and $ACTIVITY_PAGE_SIZE_MAX"
+          InvalidActivityInputException("common.validation.invalidPaging", listOf(ACTIVITY_PAGE_SIZE_MAX))
         }
 
         filter.unassigned && filter.assigneeId != null -> {
-          "assigneeId and unassigned cannot be combined"
+          InvalidActivityInputException("activity.validation.assigneeUnassignedConflict")
         }
 
         (filter.search?.length ?: 0) > ACTIVITY_SEARCH_MAX -> {
-          "search is at most $ACTIVITY_SEARCH_MAX characters"
+          InvalidActivityInputException("common.validation.maxLength", listOf("search", ACTIVITY_SEARCH_MAX))
         }
 
         else -> {
           null
         }
       }
-    if (problem != null) throw InvalidActivityInputException(problem)
+    if (problem != null) throw problem
     val result = activities.list(workspaceId, filter, page, size)
     return result.copy(items = enrich(result.items))
   }
@@ -113,7 +113,7 @@ class ActivityService(
   ): Activity {
     access.require(workspaceId, actorId, Role.SALES)
     val current = activities.findForUpdate(workspaceId, id) ?: throw ActivityNotFoundException()
-    if (current.type == ActivityType.NOTE) throw InvalidActivityInputException("a note cannot be completed")
+    if (current.type == ActivityType.NOTE) throw InvalidActivityInputException("activity.validation.noteCannotComplete")
     if ((current.completedAt != null) == completed) return enrich(listOf(current)).single()
     val at = if (completed) Instant.now(clock) else null
     val saved = checkNotNull(activities.setCompletedAt(workspaceId, id, at)) { "locked activity vanished" }
@@ -134,7 +134,7 @@ class ActivityService(
     current: Activity,
   ) {
     if (fields.type == ActivityType.NOTE && current.completedAt != null) {
-      throw InvalidActivityInputException("a completed activity cannot become a note")
+      throw InvalidActivityInputException("activity.validation.completedCannotBecomeNote")
     }
   }
 
@@ -156,14 +156,37 @@ class ActivityService(
     val notes = input.notes?.trim()?.takeIf { it.isNotEmpty() }
     val problem =
       when {
-        type == null -> "type is required"
-        title.isEmpty() -> "title is required"
-        title.length > ACTIVITY_TITLE_MAX -> "title is at most $ACTIVITY_TITLE_MAX characters"
-        (notes?.length ?: 0) > ACTIVITY_NOTES_MAX -> "notes are at most $ACTIVITY_NOTES_MAX characters"
-        type == ActivityType.NOTE && input.dueAt != null -> "a note has no due time"
-        else -> null
+        type == null -> {
+          InvalidActivityInputException("common.validation.required", listOf("type"))
+        }
+
+        title.isEmpty() -> {
+          InvalidActivityInputException("common.validation.required", listOf("title"))
+        }
+
+        title.length > ACTIVITY_TITLE_MAX -> {
+          InvalidActivityInputException(
+            "common.validation.maxLength",
+            listOf("title", ACTIVITY_TITLE_MAX),
+          )
+        }
+
+        (notes?.length ?: 0) > ACTIVITY_NOTES_MAX -> {
+          InvalidActivityInputException(
+            "activity.validation.notesMax",
+            listOf(ACTIVITY_NOTES_MAX),
+          )
+        }
+
+        type == ActivityType.NOTE && input.dueAt != null -> {
+          InvalidActivityInputException("activity.validation.noteHasNoDueTime")
+        }
+
+        else -> {
+          null
+        }
       }
-    if (problem != null) throw InvalidActivityInputException(problem)
+    if (problem != null) throw problem
     return ActivityFields(
       checkNotNull(type),
       title,

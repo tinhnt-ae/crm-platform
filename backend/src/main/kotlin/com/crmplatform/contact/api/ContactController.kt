@@ -1,5 +1,10 @@
 package com.crmplatform.contact.api
 
+import com.crmplatform.contact.api.mapper.toInput
+import com.crmplatform.contact.api.mapper.toResponse
+import com.crmplatform.contact.api.request.ContactRequest
+import com.crmplatform.contact.api.response.ContactPageResponse
+import com.crmplatform.contact.api.response.ContactResponse
 import com.crmplatform.contact.domain.Contact
 import com.crmplatform.contact.domain.ContactInput
 import com.crmplatform.contact.domain.ContactPage
@@ -24,44 +29,6 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
-
-/** Rules (required name and customer, lengths, email shape) are enforced in the domain, after authorization. */
-data class ContactRequest(
-  val customerId: UUID? = null,
-  val name: String? = null,
-  val email: String? = null,
-  val phone: String? = null,
-  val jobTitle: String? = null,
-  val notes: String? = null,
-)
-
-data class ContactResponse(
-  val id: UUID,
-  val workspaceId: UUID,
-  val customerId: UUID,
-  val name: String,
-  val email: String?,
-  val phone: String?,
-  val jobTitle: String?,
-  val notes: String?,
-  val status: ContactStatus,
-  val createdAt: Instant,
-  val updatedAt: Instant,
-)
-
-data class ContactPageResponse(
-  val items: List<ContactResponse>,
-  val page: Int,
-  val size: Int,
-  val total: Long,
-)
-
-private fun ContactRequest.toInput() = ContactInput(customerId, name, email, phone, jobTitle, notes)
-
-private fun Contact.toResponse() =
-  ContactResponse(id, workspaceId, customerId, name, email, phone, jobTitle, notes, status, createdAt, updatedAt)
-
-private fun ContactPage.toResponse() = ContactPageResponse(items.map { it.toResponse() }, page, size, total)
 
 private const val UNAUTHORIZED = "Unauthorized"
 private const val FORBIDDEN = "Caller's role may not write contacts"

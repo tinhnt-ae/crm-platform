@@ -1,5 +1,12 @@
 package com.crmplatform.lead.api
 
+import com.crmplatform.lead.api.mapper.toInput
+import com.crmplatform.lead.api.mapper.toResponse
+import com.crmplatform.lead.api.request.ConvertLeadRequest
+import com.crmplatform.lead.api.request.LeadRequest
+import com.crmplatform.lead.api.response.LeadPageResponse
+import com.crmplatform.lead.api.response.LeadResponse
+import com.crmplatform.lead.api.response.LeadStatusCounts
 import com.crmplatform.lead.domain.Lead
 import com.crmplatform.lead.domain.LeadFilter
 import com.crmplatform.lead.domain.LeadInput
@@ -26,98 +33,12 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-/** Rules (required name and source, lengths, email shape, owner membership) are enforced in the domain. */
-data class LeadRequest(
-  val name: String? = null,
-  val email: String? = null,
-  val phone: String? = null,
-  val company: String? = null,
-  val source: LeadSource? = null,
-  val status: LeadStatus? = null,
-  val ownerId: UUID? = null,
-  val notes: String? = null,
-)
-
-data class LeadResponse(
-  val id: UUID,
-  val workspaceId: UUID,
-  val name: String,
-  val email: String?,
-  val phone: String?,
-  val company: String?,
-  val source: LeadSource,
-  val status: LeadStatus,
-  val ownerId: UUID?,
-  val ownerEmail: String?,
-  val notes: String?,
-  val createdAt: Instant,
-  val updatedAt: Instant,
-  val convertedAt: Instant?,
-  val convertedCustomerId: UUID?,
-  val convertedContactId: UUID?,
-)
-
-/** [customerId] null creates a new customer from the lead; otherwise the contact joins that customer. */
-data class ConvertLeadRequest(
-  val customerId: UUID? = null,
-)
-
-data class LeadStatusCounts(
-  val new: Long,
-  val contacted: Long,
-  val qualified: Long,
-  val lost: Long,
-  val converted: Long,
-  val all: Long,
-)
-
-data class LeadPageResponse(
-  val items: List<LeadResponse>,
-  val page: Int,
-  val size: Int,
-  val total: Long,
-  val counts: LeadStatusCounts,
-)
-
-private fun LeadRequest.toInput() = LeadInput(name, email, phone, company, source, status, ownerId, notes)
-
-private fun Lead.toResponse() =
-  LeadResponse(
-    id,
-    workspaceId,
-    name,
-    email,
-    phone,
-    company,
-    source,
-    status,
-    ownerId,
-    ownerEmail,
-    notes,
-    createdAt,
-    updatedAt,
-    convertedAt,
-    convertedCustomerId,
-    convertedContactId,
-  )
-
-private fun LeadPage.toResponse(): LeadPageResponse {
-  fun count(status: LeadStatus) = counts[status] ?: 0L
-  val statusCounts =
-    LeadStatusCounts(
-      count(LeadStatus.NEW),
-      count(LeadStatus.CONTACTED),
-      count(LeadStatus.QUALIFIED),
-      count(LeadStatus.LOST),
-      count(LeadStatus.CONVERTED),
-      counts.values.sum(),
-    )
-  return LeadPageResponse(items.map { it.toResponse() }, page, size, total, statusCounts)
-}
-
 private const val UNAUTHORIZED = "Unauthorized"
+
 private const val FORBIDDEN = "Caller's role may not write leads"
+
 private const val NO_WORKSPACE = "Unknown workspace or caller is not a member"
+
 private const val NO_LEAD = "Unknown workspace, caller is not a member, or no such lead in the workspace"
 
 @RestController

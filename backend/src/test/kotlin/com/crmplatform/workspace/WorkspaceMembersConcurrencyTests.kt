@@ -109,7 +109,7 @@ class WorkspaceMembersConcurrencyTests(
       val demotion =
         pool.submit {
           TransactionTemplate(txManager).executeWithoutResult {
-            workspaces.lockById(ws)
+            workspaces.findForUpdateById(ws)
             memberRows.findByWorkspaceIdAndUserId(ws, admin.id)!!.role = Role.SALES
             memberRows.flush()
             locked.countDown()

@@ -4,7 +4,10 @@ import com.crmplatform.activity.domain.Activity
 import com.crmplatform.activity.domain.ActivityFilter
 import com.crmplatform.activity.domain.ActivityStatus
 import com.crmplatform.activity.domain.ActivityType
-import jakarta.persistence.EntityManager
+import com.crmplatform.contact.domain.ContactStore
+import com.crmplatform.customer.domain.CustomerStore
+import com.crmplatform.deal.domain.DealStore
+import com.crmplatform.lead.domain.LeadStore
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Component
 import java.time.Instant
@@ -13,7 +16,10 @@ import java.util.UUID
 /** Query building and row mapping shared by the activity store's reads. */
 @Component
 class ActivityReader(
-  private val em: EntityManager,
+  private val contactStore: ContactStore,
+  private val customerStore: CustomerStore,
+  private val leadStore: LeadStore,
+  private val dealStore: DealStore,
 ) {
   /** Workspace, not archived, plus every filter except the type. */
   fun scoped(
@@ -60,14 +66,14 @@ class ActivityReader(
       cb.equal(root.get<Any>("type"), type)
     }
 
-  /** Related names are read straight from their tables, scoped to the workspace. */
+  /** Related names come from the owning modules' stores, scoped to the workspace. */
   fun withNames(rows: List<ActivityEntity>): List<Activity> {
     if (rows.isEmpty()) return emptyList()
     val workspaceId = rows.first().workspaceId
-    val contacts = names("contacts", "name", workspaceId, rows.mapNotNull { it.contactId }.toSet())
-    val customers = names("customers", "name", workspaceId, rows.mapNotNull { it.customerId }.toSet())
-    val leads = names("leads", "name", workspaceId, rows.mapNotNull { it.leadId }.toSet())
-    val deals = names("deals", "title", workspaceId, rows.mapNotNull { it.dealId }.toSet())
+    val contacts = contactStore.names(workspaceId, rows.mapNotNull { it.contactId }.toSet())
+    val customers = customerStore.names(workspaceId, rows.mapNotNull { it.customerId }.toSet())
+    val leads = leadStore.names(workspaceId, rows.mapNotNull { it.leadId }.toSet())
+    val deals = dealStore.names(workspaceId, rows.mapNotNull { it.dealId }.toSet())
     return rows.map { row ->
       val related =
         row.contactId?.let(contacts::get)
@@ -76,23 +82,6 @@ class ActivityReader(
           ?: row.dealId?.let(deals::get)
       row.toDomain(related)
     }
-  }
-
-  private fun names(
-    table: String,
-    column: String,
-    workspaceId: UUID,
-    ids: Set<UUID>,
-  ): Map<UUID, String> {
-    if (ids.isEmpty()) return emptyMap()
-    @Suppress("UNCHECKED_CAST")
-    val found =
-      em
-        .createNativeQuery("select id, $column from $table where workspace_id = :w and id in (:ids)")
-        .setParameter("w", workspaceId)
-        .setParameter("ids", ids)
-        .resultList as List<Array<Any>>
-    return found.associate { it[0] as UUID to it[1] as String }
   }
 
   private fun ActivityEntity.toDomain(relatedName: String?) =

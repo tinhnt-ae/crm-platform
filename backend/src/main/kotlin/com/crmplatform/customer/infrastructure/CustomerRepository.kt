@@ -7,6 +7,12 @@ import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
 
 interface CustomerRepository : JpaRepository<CustomerEntity, UUID> {
+  /** Id and display name only, so the name lookup does not load whole rows. */
+  fun findNamesByWorkspaceIdAndIdIn(
+    workspaceId: UUID,
+    ids: Collection<UUID>,
+  ): List<CustomerNameRow>
+
   fun findByWorkspaceIdAndId(
     workspaceId: UUID,
     id: UUID,
@@ -22,4 +28,9 @@ interface CustomerRepository : JpaRepository<CustomerEntity, UUID> {
     status: CustomerStatus,
     pageable: Pageable,
   ): Page<CustomerEntity>
+}
+
+interface CustomerNameRow {
+  val id: UUID
+  val name: String
 }

@@ -1,9 +1,11 @@
 package com.crmplatform.customer.api
 
-import com.crmplatform.auth.api.ErrorResponse
-import com.crmplatform.customer.domain.Customer
-import com.crmplatform.customer.domain.CustomerInput
-import com.crmplatform.customer.domain.CustomerPage
+import com.crmplatform.common.api.response.ErrorResponse
+import com.crmplatform.customer.api.mapper.toInput
+import com.crmplatform.customer.api.mapper.toResponse
+import com.crmplatform.customer.api.request.CustomerRequest
+import com.crmplatform.customer.api.response.CustomerPageResponse
+import com.crmplatform.customer.api.response.CustomerResponse
 import com.crmplatform.customer.domain.CustomerService
 import com.crmplatform.customer.domain.CustomerStatus
 import io.swagger.v3.oas.annotations.Operation
@@ -24,55 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.time.Instant
 import java.util.UUID
-
-/** Rules (required name, lengths, email shape) are enforced in the domain, after authorization. */
-data class CustomerRequest(
-  val name: String? = null,
-  val email: String? = null,
-  val phone: String? = null,
-  val company: String? = null,
-  val notes: String? = null,
-)
-
-data class CustomerResponse(
-  val id: UUID,
-  val workspaceId: UUID,
-  val name: String,
-  val email: String?,
-  val phone: String?,
-  val company: String?,
-  val notes: String?,
-  val status: CustomerStatus,
-  val createdAt: Instant,
-  val updatedAt: Instant,
-)
-
-data class CustomerPageResponse(
-  val items: List<CustomerResponse>,
-  val page: Int,
-  val size: Int,
-  val total: Long,
-)
-
-private fun CustomerRequest.toInput() = CustomerInput(name, email, phone, company, notes)
-
-private fun Customer.toResponse() =
-  CustomerResponse(
-    id,
-    workspaceId,
-    name,
-    email,
-    phone,
-    company,
-    notes,
-    status,
-    createdAt,
-    updatedAt,
-  )
-
-private fun CustomerPage.toResponse() = CustomerPageResponse(items.map { it.toResponse() }, page, size, total)
 
 @RestController
 @RequestMapping("/api/workspaces/{workspaceId}/customers")

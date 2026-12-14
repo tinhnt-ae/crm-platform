@@ -106,6 +106,14 @@ class JpaContactStore(
 
   private fun ContactEntity.toDomain(): Contact =
     Contact(id, workspaceId, customerId, name, email, phone, jobTitle, notes, status, createdAt, updatedAt)
+
+  override fun names(
+    workspaceId: UUID,
+    ids: Set<UUID>,
+  ): Map<UUID, String> {
+    if (ids.isEmpty()) return emptyMap()
+    return contacts.findNamesByWorkspaceIdAndIdIn(workspaceId, ids).associate { it.id to it.name }
+  }
 }
 
 @Configuration

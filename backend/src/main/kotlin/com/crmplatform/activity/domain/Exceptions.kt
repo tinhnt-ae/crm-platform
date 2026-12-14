@@ -1,19 +1,22 @@
 package com.crmplatform.activity.domain
 
-/** No active activity with that id in the workspace. An activity of another workspace counts as absent. */
-class ActivityNotFoundException : RuntimeException("Activity not found")
+import com.crmplatform.common.domain.MessageKeyException
 
-class ActivityCustomerNotFoundException : RuntimeException("Customer not found")
+/** No active activity with that id in the workspace. An activity of another workspace counts as absent. */
+class ActivityNotFoundException : RuntimeException()
+
+class ActivityCustomerNotFoundException : RuntimeException()
 
 /** The contact is missing, archived, or belongs to another customer than the activity's. */
-class ActivityContactNotFoundException : RuntimeException("Contact not found")
+class ActivityContactNotFoundException : RuntimeException()
 
-class ActivityLeadNotFoundException : RuntimeException("Lead not found")
+class ActivityLeadNotFoundException : RuntimeException()
 
-class ActivityDealNotFoundException : RuntimeException("Deal not found")
+class ActivityDealNotFoundException : RuntimeException()
 
-class ActivityAssigneeNotFoundException : RuntimeException("Assignee is not a member of the workspace")
+class ActivityAssigneeNotFoundException : RuntimeException()
 
 class InvalidActivityInputException(
-  message: String,
-) : RuntimeException(message)
+  messageKey: String,
+  args: List<Any> = emptyList(),
+) : MessageKeyException(messageKey, args)

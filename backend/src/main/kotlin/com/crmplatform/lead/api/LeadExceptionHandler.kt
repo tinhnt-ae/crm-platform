@@ -1,6 +1,6 @@
 package com.crmplatform.lead.api
 
-import com.crmplatform.auth.api.ErrorResponse
+import com.crmplatform.common.api.ApiErrorFactory
 import com.crmplatform.lead.domain.InvalidLeadInputException
 import com.crmplatform.lead.domain.LeadAlreadyConvertedException
 import com.crmplatform.lead.domain.LeadConvertedException
@@ -13,31 +13,24 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
-class LeadExceptionHandler {
+class LeadExceptionHandler(
+  private val errors: ApiErrorFactory,
+) {
   @ExceptionHandler(LeadNotFoundException::class)
-  fun notFound() = error(HttpStatus.NOT_FOUND, "not_found", "Lead not found")
+  fun notFound() = errors.build(HttpStatus.NOT_FOUND, "not_found", "lead.notFound")
 
   @ExceptionHandler(LeadOwnerNotFoundException::class)
-  fun ownerNotFound() = error(HttpStatus.NOT_FOUND, "owner_not_found", "Owner is not a member of the workspace")
+  fun ownerNotFound() = errors.build(HttpStatus.NOT_FOUND, "owner_not_found", "common.ownerNotFound")
 
   @ExceptionHandler(LeadAlreadyConvertedException::class)
-  fun alreadyConverted() = error(HttpStatus.CONFLICT, "lead_already_converted", "Lead is already converted")
+  fun alreadyConverted() = errors.build(HttpStatus.CONFLICT, "lead_already_converted", "lead.alreadyConverted")
 
   @ExceptionHandler(LeadLostException::class)
-  fun lost() = error(HttpStatus.CONFLICT, "lead_lost", "Reopen the lead before converting it")
+  fun lost() = errors.build(HttpStatus.CONFLICT, "lead_lost", "lead.lost")
 
   @ExceptionHandler(LeadConvertedException::class)
-  fun converted() = error(HttpStatus.CONFLICT, "lead_converted", "A converted lead cannot be changed")
+  fun converted() = errors.build(HttpStatus.CONFLICT, "lead_converted", "lead.converted")
 
   @ExceptionHandler(InvalidLeadInputException::class)
-  fun invalidInput(ex: InvalidLeadInputException): ResponseEntity<ErrorResponse> {
-    val message = ex.message ?: "invalid input"
-    return error(HttpStatus.BAD_REQUEST, "validation_failed", message)
-  }
-
-  private fun error(
-    status: HttpStatus,
-    code: String,
-    message: String,
-  ) = ResponseEntity.status(status).body(ErrorResponse(code, message))
+  fun invalidInput(ex: InvalidLeadInputException) = errors.validation(ex)
 }

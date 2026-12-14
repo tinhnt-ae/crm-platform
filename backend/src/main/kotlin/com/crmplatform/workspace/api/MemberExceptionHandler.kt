@@ -1,6 +1,6 @@
 package com.crmplatform.workspace.api
 
-import com.crmplatform.auth.api.ErrorResponse
+import com.crmplatform.common.api.ApiErrorFactory
 import com.crmplatform.workspace.domain.AlreadyMemberException
 import com.crmplatform.workspace.domain.InvalidMemberInputException
 import com.crmplatform.workspace.domain.LastOwnerException
@@ -12,28 +12,21 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
-class MemberExceptionHandler {
+class MemberExceptionHandler(
+  private val errors: ApiErrorFactory,
+) {
   @ExceptionHandler(MemberNotFoundException::class)
-  fun memberNotFound() = error(HttpStatus.NOT_FOUND, "not_found", "Member not found")
+  fun memberNotFound() = errors.build(HttpStatus.NOT_FOUND, "not_found", "member.notFound")
 
   @ExceptionHandler(UserNotFoundException::class)
-  fun userNotFound() = error(HttpStatus.NOT_FOUND, "user_not_found", "No user with that email")
+  fun userNotFound() = errors.build(HttpStatus.NOT_FOUND, "user_not_found", "member.userNotFound")
 
   @ExceptionHandler(AlreadyMemberException::class)
-  fun alreadyMember() = error(HttpStatus.CONFLICT, "already_member", "That user is already a member")
+  fun alreadyMember() = errors.build(HttpStatus.CONFLICT, "already_member", "member.alreadyMember")
 
   @ExceptionHandler(LastOwnerException::class)
-  fun lastOwner() = error(HttpStatus.CONFLICT, "last_owner", "A workspace needs at least one Owner")
+  fun lastOwner() = errors.build(HttpStatus.CONFLICT, "last_owner", "member.lastOwner")
 
   @ExceptionHandler(InvalidMemberInputException::class)
-  fun invalidInput(ex: InvalidMemberInputException): ResponseEntity<ErrorResponse> {
-    val message = ex.message ?: "invalid input"
-    return error(HttpStatus.BAD_REQUEST, "validation_failed", message)
-  }
-
-  private fun error(
-    status: HttpStatus,
-    code: String,
-    message: String,
-  ) = ResponseEntity.status(status).body(ErrorResponse(code, message))
+  fun invalidInput(ex: InvalidMemberInputException) = errors.validation(ex)
 }

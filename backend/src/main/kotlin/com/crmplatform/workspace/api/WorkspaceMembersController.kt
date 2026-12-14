@@ -1,6 +1,11 @@
 package com.crmplatform.workspace.api
 
-import com.crmplatform.auth.api.ErrorResponse
+import com.crmplatform.common.api.response.ErrorResponse
+import com.crmplatform.workspace.api.mapper.toResponse
+import com.crmplatform.workspace.api.request.AddMemberRequest
+import com.crmplatform.workspace.api.request.ChangeRoleRequest
+import com.crmplatform.workspace.api.response.MemberPermissionsResponse
+import com.crmplatform.workspace.api.response.MemberResponse
 import com.crmplatform.workspace.domain.MemberEntry
 import com.crmplatform.workspace.domain.MemberService
 import com.crmplatform.workspace.domain.Role
@@ -26,45 +31,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-/** Email and role rules are enforced in the domain, after authorization, so outsiders learn nothing. */
-data class AddMemberRequest(
-  val email: String? = null,
-  /** Read as text so an unknown value is rejected by the domain after authorization, not by Jackson before it. */
-  @field:Schema(implementation = Role::class, nullable = true)
-  val role: String? = null,
-)
-
-data class ChangeRoleRequest(
-  @field:Schema(implementation = Role::class, nullable = true)
-  val role: String? = null,
-)
-
 private fun String?.toRole(): Role? = Role.entries.firstOrNull { it.name == this }
-
-data class MemberPermissionsResponse(
-  val canChangeRole: Boolean,
-  val canRemove: Boolean,
-  /** Roles the caller may give this member. Empty when the caller may not change them. */
-  val assignableRoles: List<Role>,
-)
-
-data class MemberResponse(
-  val userId: UUID,
-  val email: String,
-  val role: Role,
-  val joinedAt: Instant,
-  /** What the caller may do with this row. The backend still enforces every action. */
-  val permissions: MemberPermissionsResponse,
-)
-
-private fun MemberEntry.toResponse() =
-  MemberResponse(
-    userId,
-    email,
-    role,
-    joinedAt,
-    MemberPermissionsResponse(permissions.canChangeRole, permissions.canRemove, permissions.assignableRoles),
-  )
 
 @RestController
 @RequestMapping("/api/workspaces/{workspaceId}/members")

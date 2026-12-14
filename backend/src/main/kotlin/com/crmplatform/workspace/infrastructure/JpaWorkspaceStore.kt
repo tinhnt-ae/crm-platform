@@ -55,7 +55,7 @@ class JpaWorkspaceStore(
 
   /** Must run inside the caller's transaction; the lock is released when it ends. */
   @Transactional
-  override fun lock(workspaceId: UUID): Boolean = workspaces.lockById(workspaceId) != null
+  override fun lock(workspaceId: UUID): Boolean = workspaces.findForUpdateById(workspaceId) != null
 
   private fun MembershipRow.toView() = WorkspaceView(workspaceId, name, role, createdAt)
 }
