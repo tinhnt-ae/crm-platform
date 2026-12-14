@@ -137,3 +137,45 @@ export const validateTicketMessage = (value: string) => {
     return `Message must be at most ${TICKET_MESSAGE_MAX} characters`;
   return undefined;
 };
+
+export const ORDER_NOTES_MAX = 2000;
+export const ORDER_PRODUCT_NAME_MAX = 200;
+export const ORDER_QUANTITY_MAX = 10_000;
+export const ORDER_UNIT_PRICE_MAX = 1_000_000;
+export const ORDER_ITEMS_MAX = 100;
+
+export const validateOrderCustomer = (value: string) =>
+  value ? undefined : "Choose a customer";
+
+export const validateOrderNotes = (value: string) =>
+  value.trim().length > ORDER_NOTES_MAX
+    ? `Notes must be at most ${ORDER_NOTES_MAX} characters`
+    : undefined;
+
+export const validateOrderProductName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a product name";
+  if (name.length > ORDER_PRODUCT_NAME_MAX)
+    return `Name must be at most ${ORDER_PRODUCT_NAME_MAX} characters`;
+  return undefined;
+};
+
+export const validateOrderQuantity = (value: string) => {
+  const text = value.trim();
+  if (
+    !/^\d+$/.test(text) ||
+    Number(text) < 1 ||
+    Number(text) > ORDER_QUANTITY_MAX
+  )
+    return `Enter a whole number from 1 to ${ORDER_QUANTITY_MAX.toLocaleString("en-US")}`;
+  return undefined;
+};
+
+export const validateOrderUnitPrice = (value: string) => {
+  const text = value.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text))
+    return "Enter a price of 0 or more with at most 2 decimals";
+  if (Number(text) > ORDER_UNIT_PRICE_MAX)
+    return "Price must be at most 1,000,000.00";
+  return undefined;
+};

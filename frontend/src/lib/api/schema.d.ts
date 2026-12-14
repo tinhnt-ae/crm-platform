@@ -23,6 +23,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order with its items (any member) */
+        get: operations["get_1"];
+        /** Replace the customer, notes and the whole item list of a DRAFT order (Owner, Admin or Sales). Not the status and not the deal link. */
+        put: operations["update_1"];
+        post?: never;
+        /** Archive a DRAFT order (soft delete, idempotent; Owner, Admin or Sales). Cancel a started order. */
+        delete: operations["archive_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/leads/{leadId}": {
         parameters: {
             query?: never;
@@ -31,12 +50,12 @@ export interface paths {
             cookie?: never;
         };
         /** One lead (any member) */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** Replace a lead's fields; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /** Archive a lead (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_1"];
+        delete: operations["archive_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -50,12 +69,12 @@ export interface paths {
             cookie?: never;
         };
         /** One deal (any member) */
-        get: operations["get_2"];
+        get: operations["get_3"];
         /** Replace a deal's fields, not its stage; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /** Archive a deal (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_2"];
+        delete: operations["archive_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -69,12 +88,12 @@ export interface paths {
             cookie?: never;
         };
         /** One customer (any member) */
-        get: operations["get_3"];
+        get: operations["get_4"];
         /** Replace a customer's fields (Owner, Admin, Sales or Support) */
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         /** Archive a customer (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_3"];
+        delete: operations["archive_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -88,12 +107,12 @@ export interface paths {
             cookie?: never;
         };
         /** One contact (any member) */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /** Replace a contact's fields; re-assigning needs an active customer (Owner, Admin, Sales or Support) */
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         /** Archive a contact (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_4"];
+        delete: operations["archive_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -107,12 +126,12 @@ export interface paths {
             cookie?: never;
         };
         /** One activity (any member) */
-        get: operations["get_5"];
+        get: operations["get_6"];
         /** Replace an activity's fields, not its completion; null links and a null assigneeId clear them (Owner, Admin, Sales or Support) */
-        put: operations["update_5"];
+        put: operations["update_6"];
         post?: never;
         /** Archive an activity (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_5"];
+        delete: operations["archive_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -189,6 +208,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List orders, newest first (any member). Filter by status, customerId and search (digits of the order number). counts ignore the status filter. */
+        get: operations["list_2"];
+        put?: never;
+        /** Create a DRAFT order with 1 to 100 items (Owner, Admin or Sales). The number and all totals are computed by the server; a status or total in the body is ignored. With dealId the deal must be WON, the customer comes from it, and the deal may have only one live order. */
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/orders/{orderId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move an order: DRAFT to PAID or CANCELLED, PAID to FULFILLED or CANCELLED (Owner, Admin or Sales). Moving to the current status does nothing. */
+        post: operations["changeStatus_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/members": {
         parameters: {
             query?: never;
@@ -197,7 +251,7 @@ export interface paths {
             cookie?: never;
         };
         /** Members of a workspace, with what the caller may do with each (any member) */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         /** Add an existing user by email (Owner may grant any role, Admin Sales, Support or Viewer) */
         post: operations["add"];
@@ -215,10 +269,10 @@ export interface paths {
             cookie?: never;
         };
         /** List leads, sorted by name (any member). Filter by status, source, ownerId or unassigned, and search name, company, email and phone. counts ignore the status filter. */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         /** Create a lead; status defaults to NEW (Owner, Admin, Sales or Support) */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -250,10 +304,10 @@ export interface paths {
             cookie?: never;
         };
         /** List deals by expected close date (any member). Filter by stage, ownerId, unassigned, customerId and title search. counts ignore the stage filter. */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         /** Create a deal in PROSPECTING (Owner, Admin, Sales or Support). A stage in the body is ignored. */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -285,10 +339,10 @@ export interface paths {
             cookie?: never;
         };
         /** List customers, sorted by name (any member). Defaults to ACTIVE customers. */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -303,10 +357,10 @@ export interface paths {
             cookie?: never;
         };
         /** List contacts, sorted by name (any member). Defaults to ACTIVE contacts; filter by customerId. */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /** Create a contact under an active customer (Owner, Admin, Sales or Support) */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -321,10 +375,10 @@ export interface paths {
             cookie?: never;
         };
         /** List activities (any member). Filter by type, status, assigneeId, unassigned, customerId, contactId, leadId, dealId and title search. Open ones come first by due time (none last); status=COMPLETED lists the newest completion first. counts ignore the type filter. */
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         /** Log an activity, open (Owner, Admin, Sales or Support). A note has no due time. */
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -493,7 +547,7 @@ export interface paths {
             cookie?: never;
         };
         /** A workspace the caller belongs to (any role) */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -501,6 +555,23 @@ export interface paths {
         head?: never;
         /** Rename a workspace (Owner or Admin) */
         patch: operations["rename"];
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/orders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Figures for the list header (any member): the total of DRAFT orders, the total of orders paid this (UTC) month, and the orders fulfilled this month */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/workspaces/{workspaceId}/deals/{dealId}/stage-history": {
@@ -545,7 +616,7 @@ export interface paths {
             cookie?: never;
         };
         /** List audit entries, newest first (Owner and Admin only). Read-only: entries cannot be changed. Filter by entityType, entityId, actorUserId, action and an inclusive occurredFrom/occurredTo range. */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -611,6 +682,57 @@ export interface components {
             resolvedAt?: string | null;
             /** Format: date-time */
             closedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        OrderItemRequest: {
+            productName?: string | null;
+            /** Format: int32 */
+            quantity?: number | null;
+            unitPrice?: number | null;
+        };
+        OrderRequest: {
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            dealId?: string | null;
+            notes?: string | null;
+            items?: components["schemas"]["OrderItemRequest"][] | null;
+        };
+        OrderItemResponse: {
+            /** Format: uuid */
+            id: string;
+            productName: string;
+            /** Format: int32 */
+            quantity: number;
+            unitPrice: number;
+            lineTotal: number;
+        };
+        OrderResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            /** Format: int32 */
+            number: number;
+            /** Format: uuid */
+            customerId: string;
+            customerName?: string | null;
+            /** Format: uuid */
+            dealId?: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "PAID" | "FULFILLED" | "CANCELLED";
+            notes?: string | null;
+            /** Format: int32 */
+            itemCount: number;
+            total: number;
+            items: components["schemas"]["OrderItemResponse"][];
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            fulfilledAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -840,6 +962,10 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        OrderStatusRequest: {
+            /** @enum {string|null} */
+            status?: "DRAFT" | "PAID" | "FULFILLED" | "CANCELLED" | null;
+        };
         MemberPermissionsResponse: {
             canChangeRole: boolean;
             canRemove: boolean;
@@ -927,6 +1053,34 @@ export interface components {
             closed: number;
             /** Format: int64 */
             all: number;
+        };
+        OrderPageResponse: {
+            items: components["schemas"]["OrderResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["OrderStatusCounts"];
+        };
+        OrderStatusCounts: {
+            /** Format: int64 */
+            draft: number;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            fulfilled: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            all: number;
+        };
+        OrderSummaryResponse: {
+            awaitingPayment: number;
+            revenueThisMonth: number;
+            /** Format: int64 */
+            fulfilledThisMonth: number;
         };
         LeadPageResponse: {
             items: components["schemas"]["LeadResponse"][];
@@ -1032,7 +1186,7 @@ export interface components {
             actorUserId: string;
             actorEmail?: string | null;
             /** @enum {string} */
-            entityType: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "MEMBER";
+            entityType: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER";
             /** Format: uuid */
             entityId: string;
             /** @enum {string} */
@@ -1240,6 +1394,168 @@ export interface operations {
             header?: never;
             path: {
                 workspaceId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such order in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Caller's role may not write orders (Owner, Admin and Sales may) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such order in the workspace, or customer_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description order_not_editable, or customer_archived when it changes */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    archive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write orders (Owner, Admin and Sales may) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such order in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description order_not_archivable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
                 leadId: string;
             };
             cookie?: never;
@@ -1275,7 +1591,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1338,7 +1654,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1380,7 +1696,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1421,7 +1737,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1493,7 +1809,7 @@ export interface operations {
             };
         };
     };
-    archive_2: {
+    archive_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1535,7 +1851,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1576,7 +1892,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1639,7 +1955,7 @@ export interface operations {
             };
         };
     };
-    archive_3: {
+    archive_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1687,7 +2003,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1728,7 +2044,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1800,7 +2116,7 @@ export interface operations {
             };
         };
     };
-    archive_4: {
+    archive_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1842,7 +2158,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -1883,7 +2199,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -1946,7 +2262,7 @@ export interface operations {
             };
         };
     };
-    archive_5: {
+    archive_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2357,6 +2673,204 @@ export interface operations {
     };
     list_2: {
         parameters: {
+            query?: {
+                status?: "DRAFT" | "PAID" | "FULFILLED" | "CANCELLED";
+                customerId?: string;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPageResponse"];
+                };
+            };
+        };
+    };
+    create_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Invalid body, or customerId differs from the deal's */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Caller's role may not write orders (Owner, Admin and Sales may) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member, or customer_not_found or deal_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description customer_archived, deal_not_won or order_exists_for_deal */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    changeStatus_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Missing or unknown status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Caller's role may not write orders (Owner, Admin and Sales may) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such order in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description order_invalid_transition */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
             query?: never;
             header?: never;
             path: {
@@ -2475,7 +2989,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
@@ -2532,7 +3046,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2657,7 +3171,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 stage?: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
@@ -2714,7 +3228,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2848,7 +3362,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED";
@@ -2901,7 +3415,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2972,7 +3486,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED" | "ALL";
@@ -3026,7 +3540,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3097,7 +3611,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 type?: "TASK" | "CALL" | "MEETING" | "NOTE";
@@ -3158,7 +3672,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3614,7 +4128,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3725,6 +4239,46 @@ export interface operations {
             };
         };
     };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderSummaryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderSummaryResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderSummaryResponse"];
+                };
+            };
+        };
+    };
     history: {
         parameters: {
             query?: never;
@@ -3818,10 +4372,10 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
-                entityType?: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "MEMBER";
+                entityType?: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER";
                 entityId?: string;
                 actorUserId?: string;
                 action?: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED";

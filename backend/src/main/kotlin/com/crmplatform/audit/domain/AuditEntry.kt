@@ -3,7 +3,7 @@ package com.crmplatform.audit.domain
 import java.time.Instant
 import java.util.UUID
 
-enum class AuditEntityType { CUSTOMER, CONTACT, LEAD, DEAL, ACTIVITY, TICKET, MEMBER }
+enum class AuditEntityType { CUSTOMER, CONTACT, LEAD, DEAL, ACTIVITY, TICKET, ORDER, MEMBER }
 
 enum class AuditAction {
   CREATED,

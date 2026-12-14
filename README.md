@@ -346,7 +346,7 @@ The project is organized into four major milestones.
 - [x] Implement deal management.
 - [x] Implement activity management.
 - [ ] Implement support ticket management.
-- [ ] Implement order management.
+- [x] Implement order management.
 - [ ] Implement audit logging.
 - [x] Configure OpenAPI documentation.
 - [ ] Add unit and integration tests. (Done for authentication, workspaces and members; open for the remaining modules.)
