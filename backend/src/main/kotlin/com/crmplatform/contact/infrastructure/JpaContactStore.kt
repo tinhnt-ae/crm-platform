@@ -1,6 +1,7 @@
 package com.crmplatform.contact.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.Contact
 import com.crmplatform.contact.domain.ContactFields
 import com.crmplatform.contact.domain.ContactPage
@@ -30,7 +31,7 @@ class JpaContactStore(
     workspaceId: UUID,
     fields: ContactFields,
   ): Contact {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       ContactEntity(
         UUID.randomUUID(),
@@ -67,7 +68,7 @@ class JpaContactStore(
     row.phone = fields.phone
     row.jobTitle = fields.jobTitle
     row.notes = fields.notes
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return contacts.saveAndFlush(row).toDomain()
   }
 
@@ -79,7 +80,7 @@ class JpaContactStore(
     val row = contacts.findByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.status != ContactStatus.ARCHIVED) {
       row.status = ContactStatus.ARCHIVED
-      row.updatedAt = Instant.now()
+      row.updatedAt = Instant.now(DB_CLOCK)
       contacts.saveAndFlush(row)
     }
     return true

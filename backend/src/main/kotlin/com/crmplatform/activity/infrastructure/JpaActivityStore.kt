@@ -41,7 +41,7 @@ class JpaActivityStore(
     workspaceId: UUID,
     fields: ActivityFields,
   ): Activity {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       ActivityEntity(
         UUID.randomUUID(),
@@ -95,7 +95,7 @@ class JpaActivityStore(
     row.leadId = fields.leadId
     row.dealId = fields.dealId
     row.assigneeId = fields.assigneeId
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return reader.withNames(listOf(activities.saveAndFlush(row))).single()
   }
 
@@ -107,7 +107,7 @@ class JpaActivityStore(
   ): Activity? {
     val row = active(workspaceId, id) ?: return null
     row.completedAt = completedAt
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return reader.withNames(listOf(activities.saveAndFlush(row))).single()
   }
 
@@ -118,7 +118,7 @@ class JpaActivityStore(
   ): Boolean {
     val row = activities.findByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      row.archivedAt = Instant.now()
+      row.archivedAt = Instant.now(DB_CLOCK)
       activities.save(row)
     }
     return true

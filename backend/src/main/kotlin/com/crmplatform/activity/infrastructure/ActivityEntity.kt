@@ -1,6 +1,7 @@
 package com.crmplatform.activity.infrastructure
 
 import com.crmplatform.activity.domain.ActivityType
+import com.crmplatform.common.domain.DB_CLOCK
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -41,7 +42,7 @@ class ActivityEntity(
   @Column(name = "archived_at")
   var archivedAt: Instant? = null,
   @Column(name = "created_at", nullable = false, updatable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "updated_at", nullable = false)
-  var updatedAt: Instant = Instant.now(),
+  var updatedAt: Instant = Instant.now(DB_CLOCK),
 )

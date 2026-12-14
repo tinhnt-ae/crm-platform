@@ -1,5 +1,6 @@
 package com.crmplatform.customer.infrastructure
 
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.customer.domain.CustomerStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -31,7 +32,7 @@ class CustomerEntity(
   @Column(nullable = false, length = 16)
   var status: CustomerStatus = CustomerStatus.ACTIVE,
   @Column(name = "created_at", nullable = false, updatable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "updated_at", nullable = false)
-  var updatedAt: Instant = Instant.now(),
+  var updatedAt: Instant = Instant.now(DB_CLOCK),
 )

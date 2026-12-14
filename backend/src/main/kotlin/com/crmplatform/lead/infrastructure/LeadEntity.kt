@@ -1,5 +1,6 @@
 package com.crmplatform.lead.infrastructure
 
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.lead.domain.LeadSource
 import com.crmplatform.lead.domain.LeadStatus
 import jakarta.persistence.Column
@@ -39,9 +40,9 @@ class LeadEntity(
   @Column(name = "archived_at")
   var archivedAt: Instant? = null,
   @Column(name = "created_at", nullable = false, updatable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "updated_at", nullable = false)
-  var updatedAt: Instant = Instant.now(),
+  var updatedAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "converted_at")
   var convertedAt: Instant? = null,
   @Column(name = "converted_customer_id")

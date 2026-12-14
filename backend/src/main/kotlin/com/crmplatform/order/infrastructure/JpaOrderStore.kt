@@ -43,7 +43,7 @@ class JpaOrderStore(
     val number = counter.nextNumber
     counter.nextNumber = number + 1
     counters.saveAndFlush(counter)
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       OrderEntity(
         UUID.randomUUID(),
@@ -88,7 +88,7 @@ class JpaOrderStore(
     row.customerId = fields.customerId
     row.notes = fields.notes
     row.total = fields.total
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     val saved = orders.saveAndFlush(row)
     items.deleteByWorkspaceIdAndOrderId(workspaceId, id)
     items.flush()
@@ -121,7 +121,7 @@ class JpaOrderStore(
   ): Boolean {
     val row = orders.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       orders.saveAndFlush(row)

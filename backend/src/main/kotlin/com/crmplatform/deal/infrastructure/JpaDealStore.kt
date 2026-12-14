@@ -48,7 +48,7 @@ class JpaDealStore(
     workspaceId: UUID,
     fields: DealFields,
   ): Deal {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       DealEntity(
         UUID.randomUUID(),
@@ -100,7 +100,7 @@ class JpaDealStore(
     row.ownerId = fields.ownerId
     row.amount = fields.amount
     row.expectedCloseDate = fields.expectedCloseDate
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return reader.withNames(listOf(deals.saveAndFlush(row))).single()
   }
 
@@ -139,7 +139,7 @@ class JpaDealStore(
     // Locked like update and changeStage, so a concurrent edit is not overwritten with stale values.
     val row = deals.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       deals.saveAndFlush(row)
