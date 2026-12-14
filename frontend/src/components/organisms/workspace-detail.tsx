@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/atoms/skeleton";
 import { TextLink } from "@/components/atoms/text-link";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
 import { WorkspaceContacts } from "@/components/organisms/workspace-contacts";
+import { WorkspaceDeals } from "@/components/organisms/workspace-deals";
 import { WorkspaceLeads } from "@/components/organisms/workspace-leads";
 import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
 import { WorkspaceMembers } from "@/components/organisms/workspace-members";
@@ -34,7 +35,7 @@ type State =
   | { kind: "ready"; workspace: Workspace };
 
 export type WorkspaceSection =
-  "customers" | "contacts" | "leads" | "members" | "settings";
+  "customers" | "contacts" | "leads" | "deals" | "members" | "settings";
 
 const SECTION_COPY: Record<
   WorkspaceSection,
@@ -52,6 +53,10 @@ const SECTION_COPY: Record<
     title: "Leads",
     subtitle:
       "People who may become customers, from first contact to won or lost.",
+  },
+  deals: {
+    title: "Deals",
+    subtitle: "Your sales pipeline, from first conversation to won.",
   },
   members: {
     title: "Members",
@@ -164,6 +169,8 @@ export function WorkspaceDetail({
   }
 
   const { workspace } = state;
+  // The pipeline draws its own header: a live subtitle and the owner filter and New deal actions.
+  if (section === "deals") return <WorkspaceDeals workspace={workspace} />;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">

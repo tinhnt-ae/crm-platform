@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { cn } from "cn";
+
 type AppShellProps = {
   title: string;
   /** Where the brand link goes. Signed-in screens pass the workspaces home; the default is the public page. */
@@ -11,6 +13,8 @@ type AppShellProps = {
    * screens it becomes a scrollable strip under the top bar.
    */
   sidebar?: React.ReactNode;
+  /** Use the full width for the content (the Deals pipeline) instead of `max-w-6xl`. */
+  wide?: boolean;
   children: React.ReactNode;
 };
 
@@ -42,6 +46,7 @@ export function AppShell({
   homeHref = "/",
   nav,
   sidebar,
+  wide = false,
   children,
 }: AppShellProps) {
   const skipLink = (
@@ -95,7 +100,10 @@ export function AppShell({
         </header>
         <main
           id="main"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8"
+          className={cn(
+            "w-full flex-1 px-4 py-6 md:px-8 md:py-8",
+            wide ? "max-w-none" : "mx-auto max-w-6xl",
+          )}
         >
           {children}
         </main>

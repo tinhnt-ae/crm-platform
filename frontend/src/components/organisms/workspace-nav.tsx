@@ -2,6 +2,7 @@
 
 import {
   Contact,
+  Handshake,
   Settings,
   Target,
   Users,
@@ -12,12 +13,29 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { cn } from "cn";
 
-const SECTIONS: { slug: string; label: string; icon: LucideIcon }[] = [
-  { slug: "customers", label: "Customers", icon: UserSquare2 },
-  { slug: "leads", label: "Leads", icon: Target },
-  { slug: "contacts", label: "Contacts", icon: Contact },
-  { slug: "members", label: "Members", icon: Users },
-  { slug: "settings", label: "Settings", icon: Settings },
+type Section = { slug: string; label: string; icon: LucideIcon };
+
+/**
+ * Groups in the order fixed by docs/design/DESIGN.md. Groups and items of modules that are not built
+ * yet (Overview, Orders, Service, Billing, Audit log) are left out until they exist.
+ */
+const GROUPS: { label: string; sections: Section[] }[] = [
+  {
+    label: "Sales",
+    sections: [
+      { slug: "leads", label: "Leads", icon: Target },
+      { slug: "customers", label: "Customers", icon: UserSquare2 },
+      { slug: "contacts", label: "Contacts", icon: Contact },
+      { slug: "deals", label: "Deals", icon: Handshake },
+    ],
+  },
+  {
+    label: "Workspace",
+    sections: [
+      { slug: "members", label: "Members", icon: Users },
+      { slug: "settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
 /**
@@ -31,28 +49,37 @@ export function WorkspaceNav() {
 
   return (
     <nav aria-label="Workspace">
-      <ul className="flex gap-1 overflow-x-auto py-1 md:flex-col md:overflow-visible md:py-0">
-        {SECTIONS.map(({ slug, label, icon: Icon }) => {
-          const href = `/workspaces/${workspaceId}/${slug}`;
-          const active = pathname === href;
-          return (
-            <li key={slug}>
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                {label}
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="flex gap-1 overflow-x-auto py-1 md:flex-col md:gap-4 md:overflow-visible md:py-0">
+        {GROUPS.map((group) => (
+          <li key={group.label} className="max-md:contents">
+            <p className="mb-1 hidden px-3 text-xs font-medium tracking-wide text-muted-foreground uppercase md:block">
+              {group.label}
+            </p>
+            <ul className="flex gap-1 md:flex-col max-md:contents">
+              {group.sections.map(({ slug, label, icon: Icon }) => {
+                const href = `/workspaces/${workspaceId}/${slug}`;
+                const active = pathname === href;
+                return (
+                  <li key={slug}>
+                    <Link
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                        active
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
       </ul>
     </nav>
   );
