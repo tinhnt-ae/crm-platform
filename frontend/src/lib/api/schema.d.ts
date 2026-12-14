@@ -4,6 +4,25 @@
  */
 
 export interface paths {
+    "/api/workspaces/{workspaceId}/leads/{leadId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One lead (any member) */
+        get: operations["get"];
+        /** Replace a lead's fields; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
+        put: operations["update"];
+        post?: never;
+        /** Archive a lead (soft delete, idempotent; Owner, Admin, Sales or Support) */
+        delete: operations["archive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/customers/{customerId}": {
         parameters: {
             query?: never;
@@ -12,12 +31,12 @@ export interface paths {
             cookie?: never;
         };
         /** One customer (any member) */
-        get: operations["get"];
+        get: operations["get_1"];
         /** Replace a customer's fields (Owner, Admin, Sales or Support) */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         /** Archive a customer (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive"];
+        delete: operations["archive_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -31,12 +50,12 @@ export interface paths {
             cookie?: never;
         };
         /** One contact (any member) */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** Replace a contact's fields; re-assigning needs an active customer (Owner, Admin, Sales or Support) */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /** Archive a contact (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_1"];
+        delete: operations["archive_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -78,6 +97,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List leads, sorted by name (any member). Filter by status, source, ownerId or unassigned, and search name, company, email and phone. counts ignore the status filter. */
+        get: operations["list_2"];
+        put?: never;
+        /** Create a lead; status defaults to NEW (Owner, Admin, Sales or Support) */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/leads/{leadId}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Convert an open lead: creates a contact on customerId, or on a new customer built from the lead when customerId is omitted (Owner, Admin, Sales or Support). The lead becomes CONVERTED and read-only. */
+        post: operations["convert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/customers": {
         parameters: {
             query?: never;
@@ -86,10 +140,10 @@ export interface paths {
             cookie?: never;
         };
         /** List customers, sorted by name (any member). Defaults to ACTIVE customers. */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -104,10 +158,10 @@ export interface paths {
             cookie?: never;
         };
         /** List contacts, sorted by name (any member). Defaults to ACTIVE contacts; filter by customerId. */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         /** Create a contact under an active customer (Owner, Admin, Sales or Support) */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -242,7 +296,7 @@ export interface paths {
             cookie?: never;
         };
         /** A workspace the caller belongs to (any role) */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -273,6 +327,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LeadRequest: {
+            name?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            company?: string | null;
+            /** @enum {string|null} */
+            source?: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER" | null;
+            /** @enum {string|null} */
+            status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED" | null;
+            /** Format: uuid */
+            ownerId?: string | null;
+            notes?: string | null;
+        };
+        LeadResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            name: string;
+            email?: string | null;
+            phone?: string | null;
+            company?: string | null;
+            /** @enum {string} */
+            source: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER";
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
+            /** Format: uuid */
+            ownerId?: string | null;
+            ownerEmail?: string | null;
+            notes?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            convertedAt?: string | null;
+            /** Format: uuid */
+            convertedCustomerId?: string | null;
+            /** Format: uuid */
+            convertedContactId?: string | null;
+        };
         ErrorResponse: {
             error: string;
             message: string;
@@ -361,6 +456,10 @@ export interface components {
             /** @enum {string|null} */
             role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
         };
+        ConvertLeadRequest: {
+            /** Format: uuid */
+            customerId?: string | null;
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
@@ -397,6 +496,30 @@ export interface components {
             /** @enum {string|null} */
             role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
         };
+        LeadPageResponse: {
+            items: components["schemas"]["LeadResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["LeadStatusCounts"];
+        };
+        LeadStatusCounts: {
+            /** Format: int64 */
+            new: number;
+            /** Format: int64 */
+            contacted: number;
+            /** Format: int64 */
+            qualified: number;
+            /** Format: int64 */
+            lost: number;
+            /** Format: int64 */
+            converted: number;
+            /** Format: int64 */
+            all: number;
+        };
         CustomerPageResponse: {
             items: components["schemas"]["CustomerResponse"][];
             /** Format: int32 */
@@ -425,6 +548,152 @@ export interface components {
 export type $defs = Record<string, never>;
 export interface operations {
     get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace, or a new owner who is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -465,7 +734,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -528,7 +797,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -576,7 +845,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -617,7 +886,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -689,7 +958,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -916,6 +1185,188 @@ export interface operations {
     list_2: {
         parameters: {
             query?: {
+                status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
+                source?: "WEBSITE" | "REFERRAL" | "TRADE_SHOW" | "EMAIL_CAMPAIGN" | "OTHER";
+                ownerId?: string;
+                unassigned?: boolean;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadPageResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, non-member, or owner not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    convert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                leadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConvertLeadRequest"];
+            };
+        };
+        responses: {
+            /** @description Converted; the lead carries the customer and contact ids */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Caller's role may not write leads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such lead in the workspace, or customer not found in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+            /** @description lead_already_converted, lead_lost, customer_archived or customer_limit_reached */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LeadResponse"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: {
                 status?: "ACTIVE" | "ARCHIVED";
                 page?: number;
                 size?: number;
@@ -966,7 +1417,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1037,7 +1488,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED" | "ALL";
@@ -1091,7 +1542,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1438,7 +1889,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;

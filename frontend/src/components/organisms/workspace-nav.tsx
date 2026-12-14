@@ -3,6 +3,7 @@
 import {
   Contact,
   Settings,
+  Target,
   Users,
   UserSquare2,
   type LucideIcon,
@@ -13,6 +14,7 @@ import { cn } from "cn";
 
 const SECTIONS: { slug: string; label: string; icon: LucideIcon }[] = [
   { slug: "customers", label: "Customers", icon: UserSquare2 },
+  { slug: "leads", label: "Leads", icon: Target },
   { slug: "contacts", label: "Contacts", icon: Contact },
   { slug: "members", label: "Members", icon: Users },
   { slug: "settings", label: "Settings", icon: Settings },

@@ -53,3 +53,14 @@ export const validateContactName = (value: string) => {
 
 export const validateContactCustomer = (value: string) =>
   value ? undefined : "Choose a customer";
+
+export const LEAD_NAME_MAX = 200;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateLeadName = (value: string) => {
+  const name = value.trim();
+  if (!name) return "Enter a lead name";
+  if (name.length > LEAD_NAME_MAX)
+    return `Name must be at most ${LEAD_NAME_MAX} characters`;
+  return undefined;
+};
