@@ -21,6 +21,7 @@ import { WorkspaceDeals } from "@/components/organisms/workspace-deals";
 import { WorkspaceLeads } from "@/components/organisms/workspace-leads";
 import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
 import { WorkspaceMembers } from "@/components/organisms/workspace-members";
+import { WorkspaceTickets } from "@/components/organisms/workspace-tickets";
 import { roleLabel } from "@/lib/api/members";
 import {
   canRename,
@@ -41,6 +42,7 @@ export type WorkspaceSection =
   | "leads"
   | "deals"
   | "activities"
+  | "tickets"
   | "members"
   | "settings";
 
@@ -68,6 +70,11 @@ const SECTION_COPY: Record<
   activities: {
     title: "Activities",
     subtitle: "Tasks, calls, meetings and notes for the whole workspace.",
+  },
+  tickets: {
+    title: "Tickets",
+    subtitle:
+      "Customer questions and problems, from first message to resolution.",
   },
   members: {
     title: "Members",
@@ -207,6 +214,9 @@ export function WorkspaceDetail({
       {section === "leads" ? <WorkspaceLeads workspace={workspace} /> : null}
       {section === "activities" ? (
         <WorkspaceActivities workspace={workspace} />
+      ) : null}
+      {section === "tickets" ? (
+        <WorkspaceTickets workspace={workspace} />
       ) : null}
       {section === "members" ? (
         <WorkspaceMembers

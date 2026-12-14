@@ -62,6 +62,7 @@ describe("WorkspaceNav", () => {
       "Contacts",
       "Deals",
       "Activities",
+      "Tickets",
       "Members",
       "Settings",
     ]);

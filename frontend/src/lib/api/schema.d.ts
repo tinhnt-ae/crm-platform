@@ -4,6 +4,25 @@
  */
 
 export interface paths {
+    "/api/workspaces/{workspaceId}/tickets/{ticketId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One ticket (any member) */
+        get: operations["get"];
+        /** Replace a ticket's fields, not its status; a null assigneeId clears the assignee (Owner, Admin, Sales or Support) */
+        put: operations["update"];
+        post?: never;
+        /** Archive a ticket (soft delete, idempotent; Owner, Admin, Sales or Support) */
+        delete: operations["archive"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/leads/{leadId}": {
         parameters: {
             query?: never;
@@ -12,12 +31,12 @@ export interface paths {
             cookie?: never;
         };
         /** One lead (any member) */
-        get: operations["get"];
+        get: operations["get_1"];
         /** Replace a lead's fields; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
-        put: operations["update"];
+        put: operations["update_1"];
         post?: never;
         /** Archive a lead (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive"];
+        delete: operations["archive_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -31,12 +50,12 @@ export interface paths {
             cookie?: never;
         };
         /** One deal (any member) */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /** Replace a deal's fields, not its stage; a null ownerId clears the owner (Owner, Admin, Sales or Support) */
-        put: operations["update_1"];
+        put: operations["update_2"];
         post?: never;
         /** Archive a deal (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_1"];
+        delete: operations["archive_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -50,12 +69,12 @@ export interface paths {
             cookie?: never;
         };
         /** One customer (any member) */
-        get: operations["get_2"];
+        get: operations["get_3"];
         /** Replace a customer's fields (Owner, Admin, Sales or Support) */
-        put: operations["update_2"];
+        put: operations["update_3"];
         post?: never;
         /** Archive a customer (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_2"];
+        delete: operations["archive_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -69,12 +88,12 @@ export interface paths {
             cookie?: never;
         };
         /** One contact (any member) */
-        get: operations["get_3"];
+        get: operations["get_4"];
         /** Replace a contact's fields; re-assigning needs an active customer (Owner, Admin, Sales or Support) */
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         /** Archive a contact (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_3"];
+        delete: operations["archive_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -88,12 +107,12 @@ export interface paths {
             cookie?: never;
         };
         /** One activity (any member) */
-        get: operations["get_4"];
+        get: operations["get_5"];
         /** Replace an activity's fields, not its completion; null links and a null assigneeId clear them (Owner, Admin, Sales or Support) */
-        put: operations["update_4"];
+        put: operations["update_5"];
         post?: never;
         /** Archive an activity (soft delete, idempotent; Owner, Admin, Sales or Support) */
-        delete: operations["archive_4"];
+        delete: operations["archive_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -117,6 +136,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tickets, most recently updated first (any member). Filter by status, priority, assigneeId, unassigned, customerId and subject search. counts ignore the status filter. */
+        get: operations["list_1"];
+        put?: never;
+        /** Create a ticket in OPEN (Owner, Admin, Sales or Support). A status in the body is ignored; priority defaults to MEDIUM. */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/tickets/{ticketId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a ticket to any status (Owner, Admin, Sales or Support). Moving to the current status does nothing. RESOLVED sets resolvedAt, CLOSED sets closedAt, open statuses clear both. */
+        post: operations["changeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/tickets/{ticketId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages of a ticket, oldest first (any member) */
+        get: operations["messages"];
+        put?: never;
+        /** Add a message to a ticket as the caller (Owner, Admin, Sales or Support). Messages cannot be edited or deleted, and not added to a closed ticket. */
+        post: operations["addMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/members": {
         parameters: {
             query?: never;
@@ -125,7 +197,7 @@ export interface paths {
             cookie?: never;
         };
         /** Members of a workspace, with what the caller may do with each (any member) */
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         /** Add an existing user by email (Owner may grant any role, Admin Sales, Support or Viewer) */
         post: operations["add"];
@@ -143,10 +215,10 @@ export interface paths {
             cookie?: never;
         };
         /** List leads, sorted by name (any member). Filter by status, source, ownerId or unassigned, and search name, company, email and phone. counts ignore the status filter. */
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         /** Create a lead; status defaults to NEW (Owner, Admin, Sales or Support) */
-        post: operations["create_1"];
+        post: operations["create_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -178,10 +250,10 @@ export interface paths {
             cookie?: never;
         };
         /** List deals by expected close date (any member). Filter by stage, ownerId, unassigned, customerId and title search. counts ignore the stage filter. */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         /** Create a deal in PROSPECTING (Owner, Admin, Sales or Support). A stage in the body is ignored. */
-        post: operations["create_2"];
+        post: operations["create_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -213,10 +285,10 @@ export interface paths {
             cookie?: never;
         };
         /** List customers, sorted by name (any member). Defaults to ACTIVE customers. */
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -231,10 +303,10 @@ export interface paths {
             cookie?: never;
         };
         /** List contacts, sorted by name (any member). Defaults to ACTIVE contacts; filter by customerId. */
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         /** Create a contact under an active customer (Owner, Admin, Sales or Support) */
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -249,10 +321,10 @@ export interface paths {
             cookie?: never;
         };
         /** List activities (any member). Filter by type, status, assigneeId, unassigned, customerId, contactId, leadId, dealId and title search. Open ones come first by due time (none last); status=COMPLETED lists the newest completion first. counts ignore the type filter. */
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         /** Log an activity, open (Owner, Admin, Sales or Support). A note has no due time. */
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -421,7 +493,7 @@ export interface paths {
             cookie?: never;
         };
         /** A workspace the caller belongs to (any role) */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -486,6 +558,47 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        TicketRequest: {
+            subject?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            customerId?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            /** @enum {string|null} */
+            priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | null;
+        };
+        TicketResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workspaceId: string;
+            subject: string;
+            description?: string | null;
+            /** Format: uuid */
+            customerId: string;
+            customerName?: string | null;
+            /** Format: uuid */
+            contactId?: string | null;
+            contactName?: string | null;
+            /** Format: uuid */
+            assigneeId?: string | null;
+            assigneeEmail?: string | null;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "WAITING" | "RESOLVED" | "CLOSED";
+            /** @enum {string} */
+            priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         LeadRequest: {
             name?: string | null;
             email?: string | null;
@@ -691,6 +804,25 @@ export interface components {
         WorkspaceNameRequest: {
             name?: string | null;
         };
+        TicketStatusRequest: {
+            /** @enum {string|null} */
+            status?: "OPEN" | "IN_PROGRESS" | "WAITING" | "RESOLVED" | "CLOSED" | null;
+        };
+        TicketMessageRequest: {
+            body?: string | null;
+        };
+        TicketMessageResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ticketId: string;
+            /** Format: uuid */
+            authorId?: string | null;
+            authorEmail?: string | null;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         MemberPermissionsResponse: {
             canChangeRole: boolean;
             canRemove: boolean;
@@ -754,6 +886,30 @@ export interface components {
         ChangeRoleRequest: {
             /** @enum {string|null} */
             role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
+        };
+        TicketPageResponse: {
+            items: components["schemas"]["TicketResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+            counts: components["schemas"]["TicketStatusCounts"];
+        };
+        TicketStatusCounts: {
+            /** Format: int64 */
+            open: number;
+            /** Format: int64 */
+            inProgress: number;
+            /** Format: int64 */
+            waiting: number;
+            /** Format: int64 */
+            resolved: number;
+            /** Format: int64 */
+            closed: number;
+            /** Format: int64 */
+            all: number;
         };
         LeadPageResponse: {
             items: components["schemas"]["LeadResponse"][];
@@ -887,6 +1043,161 @@ export interface operations {
             header?: never;
             path: {
                 workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Caller's role may not write tickets */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace, or customer_not_found, contact_not_found (missing, archived or of another customer) or assignee_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description customer_archived (only when the customer changes) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+        };
+    };
+    archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archived */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caller's role may not write tickets */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
                 leadId: string;
             };
             cookie?: never;
@@ -922,7 +1233,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -985,7 +1296,7 @@ export interface operations {
             };
         };
     };
-    archive: {
+    archive_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1027,7 +1338,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1068,7 +1379,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1140,7 +1451,7 @@ export interface operations {
             };
         };
     };
-    archive_1: {
+    archive_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1182,7 +1493,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1223,7 +1534,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1286,7 +1597,7 @@ export interface operations {
             };
         };
     };
-    archive_2: {
+    archive_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1334,7 +1645,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1375,7 +1686,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1447,7 +1758,7 @@ export interface operations {
             };
         };
     };
-    archive_3: {
+    archive_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -1489,7 +1800,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1530,7 +1841,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1593,7 +1904,7 @@ export interface operations {
             };
         };
     };
-    archive_4: {
+    archive_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -1698,6 +2009,311 @@ export interface operations {
         };
     };
     list_1: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "IN_PROGRESS" | "WAITING" | "RESOLVED" | "CLOSED";
+                priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+                assigneeId?: string;
+                unassigned?: boolean;
+                customerId?: string;
+                search?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketPageResponse"];
+                };
+            };
+            /** @description Malformed id, invalid paging, enum or search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketPageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketPageResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketPageResponse"];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Caller's role may not write tickets */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member, or customer_not_found, contact_not_found (missing, archived or of another customer) or assignee_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description customer_archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Missing or unknown status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Caller's role may not write tickets */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"][];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"][];
+                };
+            };
+        };
+    };
+    addMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+            /** @description Missing or too long body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+            /** @description Caller's role may not write tickets */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such ticket in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+            /** @description ticket_closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TicketMessageResponse"];
+                };
+            };
+        };
+    };
+    list_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1817,7 +2433,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 status?: "NEW" | "CONTACTED" | "QUALIFIED" | "LOST" | "CONVERTED";
@@ -1874,7 +2490,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1999,7 +2615,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 stage?: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST";
@@ -2056,7 +2672,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -2190,7 +2806,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED";
@@ -2243,7 +2859,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2314,7 +2930,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "ARCHIVED" | "ALL";
@@ -2368,7 +2984,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2439,7 +3055,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 type?: "TASK" | "CALL" | "MEETING" | "NOTE";
@@ -2500,7 +3116,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2956,7 +3572,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
