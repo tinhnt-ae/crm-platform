@@ -90,3 +90,20 @@ export const validateDealAmount = (value: string) => {
     return "Amount must be at most 999,999,999.99";
   return undefined;
 };
+
+export const ACTIVITY_TITLE_MAX = 200;
+export const ACTIVITY_NOTES_MAX = 5000;
+
+/** Mirrors the backend rule: trimmed, 1-200 characters. */
+export const validateActivityTitle = (value: string) => {
+  const title = value.trim();
+  if (!title) return "Enter a title";
+  if (title.length > ACTIVITY_TITLE_MAX)
+    return `Title must be at most ${ACTIVITY_TITLE_MAX} characters`;
+  return undefined;
+};
+
+export const validateActivityNotes = (value: string) =>
+  value.trim().length > ACTIVITY_NOTES_MAX
+    ? `Notes must be at most ${ACTIVITY_NOTES_MAX} characters`
+    : undefined;

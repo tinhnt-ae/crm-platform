@@ -2,6 +2,7 @@
 
 import {
   Contact,
+  ListChecks,
   Handshake,
   Settings,
   Target,
@@ -17,7 +18,7 @@ type Section = { slug: string; label: string; icon: LucideIcon };
 
 /**
  * Groups in the order fixed by docs/design/DESIGN.md. Groups and items of modules that are not built
- * yet (Overview, Orders, Service, Billing, Audit log) are left out until they exist.
+ * yet (Overview, Orders, Tickets, Billing, Audit log) are left out until they exist.
  */
 const GROUPS: { label: string; sections: Section[] }[] = [
   {
@@ -28,6 +29,10 @@ const GROUPS: { label: string; sections: Section[] }[] = [
       { slug: "contacts", label: "Contacts", icon: Contact },
       { slug: "deals", label: "Deals", icon: Handshake },
     ],
+  },
+  {
+    label: "Service",
+    sections: [{ slug: "activities", label: "Activities", icon: ListChecks }],
   },
   {
     label: "Workspace",

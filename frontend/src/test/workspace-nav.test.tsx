@@ -47,20 +47,21 @@ describe("WorkspaceNav", () => {
     );
   });
 
-  it("TC-19 labels the Sales and Workspace groups in the designed order", () => {
+  it("TC-19 labels the Sales, Service and Workspace groups in the designed order", () => {
     route.params = { workspaceId: "w1" };
     route.pathname = "/workspaces/w1/deals";
     render(<WorkspaceNav />);
     const labels = screen
-      .getAllByText(/^(Sales|Workspace)$/)
+      .getAllByText(/^(Sales|Service|Workspace)$/)
       .map((el) => el.textContent);
-    expect(labels).toEqual(["Sales", "Workspace"]);
+    expect(labels).toEqual(["Sales", "Service", "Workspace"]);
     const names = screen.getAllByRole("link").map((el) => el.textContent);
     expect(names).toEqual([
       "Leads",
       "Customers",
       "Contacts",
       "Deals",
+      "Activities",
       "Members",
       "Settings",
     ]);

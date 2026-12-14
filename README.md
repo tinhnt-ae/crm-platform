@@ -342,9 +342,9 @@ The project is organized into four major milestones.
 - [x] Implement customer management.
 - [x] Implement contact management.
 - [x] Implement lead management.
-- [ ] Implement lead conversion.
+- [x] Implement lead conversion.
 - [x] Implement deal management.
-- [ ] Implement activity management.
+- [x] Implement activity management.
 - [ ] Implement support ticket management.
 - [ ] Implement order management.
 - [ ] Implement audit logging.

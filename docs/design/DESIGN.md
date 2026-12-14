@@ -7,7 +7,7 @@ Tokens, colours, radii and motion come from `frontend/src/app/globals.css`. `sty
 ## Layout rules
 
 - Signed-in screens use `AppShell` with the left sidebar (15 rem) and a top bar holding the workspace switcher and Account. The sidebar groups: Overview, Sales (Leads, Customers, Deals, Orders), Service (Activities, Tickets), Workspace (Members, Billing, Audit log, Settings). Counts sit at the right of an item. Order of the groups is fixed.
-- Content is left-aligned in a `max-w-6xl` area with 32 px padding. Only the Deals pipeline uses the full width. Never a stack of narrow centred cards.
+- Content is left-aligned with 32 px padding, in a `max-w-6xl` area by default. The data pages (Leads, Customers, Contacts, Deals, Activities) pass `wide` to `AppShell` and use the full content width; other pages keep `max-w-6xl`. Never a stack of narrow centred cards.
 - Every page starts with a page header: `h2` title, one line of subtitle, actions on the right (one primary button at most). Detail pages replace it with a breadcrumb back link, the record name with a status badge, and actions.
 - A list is one `Card` with `gap-0 py-0`: toolbar row (title and hint on the left, search, filters and the primary action on the right), a `Table`, then a footer with the count and Previous / Next. Status tabs (`All 38`, `New 12`) sit above the card when a list has lifecycle states.
 - Detail pages are two columns, `2fr 1fr`: activity or conversation on the left, details and related records on the right.

@@ -9,6 +9,7 @@ import { AppShell } from "@/components/templates/app-shell";
 export default function WorkspaceSectionPage() {
   return (
     <AppShell
+      wide
       title="CRM Platform"
       homeHref="/workspaces"
       nav={<SignedInNav />}
