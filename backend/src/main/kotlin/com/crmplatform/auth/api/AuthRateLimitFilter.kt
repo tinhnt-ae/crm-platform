@@ -2,6 +2,7 @@ package com.crmplatform.auth.api
 
 import com.crmplatform.auth.domain.AuthRateLimits
 import com.crmplatform.auth.domain.ClientAddress
+import com.crmplatform.common.api.ErrorBodyWriter
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -23,6 +24,7 @@ import org.springframework.web.util.UrlPathHelper
  */
 class AuthRateLimitFilter(
   private val limits: AuthRateLimits,
+  private val errorBody: ErrorBodyWriter,
 ) : OncePerRequestFilter() {
   private val pathHelper = UrlPathHelper()
 
@@ -39,10 +41,8 @@ class AuthRateLimitFilter(
     if (limits.perIp.tryAcquire(ClientAddress.key(request.remoteAddr))) {
       chain.doFilter(request, response)
     } else {
-      response.status = HttpStatus.TOO_MANY_REQUESTS.value()
-      response.contentType = MediaType.APPLICATION_JSON_VALUE
       response.setHeader("Retry-After", RETRY_AFTER_SECONDS)
-      response.writer.write("""{"error":"too_many_attempts","message":"Too many requests, try again later"}""")
+      errorBody.write(response, HttpStatus.TOO_MANY_REQUESTS, "too_many_attempts", "auth.tooManyRequests")
     }
   }
 

@@ -2,6 +2,7 @@ package com.crmplatform.config
 
 import com.crmplatform.auth.api.AuthRateLimitFilter
 import com.crmplatform.auth.domain.AuthRateLimits
+import com.crmplatform.common.api.ErrorBodyWriter
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -31,12 +32,13 @@ class SecurityConfig {
   fun securityFilterChain(
     http: HttpSecurity,
     limits: AuthRateLimits,
+    errorBody: ErrorBodyWriter,
   ): SecurityFilterChain =
     http
       .cors(Customizer.withDefaults())
       .csrf { it.disable() }
       // Rate limit before token authentication so malformed Authorization headers are counted too.
-      .addFilterBefore(AuthRateLimitFilter(limits), BearerTokenAuthenticationFilter::class.java)
+      .addFilterBefore(AuthRateLimitFilter(limits, errorBody), BearerTokenAuthenticationFilter::class.java)
       .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
       .authorizeHttpRequests {
         it.requestMatchers("/actuator/health/**").permitAll()
@@ -44,8 +46,8 @@ class SecurityConfig {
         it.anyRequest().authenticated()
       }.oauth2ResourceServer { rs ->
         rs.jwt(Customizer.withDefaults())
-        rs.authenticationEntryPoint(jsonUnauthorized())
-      }.exceptionHandling { it.authenticationEntryPoint(jsonUnauthorized()) }
+        rs.authenticationEntryPoint(jsonUnauthorized(errorBody))
+      }.exceptionHandling { it.authenticationEntryPoint(jsonUnauthorized(errorBody)) }
       .build()
 
   @Bean
@@ -63,11 +65,9 @@ class SecurityConfig {
     return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/**", config) }
   }
 
-  private fun jsonUnauthorized() =
+  private fun jsonUnauthorized(errorBody: ErrorBodyWriter) =
     AuthenticationEntryPoint { _, response, _ ->
-      response.status = HttpStatus.UNAUTHORIZED.value()
-      response.contentType = MediaType.APPLICATION_JSON_VALUE
-      response.writer.write("""{"error":"unauthorized","message":"Authentication required"}""")
+      errorBody.write(response, HttpStatus.UNAUTHORIZED, "unauthorized", "auth.authenticationRequired")
     }
 
   private companion object {

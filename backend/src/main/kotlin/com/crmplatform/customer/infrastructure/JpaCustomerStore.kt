@@ -98,6 +98,14 @@ class JpaCustomerStore(
 
   private fun CustomerEntity.toDomain(): Customer =
     Customer(id, workspaceId, name, email, phone, company, notes, status, createdAt, updatedAt)
+
+  override fun names(
+    workspaceId: UUID,
+    ids: Set<UUID>,
+  ): Map<UUID, String> {
+    if (ids.isEmpty()) return emptyMap()
+    return customers.findNamesByWorkspaceIdAndIdIn(workspaceId, ids).associate { it.id to it.name }
+  }
 }
 
 @Configuration

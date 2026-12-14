@@ -38,7 +38,7 @@ class CustomerService(
   ): CustomerPage {
     access.require(workspaceId, actorId, Role.VIEWER)
     if (page < 0 || size < 1 || size > PAGE_SIZE_MAX) {
-      throw InvalidCustomerInputException("page must be 0 or more and size between 1 and $PAGE_SIZE_MAX")
+      throw InvalidCustomerInputException("common.validation.invalidPaging", listOf(PAGE_SIZE_MAX))
     }
     return customers.list(workspaceId, status, page, size)
   }
@@ -105,12 +105,23 @@ class CustomerService(
       )
     val problem =
       when {
-        name.isEmpty() -> "name is required"
-        name.length > CUSTOMER_NAME_MAX -> "name is at most $CUSTOMER_NAME_MAX characters"
-        email != null && !EMAIL_SHAPE.matches(email) -> "email is not a valid address"
-        else -> null
+        name.isEmpty() -> {
+          InvalidCustomerInputException("customer.validation.nameRequired")
+        }
+
+        name.length > CUSTOMER_NAME_MAX -> {
+          InvalidCustomerInputException("customer.validation.nameMax", listOf(CUSTOMER_NAME_MAX))
+        }
+
+        email != null && !EMAIL_SHAPE.matches(email) -> {
+          InvalidCustomerInputException("customer.validation.emailInvalid")
+        }
+
+        else -> {
+          null
+        }
       }
-    if (problem != null) throw InvalidCustomerInputException(problem)
+    if (problem != null) throw problem
     return fields
   }
 
@@ -120,7 +131,7 @@ class CustomerService(
     max: Int,
   ): String? {
     val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    if (text.length > max) throw InvalidCustomerInputException("$field is at most $max characters")
+    if (text.length > max) throw InvalidCustomerInputException("common.validation.maxLength", listOf(field, max))
     return text
   }
 }

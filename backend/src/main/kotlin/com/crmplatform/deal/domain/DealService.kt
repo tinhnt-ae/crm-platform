@@ -45,22 +45,22 @@ class DealService(
     val problem =
       when {
         page < 0 || size < 1 || size > DEAL_PAGE_SIZE_MAX -> {
-          "page must be 0 or more and size between 1 and $DEAL_PAGE_SIZE_MAX"
+          InvalidDealInputException("common.validation.invalidPaging", listOf(DEAL_PAGE_SIZE_MAX))
         }
 
         filter.unassigned && filter.ownerId != null -> {
-          "ownerId and unassigned cannot be combined"
+          InvalidDealInputException("common.validation.ownerUnassignedConflict")
         }
 
         (filter.search?.length ?: 0) > DEAL_SEARCH_MAX -> {
-          "search is at most $DEAL_SEARCH_MAX characters"
+          InvalidDealInputException("common.validation.maxLength", listOf("search", DEAL_SEARCH_MAX))
         }
 
         else -> {
           null
         }
       }
-    if (problem != null) throw InvalidDealInputException(problem)
+    if (problem != null) throw problem
     val result = deals.list(workspaceId, filter, page, size)
     return result.copy(items = enrich(result.items))
   }
@@ -73,7 +73,7 @@ class DealService(
     unassigned: Boolean,
   ): DealBoard {
     access.require(workspaceId, actorId, Role.VIEWER)
-    if (unassigned && ownerId != null) throw InvalidDealInputException("ownerId and unassigned cannot be combined")
+    if (unassigned && ownerId != null) throw InvalidDealInputException("common.validation.ownerUnassignedConflict")
     val monthStart =
       LocalDate
         .now(clock)
@@ -163,7 +163,7 @@ class DealService(
     stage: DealStage?,
   ): Deal {
     access.require(workspaceId, actorId, Role.SALES)
-    val target = stage ?: throw InvalidDealInputException("stage is required")
+    val target = stage ?: throw InvalidDealInputException("common.validation.required", listOf("stage"))
     val current = deals.findForUpdate(workspaceId, id) ?: throw DealNotFoundException()
     if (current.stage == target) return enrich(listOf(current)).single()
     val moved =
@@ -198,15 +198,35 @@ class DealService(
     val amount = input.amount
     val problem =
       when {
-        title.isEmpty() -> "title is required"
-        title.length > DEAL_TITLE_MAX -> "title is at most $DEAL_TITLE_MAX characters"
-        customerId == null -> "customerId is required"
-        amount != null && amount.signum() < 0 -> "amount must be 0 or more"
-        amount != null && amount > AMOUNT_MAX -> "amount is at most $AMOUNT_MAX"
-        amount != null && amount.stripTrailingZeros().scale() > 2 -> "amount has at most 2 decimal places"
-        else -> null
+        title.isEmpty() -> {
+          InvalidDealInputException("common.validation.required", listOf("title"))
+        }
+
+        title.length > DEAL_TITLE_MAX -> {
+          InvalidDealInputException("common.validation.maxLength", listOf("title", DEAL_TITLE_MAX))
+        }
+
+        customerId == null -> {
+          InvalidDealInputException("common.validation.required", listOf("customerId"))
+        }
+
+        amount != null && amount.signum() < 0 -> {
+          InvalidDealInputException("deal.validation.amountNegative")
+        }
+
+        amount != null && amount > AMOUNT_MAX -> {
+          InvalidDealInputException("deal.validation.amountMax", listOf(AMOUNT_MAX))
+        }
+
+        amount != null && amount.stripTrailingZeros().scale() > 2 -> {
+          InvalidDealInputException("deal.validation.amountScale")
+        }
+
+        else -> {
+          null
+        }
       }
-    if (problem != null) throw InvalidDealInputException(problem)
+    if (problem != null) throw problem
     return DealFields(
       title,
       checkNotNull(customerId),

@@ -1,14 +1,17 @@
 package com.crmplatform.contact.domain
 
+import com.crmplatform.common.domain.MessageKeyException
+
 /** No contact with that id in the workspace. A contact of another workspace counts as absent. */
-class ContactNotFoundException : RuntimeException("Contact not found")
+class ContactNotFoundException : RuntimeException()
 
 /** The referenced customer is missing, or belongs to another workspace. */
-class ContactCustomerNotFoundException : RuntimeException("Customer not found")
+class ContactCustomerNotFoundException : RuntimeException()
 
 /** The referenced customer is archived, so no contact may be attached to it. */
-class ContactCustomerArchivedException : RuntimeException("Customer is archived")
+class ContactCustomerArchivedException : RuntimeException()
 
 class InvalidContactInputException(
-  message: String,
-) : RuntimeException(message)
+  messageKey: String,
+  args: List<Any> = emptyList(),
+) : MessageKeyException(messageKey, args)

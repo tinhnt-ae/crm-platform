@@ -42,9 +42,9 @@ class WorkspaceService(
 
   private fun validName(name: String?): String {
     val trimmed = name?.trim().orEmpty()
-    if (trimmed.isEmpty()) throw InvalidWorkspaceNameException("name must not be blank")
+    if (trimmed.isEmpty()) throw InvalidWorkspaceNameException("workspace.validation.nameBlank")
     if (trimmed.length > WORKSPACE_NAME_MAX) {
-      throw InvalidWorkspaceNameException("name must be at most $WORKSPACE_NAME_MAX characters")
+      throw InvalidWorkspaceNameException("workspace.validation.nameMax", listOf(WORKSPACE_NAME_MAX))
     }
     return trimmed
   }

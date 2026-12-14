@@ -74,7 +74,7 @@ class JpaActivityStore(
     id: UUID,
   ): Activity? =
     activities
-      .findForUpdate(workspaceId, id)
+      .findForUpdateByWorkspaceIdAndId(workspaceId, id)
       ?.takeIf { it.archivedAt == null }
       ?.let { reader.withNames(listOf(it)).single() }
 

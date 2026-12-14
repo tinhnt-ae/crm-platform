@@ -1,19 +1,22 @@
 package com.crmplatform.deal.domain
 
+import com.crmplatform.common.domain.MessageKeyException
+
 /** No active deal with that id in the workspace. A deal of another workspace counts as absent. */
-class DealNotFoundException : RuntimeException("Deal not found")
+class DealNotFoundException : RuntimeException()
 
-class DealCustomerNotFoundException : RuntimeException("Customer not found")
+class DealCustomerNotFoundException : RuntimeException()
 
-class DealCustomerArchivedException : RuntimeException("Customer is archived")
+class DealCustomerArchivedException : RuntimeException()
 
 /** The contact is missing, archived, or belongs to another customer. */
-class DealContactNotFoundException : RuntimeException("Contact not found")
+class DealContactNotFoundException : RuntimeException()
 
-class DealLeadNotFoundException : RuntimeException("Lead not found")
+class DealLeadNotFoundException : RuntimeException()
 
-class DealOwnerNotFoundException : RuntimeException("Owner is not a member of the workspace")
+class DealOwnerNotFoundException : RuntimeException()
 
 class InvalidDealInputException(
-  message: String,
-) : RuntimeException(message)
+  messageKey: String,
+  args: List<Any> = emptyList(),
+) : MessageKeyException(messageKey, args)

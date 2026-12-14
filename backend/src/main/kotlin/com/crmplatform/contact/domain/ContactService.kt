@@ -40,7 +40,7 @@ class ContactService(
   ): ContactPage {
     access.require(workspaceId, actorId, Role.VIEWER)
     if (page < 0 || size < 1 || size > CONTACT_PAGE_SIZE_MAX) {
-      throw InvalidContactInputException("page must be 0 or more and size between 1 and $CONTACT_PAGE_SIZE_MAX")
+      throw InvalidContactInputException("common.validation.invalidPaging", listOf(CONTACT_PAGE_SIZE_MAX))
     }
     return contacts.list(workspaceId, status, customerId, page, size)
   }
@@ -102,11 +102,25 @@ class ContactService(
     val email = optional("email", input.email, CONTACT_EMAIL_MAX)?.lowercase()
     val problem =
       when {
-        input.customerId == null -> "customerId is required"
-        name.isEmpty() -> "name is required"
-        name.length > CONTACT_NAME_MAX -> "name is at most $CONTACT_NAME_MAX characters"
-        email != null && !EMAIL_SHAPE.matches(email) -> "email is not a valid address"
-        else -> null
+        input.customerId == null -> {
+          InvalidContactInputException("common.validation.required", listOf("customerId"))
+        }
+
+        name.isEmpty() -> {
+          InvalidContactInputException("common.validation.required", listOf("name"))
+        }
+
+        name.length > CONTACT_NAME_MAX -> {
+          InvalidContactInputException("common.validation.maxLength", listOf("name", CONTACT_NAME_MAX))
+        }
+
+        email != null && !EMAIL_SHAPE.matches(email) -> {
+          InvalidContactInputException("common.validation.emailInvalid")
+        }
+
+        else -> {
+          null
+        }
       }
     val fields =
       ContactFields(
@@ -117,7 +131,7 @@ class ContactService(
         optional("jobTitle", input.jobTitle, CONTACT_JOB_TITLE_MAX),
         optional("notes", input.notes, CONTACT_NOTES_MAX),
       )
-    if (problem != null) throw InvalidContactInputException(problem)
+    if (problem != null) throw problem
     return fields
   }
 
@@ -127,7 +141,7 @@ class ContactService(
     max: Int,
   ): String? {
     val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    if (text.length > max) throw InvalidContactInputException("$field is at most $max characters")
+    if (text.length > max) throw InvalidContactInputException("common.validation.maxLength", listOf(field, max))
     return text
   }
 }

@@ -1,5 +1,13 @@
 package com.crmplatform.auth.api
 
+import com.crmplatform.auth.api.mapper.toResponse
+import com.crmplatform.auth.api.request.LoginRequest
+import com.crmplatform.auth.api.request.PasswordResetConfirmRequest
+import com.crmplatform.auth.api.request.PasswordResetRequest
+import com.crmplatform.auth.api.request.RefreshRequest
+import com.crmplatform.auth.api.request.RegisterRequest
+import com.crmplatform.auth.api.response.TokenResponse
+import com.crmplatform.auth.api.response.UserResponse
 import com.crmplatform.auth.domain.AuthService
 import com.crmplatform.auth.domain.ClientAddress
 import com.crmplatform.auth.domain.TokenPair
@@ -25,56 +33,6 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
-
-private const val PASSWORD_MIN = 12
-private const val PASSWORD_MAX = 72 // bcrypt ignores bytes beyond 72
-
-data class RegisterRequest(
-  @field:NotBlank @field:Email @field:Size(max = 254) val email: String,
-  @field:Size(min = PASSWORD_MIN, max = PASSWORD_MAX) val password: String,
-) {
-  @get:JsonIgnore
-  @get:Schema(hidden = true)
-  @get:AssertTrue(message = "password must be at most $PASSWORD_MAX bytes in UTF-8")
-  val passwordWithinByteLimit: Boolean get() = password.toByteArray(Charsets.UTF_8).size <= PASSWORD_MAX
-}
-
-data class LoginRequest(
-  @field:NotBlank @field:Size(max = 254) val email: String,
-  @field:NotBlank @field:Size(max = PASSWORD_MAX) val password: String,
-)
-
-data class RefreshRequest(
-  @field:NotBlank @field:Size(max = 200) val refreshToken: String,
-)
-
-data class PasswordResetRequest(
-  @field:NotBlank @field:Email @field:Size(max = 254) val email: String,
-)
-
-data class PasswordResetConfirmRequest(
-  @field:NotBlank @field:Size(max = 200) val token: String,
-  @field:Size(min = PASSWORD_MIN, max = PASSWORD_MAX) val newPassword: String,
-) {
-  @get:JsonIgnore
-  @get:Schema(hidden = true)
-  @get:AssertTrue(message = "password must be at most $PASSWORD_MAX bytes in UTF-8")
-  val passwordWithinByteLimit: Boolean get() = newPassword.toByteArray(Charsets.UTF_8).size <= PASSWORD_MAX
-}
-
-data class UserResponse(
-  val id: UUID,
-  val email: String,
-)
-
-data class TokenResponse(
-  val accessToken: String,
-  val accessTokenExpiresAt: Instant,
-  val refreshToken: String,
-  val tokenType: String = "Bearer",
-)
-
-private fun TokenPair.toResponse() = TokenResponse(accessToken, accessTokenExpiresAt, refreshToken)
 
 @RestController
 @RequestMapping("/api/auth")

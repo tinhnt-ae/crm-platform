@@ -11,9 +11,14 @@ import java.util.UUID
 interface DealRepository :
   JpaRepository<DealEntity, UUID>,
   JpaSpecificationExecutor<DealEntity> {
+  /** Id and display name only, so the name lookup does not load whole rows. */
+  fun findNamesByWorkspaceIdAndIdIn(
+    workspaceId: UUID,
+    ids: Collection<UUID>,
+  ): List<DealNameRow>
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select d from DealEntity d where d.workspaceId = :workspaceId and d.id = :id")
-  fun findForUpdate(
+  fun findForUpdateByWorkspaceIdAndId(
     workspaceId: UUID,
     id: UUID,
   ): DealEntity?
@@ -23,6 +28,7 @@ interface DealRepository :
     id: UUID,
   ): DealEntity?
 
+  // Kept as @Query: grouped aggregate that derived methods cannot express.
   @Query(
     "select d.stage, count(d), coalesce(sum(d.amount), 0) from DealEntity d " +
       "where d.workspaceId = :workspaceId and d.archivedAt is null " +
@@ -34,6 +40,7 @@ interface DealRepository :
     unassigned: Boolean,
   ): List<Array<Any>>
 
+  // Kept as @Query: aggregate over the open stages.
   @Query(
     "select count(d), coalesce(sum(d.amount), 0) from DealEntity d where d.workspaceId = :workspaceId " +
       "and d.archivedAt is null and d.stage in (com.crmplatform.deal.domain.DealStage.PROSPECTING, " +
@@ -42,6 +49,7 @@ interface DealRepository :
   )
   fun openTotals(workspaceId: UUID): List<Array<Any>>
 
+  // Kept as @Query: sum over a date range.
   @Query(
     "select coalesce(sum(d.amount), 0) from DealEntity d where d.workspaceId = :workspaceId and d.archivedAt is null " +
       "and d.stage = com.crmplatform.deal.domain.DealStage.WON and d.wonAt >= :from and d.wonAt < :to",
@@ -58,4 +66,9 @@ interface DealStageHistoryRepository : JpaRepository<DealStageHistoryEntity, UUI
     workspaceId: UUID,
     dealId: UUID,
   ): List<DealStageHistoryEntity>
+}
+
+interface DealNameRow {
+  val id: UUID
+  val title: String
 }

@@ -121,22 +121,22 @@ class LeadService(
     val problem =
       when {
         page < 0 || size < 1 || size > LEAD_PAGE_SIZE_MAX -> {
-          "page must be 0 or more and size between 1 and $LEAD_PAGE_SIZE_MAX"
+          InvalidLeadInputException("common.validation.invalidPaging", listOf(LEAD_PAGE_SIZE_MAX))
         }
 
         filter.unassigned && filter.ownerId != null -> {
-          "ownerId and unassigned cannot be combined"
+          InvalidLeadInputException("common.validation.ownerUnassignedConflict")
         }
 
         (filter.search?.length ?: 0) > LEAD_SEARCH_MAX -> {
-          "search is at most $LEAD_SEARCH_MAX characters"
+          InvalidLeadInputException("common.validation.maxLength", listOf("search", LEAD_SEARCH_MAX))
         }
 
         else -> {
           null
         }
       }
-    if (problem != null) throw InvalidLeadInputException(problem)
+    if (problem != null) throw problem
   }
 
   private fun requireOwnerMember(
@@ -158,14 +158,31 @@ class LeadService(
     val email = optional("email", input.email, LEAD_EMAIL_MAX)?.lowercase()
     val problem =
       when {
-        name.isEmpty() -> "name is required"
-        name.length > LEAD_NAME_MAX -> "name is at most $LEAD_NAME_MAX characters"
-        email != null && !EMAIL_SHAPE.matches(email) -> "email is not a valid address"
-        input.source == null -> "source is required"
-        input.status == LeadStatus.CONVERTED -> "status CONVERTED is only set by converting the lead"
-        else -> null
+        name.isEmpty() -> {
+          InvalidLeadInputException("common.validation.required", listOf("name"))
+        }
+
+        name.length > LEAD_NAME_MAX -> {
+          InvalidLeadInputException("common.validation.maxLength", listOf("name", LEAD_NAME_MAX))
+        }
+
+        email != null && !EMAIL_SHAPE.matches(email) -> {
+          InvalidLeadInputException("common.validation.emailInvalid")
+        }
+
+        input.source == null -> {
+          InvalidLeadInputException("common.validation.required", listOf("source"))
+        }
+
+        input.status == LeadStatus.CONVERTED -> {
+          InvalidLeadInputException("lead.validation.statusConverted")
+        }
+
+        else -> {
+          null
+        }
       }
-    if (problem != null) throw InvalidLeadInputException(problem)
+    if (problem != null) throw problem
     return LeadFields(
       name,
       email,
@@ -184,7 +201,7 @@ class LeadService(
     max: Int,
   ): String? {
     val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    if (text.length > max) throw InvalidLeadInputException("$field is at most $max characters")
+    if (text.length > max) throw InvalidLeadInputException("common.validation.maxLength", listOf(field, max))
     return text
   }
 }

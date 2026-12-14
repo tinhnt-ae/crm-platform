@@ -12,6 +12,7 @@ interface UserRepository : JpaRepository<UserEntity, UUID> {
   fun existsByEmail(email: String): Boolean
 }
 
+// The @Query methods below stay: each is one atomic UPDATE (compare-and-set) that entity mutation cannot guarantee.
 interface RefreshTokenRepository : JpaRepository<RefreshTokenEntity, UUID> {
   fun findByTokenHash(tokenHash: String): RefreshTokenEntity?
 

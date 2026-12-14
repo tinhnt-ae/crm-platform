@@ -1,6 +1,9 @@
 package com.crmplatform.workspace.api
 
-import com.crmplatform.auth.api.ErrorResponse
+import com.crmplatform.common.api.response.ErrorResponse
+import com.crmplatform.workspace.api.mapper.toResponse
+import com.crmplatform.workspace.api.request.WorkspaceNameRequest
+import com.crmplatform.workspace.api.response.WorkspaceResponse
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.WorkspaceService
 import com.crmplatform.workspace.domain.WorkspaceView
@@ -23,21 +26,6 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
-
-/** Name rules (trim, 1-100 characters) are enforced in the domain, after trimming. */
-data class WorkspaceNameRequest(
-  val name: String? = null,
-)
-
-data class WorkspaceResponse(
-  val id: UUID,
-  val name: String,
-  /** The caller's role in this workspace. Informational: the backend decides access. */
-  val role: Role,
-  val createdAt: Instant,
-)
-
-private fun WorkspaceView.toResponse() = WorkspaceResponse(id, name, role, createdAt)
 
 private fun Jwt.userId(): UUID = UUID.fromString(subject)
 

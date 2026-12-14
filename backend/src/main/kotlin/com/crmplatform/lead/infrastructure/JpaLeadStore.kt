@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
+@Suppress("TooManyFunctions") // one port method per lead operation plus the name lookup
 @Component
 class JpaLeadStore(
   private val leads: LeadRepository,
@@ -61,7 +62,7 @@ class JpaLeadStore(
   override fun findForUpdate(
     workspaceId: UUID,
     id: UUID,
-  ): Lead? = leads.findForUpdate(workspaceId, id)?.takeIf { it.archivedAt == null }?.toDomain()
+  ): Lead? = leads.findForUpdateByWorkspaceIdAndId(workspaceId, id)?.takeIf { it.archivedAt == null }?.toDomain()
 
   @Transactional
   override fun update(
@@ -188,6 +189,14 @@ class JpaLeadStore(
       convertedCustomerId,
       convertedContactId,
     )
+
+  override fun names(
+    workspaceId: UUID,
+    ids: Set<UUID>,
+  ): Map<UUID, String> {
+    if (ids.isEmpty()) return emptyMap()
+    return leads.findNamesByWorkspaceIdAndIdIn(workspaceId, ids).associate { it.id to it.name }
+  }
 }
 
 @Configuration

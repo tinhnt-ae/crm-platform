@@ -1,5 +1,11 @@
 package com.crmplatform.activity.api
 
+import com.crmplatform.activity.api.mapper.toInput
+import com.crmplatform.activity.api.mapper.toResponse
+import com.crmplatform.activity.api.request.ActivityRequest
+import com.crmplatform.activity.api.response.ActivityPageResponse
+import com.crmplatform.activity.api.response.ActivityResponse
+import com.crmplatform.activity.api.response.ActivityTypeCounts
 import com.crmplatform.activity.domain.Activity
 import com.crmplatform.activity.domain.ActivityFilter
 import com.crmplatform.activity.domain.ActivityInput
@@ -26,108 +32,14 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-/** Rules (required type and title, lengths, reference membership) are enforced in the domain. */
-data class ActivityRequest(
-  val type: ActivityType? = null,
-  val title: String? = null,
-  val notes: String? = null,
-  val dueAt: Instant? = null,
-  val customerId: UUID? = null,
-  val contactId: UUID? = null,
-  val leadId: UUID? = null,
-  val dealId: UUID? = null,
-  val assigneeId: UUID? = null,
-)
-
-data class ActivityResponse(
-  val id: UUID,
-  val workspaceId: UUID,
-  val type: ActivityType,
-  val title: String,
-  val notes: String?,
-  val dueAt: Instant?,
-  val customerId: UUID?,
-  val contactId: UUID?,
-  val leadId: UUID?,
-  val dealId: UUID?,
-  val relatedName: String?,
-  val assigneeId: UUID?,
-  val assigneeEmail: String?,
-  val completed: Boolean,
-  val completedAt: Instant?,
-  val overdue: Boolean,
-  val createdAt: Instant,
-  val updatedAt: Instant,
-)
-
-data class ActivityTypeCounts(
-  val task: Long,
-  val call: Long,
-  val meeting: Long,
-  val note: Long,
-  val all: Long,
-)
-
-data class ActivityPageResponse(
-  val items: List<ActivityResponse>,
-  val page: Int,
-  val size: Int,
-  val total: Long,
-  val counts: ActivityTypeCounts,
-)
-
-private fun ActivityRequest.toInput() =
-  ActivityInput(
-    type,
-    title,
-    notes,
-    dueAt,
-    customerId,
-    contactId,
-    leadId,
-    dealId,
-    assigneeId,
-  )
-
-private fun Activity.toResponse() =
-  ActivityResponse(
-    id,
-    workspaceId,
-    type,
-    title,
-    notes,
-    dueAt,
-    customerId,
-    contactId,
-    leadId,
-    dealId,
-    relatedName,
-    assigneeId,
-    assigneeEmail,
-    completedAt != null,
-    completedAt,
-    overdue,
-    createdAt,
-    updatedAt,
-  )
-
-private fun ActivityPage.toResponse(): ActivityPageResponse {
-  fun count(type: ActivityType) = counts[type] ?: 0L
-  val typeCounts =
-    ActivityTypeCounts(
-      count(ActivityType.TASK),
-      count(ActivityType.CALL),
-      count(ActivityType.MEETING),
-      count(ActivityType.NOTE),
-      counts.values.sum(),
-    )
-  return ActivityPageResponse(items.map { it.toResponse() }, page, size, total, typeCounts)
-}
-
 private const val UNAUTHORIZED = "Unauthorized"
+
 private const val FORBIDDEN = "Caller's role may not write activities"
+
 private const val NO_WORKSPACE = "Unknown workspace or caller is not a member"
+
 private const val NO_ACTIVITY = "Unknown workspace, caller is not a member, or no such activity in the workspace"
+
 private const val BAD_REFERENCE =
   "customer_not_found, contact_not_found (missing, archived or of another customer), lead_not_found, " +
     "deal_not_found or assignee_not_found"
