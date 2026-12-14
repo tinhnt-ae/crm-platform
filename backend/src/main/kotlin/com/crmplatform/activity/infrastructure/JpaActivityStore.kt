@@ -10,6 +10,7 @@ import com.crmplatform.activity.domain.ActivityStatus
 import com.crmplatform.activity.domain.ActivityStore
 import com.crmplatform.activity.domain.ActivityType
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.DealStore
@@ -23,7 +24,6 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -163,7 +163,7 @@ class ActivityBeans {
     ActivityReferences(customers, contacts, leads, deals, members),
     users,
     access,
-    Clock.systemUTC(),
+    DB_CLOCK,
     audit,
   )
 }

@@ -3,6 +3,7 @@ package com.crmplatform.auth.infrastructure
 import com.crmplatform.auth.domain.AccessTokenIssuer
 import com.crmplatform.auth.domain.IssuedAccessToken
 import com.crmplatform.auth.domain.MailSender
+import com.crmplatform.common.domain.DB_CLOCK
 import com.nimbusds.jose.jwk.source.ImmutableSecret
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -53,7 +54,7 @@ class AuthBeans(
   private val key get() = SecretKeySpec(props.secret.toByteArray(Charsets.UTF_8), "HmacSHA256")
 
   @Bean
-  fun clock(): Clock = Clock.systemUTC()
+  fun clock(): Clock = DB_CLOCK
 
   /** Runs reset-link work off the request thread; `app.auth.async-mail=false` makes it synchronous (tests). */
   @Bean("authTaskExecutor")

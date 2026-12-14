@@ -1,6 +1,7 @@
 package com.crmplatform.order.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.DealStore
 import com.crmplatform.order.domain.Order
@@ -20,7 +21,6 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -216,5 +216,5 @@ class OrderBeans {
     deals: DealStore,
     access: WorkspaceAccess,
     audit: AuditTrail,
-  ) = OrderService(orders, OrderReferences(customers, deals), access, Clock.systemUTC(), audit)
+  ) = OrderService(orders, OrderReferences(customers, deals), access, DB_CLOCK, audit)
 }

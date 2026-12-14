@@ -1,6 +1,7 @@
 package com.crmplatform.deal.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.BOARD_STAGES
@@ -26,7 +27,6 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -222,5 +222,5 @@ class DealBeans {
     users: UserDirectory,
     access: WorkspaceAccess,
     audit: AuditTrail,
-  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, Clock.systemUTC(), audit)
+  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, DB_CLOCK, audit)
 }
