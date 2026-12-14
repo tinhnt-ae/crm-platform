@@ -1,5 +1,6 @@
 package com.crmplatform.workspace.infrastructure
 
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.workspace.domain.Role
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -18,7 +19,7 @@ class WorkspaceEntity(
   @Column(nullable = false, length = 100)
   var name: String,
   @Column(name = "created_at", nullable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
 )
 
 @Entity
@@ -34,5 +35,5 @@ class WorkspaceMemberEntity(
   @Column(nullable = false, length = 16)
   var role: Role,
   @Column(name = "created_at", nullable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
 )

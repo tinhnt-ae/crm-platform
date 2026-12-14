@@ -1,5 +1,6 @@
 package com.crmplatform.deal.infrastructure
 
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.deal.domain.DealStage
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -43,9 +44,9 @@ class DealEntity(
   @Column(name = "archived_at")
   var archivedAt: Instant? = null,
   @Column(name = "created_at", nullable = false, updatable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "updated_at", nullable = false)
-  var updatedAt: Instant = Instant.now(),
+  var updatedAt: Instant = Instant.now(DB_CLOCK),
 )
 
 @Entity

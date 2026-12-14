@@ -309,7 +309,7 @@ The project is organized into four major milestones.
 - [x] Design the initial skill structure.
 - [x] Implement `implement-feature`.
 - [ ] Implement `review-code`.
-- [ ] Implement `generate-tests`.
+- [x] Implement `generate-tests`.
 - [ ] Implement `investigate-bug`.
 - [x] Configure agent permissions.
 - [x] Configure hooks for relevant automated checks.
@@ -345,14 +345,14 @@ The project is organized into four major milestones.
 - [x] Implement lead conversion.
 - [x] Implement deal management.
 - [x] Implement activity management.
-- [ ] Implement support ticket management.
+- [x] Implement support ticket management.
 - [x] Implement order management.
-- [ ] Implement audit logging.
+- [x] Implement audit logging. (Backend only: append-only trail written by the services and an Owner/Admin listing endpoint; no frontend screen yet.)
 - [x] Configure OpenAPI documentation.
-- [ ] Add unit and integration tests. (Done for authentication, workspaces and members; open for the remaining modules.)
-- [ ] Add workspace isolation tests. (Done for workspaces and members; each CRM module adds its own.)
-- [ ] Configure CI pipeline.
-- [ ] Document local development setup.
+- [x] Add unit and integration tests. (Integration tests with Testcontainers for every backend module; frontend Vitest tests for every screen. Pure unit tests exist only for member policy, roles, rate limiting and order rules.)
+- [x] Add workspace isolation tests. (Workspaces, members, customers, contacts, leads, deals, activities, tickets, orders and audit.)
+- [x] Configure CI pipeline. (`.github/workflows/ci.yml`: backend lint and tests, frontend lint, format, typecheck, tests and build.)
+- [x] Document local development setup. (`backend/README.md` and `frontend/README.md`.)
 
 **Definition of Done:**
 
@@ -460,22 +460,23 @@ The initial project will not attempt to:
 | Milestone | Status |
 |---|---|
 | M1 — Claude Code Harness | In progress |
-| M2 — CRM Foundation | In progress (scaffold, authentication, workspaces and membership done) |
+| M2 — CRM Foundation | Done pending first CI run (all CRM modules, tests and CI workflow in place) |
 | M3 — Subscription and Billing | Not started |
 | M4 — Portfolio Release | Not started |
 
 **Current focus:** M1 — Claude Code Harness, with the parts of M2 that the harness depends on (project scaffold, code conventions, lint and test tooling) running in parallel.
 
-The immediate priority is to establish a working development workflow with Claude Code. Authentication (backend and a minimal frontend, see `docs/decisions/0001-authentication.md`) was built ahead of that plan and served as the first real task for the harness; its review rounds shaped the staged `implement-feature` workflow. Workspace management (create, list, view, rename, a switcher and the reusable `WorkspaceAccess` check, see `docs/decisions/0002-workspaces.md`) was then built as the first full run of the staged workflow. Membership and roles followed as the second run of the workflow (`docs/decisions/0003-workspace-members.md`): add an existing user by email, change roles under an Owner/Admin policy, leave or remove, and a last-Owner rule that holds under concurrent requests. The same change fixed the logo sending a signed-in user back to the public page. Email invitations and the other CRM modules (customers, leads, and so on) are next; workspace isolation tests exist for workspaces and members only until those modules do.
+The immediate priority is to establish a working development workflow with Claude Code. Authentication (backend and a minimal frontend, see `docs/decisions/0001-authentication.md`) was built ahead of that plan and served as the first real task for the harness; its review rounds shaped the staged `implement-feature` workflow. Workspace management (create, list, view, rename, a switcher and the reusable `WorkspaceAccess` check, see `docs/decisions/0002-workspaces.md`) was then built as the first full run of the staged workflow. Membership and roles followed as the second run of the workflow (`docs/decisions/0003-workspace-members.md`): add an existing user by email, change roles under an Owner/Admin policy, leave or remove, and a last-Owner rule that holds under concurrent requests. The same change fixed the logo sending a signed-in user back to the public page. Customers, contacts, leads and conversion, deals, activities, support tickets, orders and audit logging followed, each with workspace isolation tests. Email invitations and an audit log screen are still open.
 
 M1 status: `CLAUDE.md`, scoped rules, the skill structure and the lint/format hooks are in place.
 
 - `implement-feature` is a staged workflow with a context policy: a read-only `requirements-analyst`, implementation by the main agent, a read-only `pre-review-verifier`, then `code-reviewer`. It has now been run end to end twice (workspace management, then membership and roles) with the real agents. After run 2 the review stages were made cheaper: one review bundle per stage, `code-reviewer` only for high-risk changes (authorization, concurrency, migrations, security, billing), one re-check round, and the reviewer no longer re-reads tests the verifier covered. A dry run cut the two stages' weighted cost by about 32% (one sample; see `docs/agent-evaluation.md`). A later seeded-bug benchmark (`docs/benchmark/README.md`) found that the verifier added about 2.4x whole-session cost without finding more defects than `code-reviewer` alone on single-stack changes, so the verifier now runs only for large changes (both stacks or more than 8 criteria) and `code-reviewer` runs on every non-lightweight change, reading the tests itself when the verifier is skipped. Caveats: the Skill tool loaded a stale copy of the skill, so the file on disk was followed by hand, and orchestration is prompt-driven rather than enforced.
 - `implement-ui` keeps UI work consistent with the design system (an addition to the four planned skills).
-- `review-code`, `generate-tests` and `investigate-bug` are still skeletons that have not been run on a real task.
+- `generate-tests` was first run on the order module (rule unit tests and extra isolation tests) and then rewritten from what that run lacked: picking the test level, the existing `*Client` and `WorkspaceClient` helpers, a role and isolation checklist, and reading counts from the JUnit XML. The rewritten version has not been run yet. `review-code` and `investigate-bug` are still skeletons that have not been run on a real task.
+- Hooks also block edits to a Flyway migration already on `main` and to the generated `schema.d.ts` (`guard-protected-files.sh`), and CI mirrors the local checks.
 - Agent permissions: project rules deny reading `.env` files, keys and `secrets/` and destructive git/rm commands, ask before commit, push and `gh pr`, and allow only exact check commands. The subagents have tool allowlists and a read-only Bash guard hook that also blocks secret paths. The deny rule was verified to bind subagents.
 - Local token-usage tracking records usage per agent (`docs/usage-tracking.md`). The agent evaluation (`docs/agent-evaluation.md`) covers two feature runs and one dry run of the leaner review flow. All three agents are kept; the open questions are whether a fresh session loads the updated verifier prompt and whether the risk-based skip ever hides a defect, which needs more features. `./scripts/usage-report.sh --group-by instance` gives per-run raw and weighted figures.
-- `review-code`, `generate-tests` and `investigate-bug` were not part of that run. Engineering standards, MCP integrations and the limitations document are not started.
+- `review-code` and `investigate-bug` were not part of that run. Engineering standards, MCP integrations and the limitations document are not started.
 
 ---
 

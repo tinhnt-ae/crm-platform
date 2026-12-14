@@ -1,5 +1,6 @@
 package com.crmplatform.support.infrastructure
 
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.support.domain.TicketPriority
 import com.crmplatform.support.domain.TicketStatus
 import jakarta.persistence.Column
@@ -41,9 +42,9 @@ class TicketEntity(
   @Column(name = "archived_at")
   var archivedAt: Instant? = null,
   @Column(name = "created_at", nullable = false, updatable = false)
-  var createdAt: Instant = Instant.now(),
+  var createdAt: Instant = Instant.now(DB_CLOCK),
   @Column(name = "updated_at", nullable = false)
-  var updatedAt: Instant = Instant.now(),
+  var updatedAt: Instant = Instant.now(DB_CLOCK),
 )
 
 @Entity

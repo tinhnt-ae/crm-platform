@@ -6,6 +6,7 @@ import com.crmplatform.audit.domain.AuditPage
 import com.crmplatform.audit.domain.AuditService
 import com.crmplatform.audit.domain.AuditStore
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
 import org.springframework.context.annotation.Bean
@@ -15,7 +16,6 @@ import org.springframework.data.domain.Sort
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
-import java.time.Clock
 import java.util.UUID
 
 private val ORDER = Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id"))
@@ -85,7 +85,7 @@ private fun AuditEntity.toDomain() =
 @Configuration
 class AuditBeans {
   @Bean
-  fun auditTrail(store: AuditStore) = AuditTrail(store, Clock.systemUTC())
+  fun auditTrail(store: AuditStore) = AuditTrail(store, DB_CLOCK)
 
   @Bean
   fun auditService(

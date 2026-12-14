@@ -1,6 +1,7 @@
 package com.crmplatform.lead.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.ContactService
 import com.crmplatform.customer.domain.CustomerService
 import com.crmplatform.lead.domain.Lead
@@ -33,7 +34,7 @@ class JpaLeadStore(
     workspaceId: UUID,
     fields: LeadFields,
   ): Lead {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       LeadEntity(
         UUID.randomUUID(),
@@ -80,7 +81,7 @@ class JpaLeadStore(
     row.status = fields.status
     row.ownerId = fields.ownerId
     row.notes = fields.notes
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return leads.saveAndFlush(row).toDomain()
   }
 
@@ -92,7 +93,7 @@ class JpaLeadStore(
     contactId: UUID,
   ): Lead? {
     val row = active(workspaceId, id) ?: return null
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     row.status = LeadStatus.CONVERTED
     row.convertedAt = now
     row.convertedCustomerId = customerId
@@ -108,7 +109,7 @@ class JpaLeadStore(
   ): Boolean {
     val row = leads.findByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       leads.saveAndFlush(row)

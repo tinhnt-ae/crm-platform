@@ -1,6 +1,7 @@
 package com.crmplatform.support.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.support.domain.Ticket
@@ -21,7 +22,6 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -38,7 +38,7 @@ class JpaTicketStore(
     workspaceId: UUID,
     fields: TicketFields,
   ): Ticket {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       TicketEntity(
         UUID.randomUUID(),
@@ -85,7 +85,7 @@ class JpaTicketStore(
     row.contactId = fields.contactId
     row.assigneeId = fields.assigneeId
     row.priority = fields.priority
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return reader.withNames(listOf(tickets.saveAndFlush(row))).single()
   }
 
@@ -125,7 +125,7 @@ class JpaTicketStore(
     // Locked like update and changeStatus, so a concurrent edit or message is serialized with the archive.
     val row = tickets.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       tickets.saveAndFlush(row)
@@ -195,7 +195,7 @@ class TicketBeans {
     TicketReferences(customers, contacts, members),
     users,
     access,
-    Clock.systemUTC(),
+    DB_CLOCK,
     audit,
   )
 }

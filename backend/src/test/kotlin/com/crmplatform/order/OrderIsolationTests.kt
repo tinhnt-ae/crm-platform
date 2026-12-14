@@ -76,4 +76,88 @@ class OrderIsolationTests(
       .andExpect(status().isNotFound)
     api.list(alice.token, aliceWs).andExpect(jsonPath("$.total").value(0))
   }
+
+  @Test
+  fun `TC-14 a non-member gets 404 on every endpoint of a foreign workspace and nothing leaks`() {
+    val alice = workspaces.newUser()
+    val bob = workspaces.newUser()
+    val aliceWs = workspaces.createId(alice.token, "Alice")
+    val aliceCustomer = customers.createId(alice.token, aliceWs, "A-cust")
+    val order = api.createId(alice.token, aliceWs, aliceCustomer)
+    val body = mapOf<String, Any?>("customerId" to aliceCustomer.toString(), "items" to listOf(item()))
+
+    api.list(bob.token, aliceWs).andExpect(status().isNotFound)
+    api.summary(bob.token, aliceWs).andExpect(status().isNotFound)
+    api.get(bob.token, aliceWs, order).andExpect(status().isNotFound)
+    api.create(bob.token, aliceWs, body).andExpect(status().isNotFound)
+    api.update(bob.token, aliceWs, order, body).andExpect(status().isNotFound)
+    api.status(bob.token, aliceWs, order, "PAID").andExpect(status().isNotFound)
+    api.archive(bob.token, aliceWs, order).andExpect(status().isNotFound)
+    api.list(null, aliceWs).andExpect(status().isUnauthorized)
+
+    // Nothing above changed Alice's order.
+    api
+      .get(alice.token, aliceWs, order)
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.status").value("DRAFT"))
+    api.list(alice.token, aliceWs).andExpect(jsonPath("$.total").value(1))
+  }
+
+  @Test
+  fun `TC-14 a member of two workspaces cannot cross over, and roles do not carry between them`() {
+    val alice = workspaces.newUser()
+    val bob = workspaces.newUser()
+    val aliceWs = workspaces.createId(alice.token, "Alice")
+    val bobWs = workspaces.createId(bob.token, "Bob")
+    workspaces.join(alice, aliceWs, bob, "VIEWER")
+    val aliceCustomer = customers.createId(alice.token, aliceWs, "A-cust")
+    val bobCustomer = customers.createId(bob.token, bobWs, "B-cust")
+    val aliceOrder = api.createId(alice.token, aliceWs, aliceCustomer)
+    val bobOrder = api.createId(bob.token, bobWs, bobCustomer)
+
+    // Bob owns his workspace and is only a Viewer in Alice's: he reads there but cannot write.
+    api.get(bob.token, aliceWs, aliceOrder).andExpect(status().isOk)
+    api.status(bob.token, aliceWs, aliceOrder, "PAID").andExpect(status().isForbidden)
+    api.archive(bob.token, aliceWs, aliceOrder).andExpect(status().isForbidden)
+    api.status(bob.token, bobWs, bobOrder, "PAID").andExpect(status().isOk)
+
+    // An id is only valid in the workspace that owns it, even for a member of both.
+    api.get(bob.token, bobWs, aliceOrder).andExpect(status().isNotFound)
+    api.get(bob.token, aliceWs, bobOrder).andExpect(status().isNotFound)
+    api.status(bob.token, bobWs, aliceOrder, "PAID").andExpect(status().isNotFound)
+    api.archive(bob.token, bobWs, aliceOrder).andExpect(status().isNotFound)
+    api
+      .create(bob.token, bobWs, mapOf("customerId" to aliceCustomer.toString(), "items" to listOf(item())))
+      .andExpect(status().isNotFound)
+      .andExpect(jsonPath("$.error").value("customer_not_found"))
+
+    api.get(alice.token, aliceWs, aliceOrder).andExpect(jsonPath("$.status").value("DRAFT"))
+  }
+
+  @Test
+  fun `TC-14 order numbers and the one-order-per-deal rule are scoped to the workspace`() {
+    val alice = workspaces.newUser()
+    val bob = workspaces.newUser()
+    val aliceWs = workspaces.createId(alice.token, "Alice")
+    val bobWs = workspaces.createId(bob.token, "Bob")
+    val aliceCustomer = customers.createId(alice.token, aliceWs, "A-cust")
+    val bobCustomer = customers.createId(bob.token, bobWs, "B-cust")
+    val aliceDeal = deals.createId(alice.token, aliceWs, "A-deal", aliceCustomer)
+    val bobDeal = deals.createId(bob.token, bobWs, "B-deal", bobCustomer)
+    deals.stage(alice.token, aliceWs, aliceDeal, "WON").andExpect(status().isOk)
+    deals.stage(bob.token, bobWs, bobDeal, "WON").andExpect(status().isOk)
+
+    // Same position in each workspace's sequence; a live order in one does not block a deal in the other.
+    val first = api.createId(alice.token, aliceWs, null, "dealId" to aliceDeal.toString())
+    val second = api.createId(bob.token, bobWs, null, "dealId" to bobDeal.toString())
+    api.get(alice.token, aliceWs, first).andExpect(jsonPath("$.number").value(1001))
+    api.get(bob.token, bobWs, second).andExpect(jsonPath("$.number").value(1001))
+
+    // The deal of another workspace stays unreachable even after it has an order.
+    api
+      .create(bob.token, bobWs, mapOf("dealId" to aliceDeal.toString(), "items" to listOf(item())))
+      .andExpect(status().isNotFound)
+      .andExpect(jsonPath("$.error").value("deal_not_found"))
+    api.list(bob.token, bobWs).andExpect(jsonPath("$.total").value(1))
+  }
 }

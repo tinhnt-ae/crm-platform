@@ -36,4 +36,4 @@ Either way: health `http://localhost:8080/actuator/health`, Swagger UI `http://l
 
 - Schema changes: add a new `src/main/resources/db/migration/V<n>__<name>.sql`; never edit an applied one.
 - ktlint is pinned to 1.8.0 and its Kotlin to 2.2.21 in `build.gradle.kts` (see the comment there); keep both when upgrading.
-- Security is deny-by-default; only `/actuator/health/**` is public until authentication is implemented.
+- Security is deny-by-default. Public: `/actuator/health/**`, the auth endpoints (register, login, password reset) and, in the `local` profile only, Swagger UI and `/v3/api-docs`.

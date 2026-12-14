@@ -1,6 +1,7 @@
 package com.crmplatform.deal.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.BOARD_STAGES
@@ -26,7 +27,6 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -48,7 +48,7 @@ class JpaDealStore(
     workspaceId: UUID,
     fields: DealFields,
   ): Deal {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       DealEntity(
         UUID.randomUUID(),
@@ -100,7 +100,7 @@ class JpaDealStore(
     row.ownerId = fields.ownerId
     row.amount = fields.amount
     row.expectedCloseDate = fields.expectedCloseDate
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return reader.withNames(listOf(deals.saveAndFlush(row))).single()
   }
 
@@ -139,7 +139,7 @@ class JpaDealStore(
     // Locked like update and changeStage, so a concurrent edit is not overwritten with stale values.
     val row = deals.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       deals.saveAndFlush(row)
@@ -222,5 +222,5 @@ class DealBeans {
     users: UserDirectory,
     access: WorkspaceAccess,
     audit: AuditTrail,
-  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, Clock.systemUTC(), audit)
+  ) = DealService(deals, DealReferences(customers, contacts, leads, members), users, access, DB_CLOCK, audit)
 }

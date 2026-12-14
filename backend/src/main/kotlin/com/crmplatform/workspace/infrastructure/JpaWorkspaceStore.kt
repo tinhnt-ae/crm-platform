@@ -2,6 +2,7 @@ package com.crmplatform.workspace.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.auth.infrastructure.UserRepository
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.workspace.domain.MemberRecord
 import com.crmplatform.workspace.domain.MemberService
 import com.crmplatform.workspace.domain.MemberStore
@@ -30,7 +31,7 @@ class JpaWorkspaceStore(
     name: String,
     ownerId: UUID,
   ): WorkspaceView {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val workspace = workspaces.save(WorkspaceEntity(UUID.randomUUID(), name, now))
     members.save(WorkspaceMemberEntity(UUID.randomUUID(), workspace.id, ownerId, Role.OWNER, now))
     members.flush()
@@ -84,7 +85,7 @@ class JpaMemberStore(
     userId: UUID,
     role: Role,
   ): MemberRecord {
-    val row = WorkspaceMemberEntity(UUID.randomUUID(), workspaceId, userId, role, Instant.now())
+    val row = WorkspaceMemberEntity(UUID.randomUUID(), workspaceId, userId, role, Instant.now(DB_CLOCK))
     return members.saveAndFlush(row).toRecord()
   }
 

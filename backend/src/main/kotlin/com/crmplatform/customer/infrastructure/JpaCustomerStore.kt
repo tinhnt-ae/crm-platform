@@ -1,6 +1,7 @@
 package com.crmplatform.customer.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.customer.domain.Customer
 import com.crmplatform.customer.domain.CustomerFields
 import com.crmplatform.customer.domain.CustomerPage
@@ -29,7 +30,7 @@ class JpaCustomerStore(
     workspaceId: UUID,
     fields: CustomerFields,
   ): Customer {
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       CustomerEntity(
         UUID.randomUUID(),
@@ -64,7 +65,7 @@ class JpaCustomerStore(
     row.phone = fields.phone
     row.company = fields.company
     row.notes = fields.notes
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     return customers.saveAndFlush(row).toDomain()
   }
 
@@ -76,7 +77,7 @@ class JpaCustomerStore(
     val row = customers.findByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.status != CustomerStatus.ARCHIVED) {
       row.status = CustomerStatus.ARCHIVED
-      row.updatedAt = Instant.now()
+      row.updatedAt = Instant.now(DB_CLOCK)
       customers.saveAndFlush(row)
     }
     return true

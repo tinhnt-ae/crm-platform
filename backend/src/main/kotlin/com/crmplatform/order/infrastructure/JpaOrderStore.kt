@@ -1,6 +1,7 @@
 package com.crmplatform.order.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.DealStore
 import com.crmplatform.order.domain.Order
@@ -20,7 +21,6 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
-import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -43,7 +43,7 @@ class JpaOrderStore(
     val number = counter.nextNumber
     counter.nextNumber = number + 1
     counters.saveAndFlush(counter)
-    val now = Instant.now()
+    val now = Instant.now(DB_CLOCK)
     val row =
       OrderEntity(
         UUID.randomUUID(),
@@ -88,7 +88,7 @@ class JpaOrderStore(
     row.customerId = fields.customerId
     row.notes = fields.notes
     row.total = fields.total
-    row.updatedAt = Instant.now()
+    row.updatedAt = Instant.now(DB_CLOCK)
     val saved = orders.saveAndFlush(row)
     items.deleteByWorkspaceIdAndOrderId(workspaceId, id)
     items.flush()
@@ -121,7 +121,7 @@ class JpaOrderStore(
   ): Boolean {
     val row = orders.findForUpdateByWorkspaceIdAndId(workspaceId, id) ?: return false
     if (row.archivedAt == null) {
-      val now = Instant.now()
+      val now = Instant.now(DB_CLOCK)
       row.archivedAt = now
       row.updatedAt = now
       orders.saveAndFlush(row)
@@ -216,5 +216,5 @@ class OrderBeans {
     deals: DealStore,
     access: WorkspaceAccess,
     audit: AuditTrail,
-  ) = OrderService(orders, OrderReferences(customers, deals), access, Clock.systemUTC(), audit)
+  ) = OrderService(orders, OrderReferences(customers, deals), access, DB_CLOCK, audit)
 }
