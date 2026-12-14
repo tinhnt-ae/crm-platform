@@ -1,5 +1,6 @@
 package com.crmplatform.contact.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.contact.domain.Contact
 import com.crmplatform.contact.domain.ContactFields
 import com.crmplatform.contact.domain.ContactPage
@@ -124,5 +125,6 @@ class ContactBeans {
     contacts: ContactStore,
     customers: CustomerStore,
     access: WorkspaceAccess,
-  ) = ContactService(workspaces, contacts, customers, access)
+    audit: AuditTrail,
+  ) = ContactService(workspaces, contacts, customers, access, audit)
 }

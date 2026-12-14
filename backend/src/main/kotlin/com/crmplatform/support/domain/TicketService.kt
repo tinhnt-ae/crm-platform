@@ -1,5 +1,9 @@
 package com.crmplatform.support.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
@@ -25,6 +29,7 @@ class TicketService(
   private val users: UserDirectory,
   private val access: WorkspaceAccess,
   private val clock: Clock,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -90,7 +95,9 @@ class TicketService(
     references.requireActiveCustomer(workspaceId, fields.customerId)
     references.requireContact(workspaceId, fields)
     references.requireAssigneeMember(workspaceId, fields.assigneeId)
-    return enrich(listOf(tickets.insert(workspaceId, fields))).single()
+    val created = tickets.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.TICKET, created.id, AuditAction.CREATED)
+    return enrich(listOf(created)).single()
   }
 
   fun update(
@@ -109,6 +116,16 @@ class TicketService(
     }
     if (fields.assigneeId != current.assigneeId) references.requireAssigneeMember(workspaceId, fields.assigneeId)
     val updated = tickets.update(workspaceId, id, fields) ?: throw TicketNotFoundException()
+    val changed =
+      changedFields(
+        Triple("subject", current.subject, fields.subject),
+        Triple("description", current.description, fields.description),
+        Triple("customerId", current.customerId, fields.customerId),
+        Triple("contactId", current.contactId, fields.contactId),
+        Triple("assigneeId", current.assigneeId, fields.assigneeId),
+        Triple("priority", current.priority, fields.priority),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.TICKET, id, changed)
     return enrich(listOf(updated)).single()
   }
 
@@ -125,6 +142,7 @@ class TicketService(
     if (current.status == target) return enrich(listOf(current)).single()
     val moved =
       checkNotNull(tickets.changeStatus(workspaceId, id, target, clock.instant())) { "locked ticket vanished" }
+    audit.record(workspaceId, actorId, AuditEntityType.TICKET, id, AuditAction.STATUS_CHANGED, listOf("status"))
     return enrich(listOf(moved)).single()
   }
 
@@ -139,7 +157,9 @@ class TicketService(
     // The row lock serializes this with archive and status changes, so a closed ticket never gains a message.
     val ticket = tickets.findForUpdate(workspaceId, id) ?: throw TicketNotFoundException()
     if (ticket.status == TicketStatus.CLOSED) throw TicketClosedException()
-    return enrichMessages(listOf(tickets.addMessage(workspaceId, id, actorId, text, clock.instant()))).single()
+    val message = tickets.addMessage(workspaceId, id, actorId, text, clock.instant())
+    audit.record(workspaceId, actorId, AuditEntityType.TICKET, id, AuditAction.TICKET_MESSAGE_ADDED)
+    return enrichMessages(listOf(message)).single()
   }
 
   fun archive(
@@ -148,7 +168,10 @@ class TicketService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SUPPORT)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = tickets.find(workspaceId, id) != null
     if (!tickets.archive(workspaceId, id)) throw TicketNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.TICKET, id, AuditAction.ARCHIVED)
   }
 
   private fun enrich(items: List<Ticket>): List<Ticket> {

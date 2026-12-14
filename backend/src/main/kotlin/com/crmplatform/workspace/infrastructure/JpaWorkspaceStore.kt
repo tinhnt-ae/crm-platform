@@ -1,5 +1,6 @@
 package com.crmplatform.workspace.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.auth.infrastructure.UserRepository
 import com.crmplatform.workspace.domain.MemberRecord
 import com.crmplatform.workspace.domain.MemberService
@@ -142,5 +143,6 @@ class WorkspaceBeans {
     members: MemberStore,
     users: UserDirectory,
     access: WorkspaceAccess,
-  ) = MemberService(workspaces, members, users, access)
+    audit: AuditTrail,
+  ) = MemberService(workspaces, members, users, access, audit)
 }

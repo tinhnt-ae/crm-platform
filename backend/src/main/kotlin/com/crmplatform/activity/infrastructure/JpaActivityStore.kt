@@ -9,6 +9,7 @@ import com.crmplatform.activity.domain.ActivityService
 import com.crmplatform.activity.domain.ActivityStatus
 import com.crmplatform.activity.domain.ActivityStore
 import com.crmplatform.activity.domain.ActivityType
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.contact.domain.ContactStore
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.deal.domain.DealStore
@@ -156,11 +157,13 @@ class ActivityBeans {
     members: MemberStore,
     users: UserDirectory,
     access: WorkspaceAccess,
+    audit: AuditTrail,
   ) = ActivityService(
     activities,
     ActivityReferences(customers, contacts, leads, deals, members),
     users,
     access,
     Clock.systemUTC(),
+    audit,
   )
 }

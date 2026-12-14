@@ -1,5 +1,9 @@
 package com.crmplatform.customer.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.WorkspaceAccess
 import com.crmplatform.workspace.domain.WorkspaceNotFoundException
@@ -26,6 +30,7 @@ class CustomerService(
   private val workspaces: WorkspaceStore,
   private val customers: CustomerStore,
   private val access: WorkspaceAccess,
+  private val audit: AuditTrail,
   private val activeLimit: Int,
 ) {
   @Transactional(readOnly = true)
@@ -61,7 +66,9 @@ class CustomerService(
     lockedAccess(workspaceId, actorId)
     val fields = validate(input)
     if (customers.countActive(workspaceId) >= activeLimit) throw CustomerLimitReachedException()
-    return customers.insert(workspaceId, fields)
+    val created = customers.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.CUSTOMER, created.id, AuditAction.CREATED)
+    return created
   }
 
   fun update(
@@ -72,7 +79,18 @@ class CustomerService(
   ): Customer {
     access.require(workspaceId, actorId, Role.SALES)
     val fields = validate(input)
-    return customers.update(workspaceId, id, fields) ?: throw CustomerNotFoundException()
+    val current = customers.find(workspaceId, id) ?: throw CustomerNotFoundException()
+    val updated = customers.update(workspaceId, id, fields) ?: throw CustomerNotFoundException()
+    val changed =
+      changedFields(
+        Triple("name", current.name, fields.name),
+        Triple("email", current.email, fields.email),
+        Triple("phone", current.phone, fields.phone),
+        Triple("company", current.company, fields.company),
+        Triple("notes", current.notes, fields.notes),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.CUSTOMER, id, changed)
+    return updated
   }
 
   fun archive(
@@ -81,7 +99,10 @@ class CustomerService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SALES)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = customers.find(workspaceId, id)?.status == CustomerStatus.ACTIVE
     if (!customers.archive(workspaceId, id)) throw CustomerNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.CUSTOMER, id, AuditAction.ARCHIVED)
   }
 
   private fun lockedAccess(

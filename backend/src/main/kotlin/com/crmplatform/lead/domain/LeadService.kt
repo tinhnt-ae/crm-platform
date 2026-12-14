@@ -1,5 +1,9 @@
 package com.crmplatform.lead.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.contact.domain.ContactInput
 import com.crmplatform.contact.domain.ContactService
 import com.crmplatform.customer.domain.CustomerInput
@@ -33,6 +37,7 @@ class LeadService(
   private val access: WorkspaceAccess,
   private val customers: CustomerService,
   private val contacts: ContactService,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -67,7 +72,9 @@ class LeadService(
     access.require(workspaceId, actorId, Role.SALES)
     val fields = validate(input)
     requireOwnerMember(workspaceId, fields.ownerId)
-    return withOwnerEmails(listOf(leads.insert(workspaceId, fields))).single()
+    val created = leads.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.LEAD, created.id, AuditAction.CREATED)
+    return withOwnerEmails(listOf(created)).single()
   }
 
   fun update(
@@ -82,6 +89,18 @@ class LeadService(
     // Keeping the current owner is not re-checked, so a lead whose owner left stays editable.
     if (fields.ownerId != current.ownerId) requireOwnerMember(workspaceId, fields.ownerId)
     val updated = leads.update(workspaceId, id, fields) ?: throw LeadNotFoundException()
+    val changed =
+      changedFields(
+        Triple("name", current.name, fields.name),
+        Triple("email", current.email, fields.email),
+        Triple("phone", current.phone, fields.phone),
+        Triple("company", current.company, fields.company),
+        Triple("source", current.source, fields.source),
+        Triple("status", current.status, fields.status),
+        Triple("ownerId", current.ownerId, fields.ownerId),
+        Triple("notes", current.notes, fields.notes),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.LEAD, id, changed)
     return withOwnerEmails(listOf(updated)).single()
   }
 
@@ -101,6 +120,7 @@ class LeadService(
     val targetId = customerId ?: customers.create(actorId, workspaceId, lead.toCustomerInput()).id
     val contact = contacts.create(actorId, workspaceId, lead.toContactInput(targetId))
     val converted = leads.markConverted(workspaceId, id, targetId, contact.id) ?: throw LeadNotFoundException()
+    audit.record(workspaceId, actorId, AuditEntityType.LEAD, id, AuditAction.CONVERTED)
     return withOwnerEmails(listOf(converted)).single()
   }
 
@@ -110,7 +130,10 @@ class LeadService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SALES)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = leads.find(workspaceId, id) != null
     if (!leads.archive(workspaceId, id)) throw LeadNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.LEAD, id, AuditAction.ARCHIVED)
   }
 
   private fun checkListInput(

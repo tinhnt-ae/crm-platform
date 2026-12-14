@@ -1,5 +1,9 @@
 package com.crmplatform.contact.domain
 
+import com.crmplatform.audit.domain.AuditAction
+import com.crmplatform.audit.domain.AuditEntityType
+import com.crmplatform.audit.domain.AuditTrail
+import com.crmplatform.audit.domain.changedFields
 import com.crmplatform.customer.domain.CustomerStatus
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.workspace.domain.Role
@@ -28,6 +32,7 @@ class ContactService(
   private val contacts: ContactStore,
   private val customers: CustomerStore,
   private val access: WorkspaceAccess,
+  private val audit: AuditTrail,
 ) {
   @Transactional(readOnly = true)
   fun list(
@@ -64,7 +69,9 @@ class ContactService(
     access.require(workspaceId, actorId, Role.SALES)
     val fields = validate(input)
     requireActiveCustomer(workspaceId, fields.customerId)
-    return contacts.insert(workspaceId, fields)
+    val created = contacts.insert(workspaceId, fields)
+    audit.record(workspaceId, actorId, AuditEntityType.CONTACT, created.id, AuditAction.CREATED)
+    return created
   }
 
   fun update(
@@ -77,7 +84,18 @@ class ContactService(
     val fields = validate(input)
     val current = contacts.find(workspaceId, id) ?: throw ContactNotFoundException()
     if (fields.customerId != current.customerId) requireActiveCustomer(workspaceId, fields.customerId)
-    return contacts.update(workspaceId, id, fields) ?: throw ContactNotFoundException()
+    val updated = contacts.update(workspaceId, id, fields) ?: throw ContactNotFoundException()
+    val changed =
+      changedFields(
+        Triple("customerId", current.customerId, fields.customerId),
+        Triple("name", current.name, fields.name),
+        Triple("email", current.email, fields.email),
+        Triple("phone", current.phone, fields.phone),
+        Triple("jobTitle", current.jobTitle, fields.jobTitle),
+        Triple("notes", current.notes, fields.notes),
+      )
+    audit.recordUpdate(workspaceId, actorId, AuditEntityType.CONTACT, id, changed)
+    return updated
   }
 
   fun archive(
@@ -86,7 +104,10 @@ class ContactService(
     id: UUID,
   ) {
     access.require(workspaceId, actorId, Role.SALES)
+    // Archiving twice is a success but changes nothing, so only the first call is recorded.
+    val wasActive = contacts.find(workspaceId, id)?.status == ContactStatus.ACTIVE
     if (!contacts.archive(workspaceId, id)) throw ContactNotFoundException()
+    if (wasActive) audit.record(workspaceId, actorId, AuditEntityType.CONTACT, id, AuditAction.ARCHIVED)
   }
 
   private fun requireActiveCustomer(

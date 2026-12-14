@@ -1,5 +1,6 @@
 package com.crmplatform.customer.infrastructure
 
+import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.customer.domain.Customer
 import com.crmplatform.customer.domain.CustomerFields
 import com.crmplatform.customer.domain.CustomerPage
@@ -115,7 +116,8 @@ class CustomerBeans {
     workspaces: WorkspaceStore,
     customers: CustomerStore,
     access: WorkspaceAccess,
+    audit: AuditTrail,
     // Until billing (M3) supplies a plan per workspace, every workspace gets the Free limit.
     @Value("\${app.customers.active-limit:100}") activeLimit: Int,
-  ) = CustomerService(workspaces, customers, access, activeLimit)
+  ) = CustomerService(workspaces, customers, access, audit, activeLimit)
 }
