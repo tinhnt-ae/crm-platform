@@ -6,6 +6,7 @@ import {
   Handshake,
   LifeBuoy,
   Settings,
+  ShoppingBag,
   Target,
   Users,
   UserSquare2,
@@ -19,7 +20,7 @@ type Section = { slug: string; label: string; icon: LucideIcon };
 
 /**
  * Groups in the order fixed by docs/design/DESIGN.md. Groups and items of modules that are not built
- * yet (Overview, Orders, Billing, Audit log) are left out until they exist.
+ * yet (Overview, Billing, Audit log) are left out until they exist.
  */
 const GROUPS: { label: string; sections: Section[] }[] = [
   {
@@ -29,6 +30,7 @@ const GROUPS: { label: string; sections: Section[] }[] = [
       { slug: "customers", label: "Customers", icon: UserSquare2 },
       { slug: "contacts", label: "Contacts", icon: Contact },
       { slug: "deals", label: "Deals", icon: Handshake },
+      { slug: "orders", label: "Orders", icon: ShoppingBag },
     ],
   },
   {

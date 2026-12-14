@@ -1,0 +1,18 @@
+# 0010: Orders
+
+Status: accepted. Builds on [0004](0004-contacts.md), [0007](0007-deals.md) and [0009](0009-support-tickets.md). Payments, invoices, refunds, tax, discounts, shipping, inventory, notifications, a Customer 360 orders section and automatic order creation when a deal is won are not part of this task.
+
+## Decisions
+
+- **Fields**: order number (server-assigned), customer (required, active), optional won deal, optional notes (2,000), status, total, `paidAt`, `fulfilledAt`, and 1 to 100 line items. No currency column, like `deal.amount`.
+- **Line items**: product name (required, 200), quantity (whole, 1 to 10,000), unit price (0.00 to 1,000,000.00, at most 2 decimals). Free text; there is no product catalogue.
+- **Totals**: the server computes `lineTotal = quantity x unitPrice` and `total = sum(lineTotal)` as exact decimals with scale 2. Any total in a request is ignored. Totals are stored as `NUMERIC(16,2)` because 100 lines of the largest value exceed `NUMERIC(12,2)`.
+- **Number**: sequential per workspace from 1001. A counter row per workspace (created by a trigger on `workspaces`, backfilled for existing ones) is locked while a number is taken, so concurrent creates never collide and never leave a gap.
+- **Status**: DRAFT, PAID, FULFILLED, CANCELLED. DRAFT moves to PAID or CANCELLED; PAID moves to FULFILLED or CANCELLED; FULFILLED and CANCELLED are final (`409 order_invalid_transition`). Only `POST /orders/{id}/status` changes it; a PUT or create ignores a status. Moving to the current status changes nothing. PAID is a manual change: no payment is verified. Cancelling a PAID order has no refund logic.
+- **Editing**: `PUT` replaces the customer, notes and the whole item list, only while DRAFT (`409 order_not_editable` otherwise). The customer is re-checked only when it changes, so an order of an archived customer stays editable.
+- **Deal link**: `dealId` on create. The deal must be active and WON (`409 deal_not_won`); the order takes the deal's customer and a different `customerId` is `400`. The deal row is locked while the order is created. A deal has at most one live order (not archived, not cancelled): `409 order_exists_for_deal`, backed by a partial unique index. A cancelled order frees the deal, because only a DRAFT can be archived and a cancelled order would otherwise block the deal for ever. The link never changes, and a later change or archive of the deal does not touch the order.
+- **Who may do what**: every member reads; Owner, Admin and Sales write; Support and Viewer do not. This differs from tickets, where Support writes: orders are sales records. Check order: non-member 404, role 403, input 400, then lookups.
+- **Archive**: soft delete, idempotent, invisible everywhere, and only for a DRAFT (`409 order_not_archivable`). A started order is cancelled, not archived. Status change, edit and archive lock the order row.
+- **List**: paged (1-100, default 20), newest number first. Filters `status`, `customerId` and `search`. `search` matches the order number (digits, a substring); anything that is not digits matches nothing, so `%` and `_` are literal. Customer-name search is not offered: customer names belong to another module and its store has no search. `counts` per status ignore the status filter.
+- **Summary**: `GET /orders/summary` returns the total of DRAFT orders (awaiting payment), the total of orders paid this UTC month (PAID or FULFILLED, by `paidAt`) and the number fulfilled this month, so the list header uses server figures.
+- **Audit**: entity type ORDER with CREATED, UPDATED (changed field names: `notes`, `customerId`, `items`), STATUS_CHANGED and ARCHIVED.

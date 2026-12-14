@@ -393,6 +393,44 @@ describe("WorkspaceDeals", () => {
     expect(api.changeDealStage).toHaveBeenCalledWith("w1", "d1", "LOST");
   });
 
+  it("offers an order from a won deal to writers only, linking its id and customer", async () => {
+    const won = deal("d2", "Nair - Setup", { stage: "WON", customerId: "c1" });
+    await renderAs("SALES", [won]);
+    fireEvent.keyDown(
+      screen.getByText("Nair - Setup").closest("[data-slot=deal-card]")!,
+      { key: "Enter" },
+    );
+    const dialog = await screen.findByRole("dialog", { name: /Edit/ });
+    expect(
+      within(dialog).getByRole("link", { name: "Create an order from it" }),
+    ).toHaveAttribute("href", "/workspaces/w1/orders?dealId=d2&customerId=c1");
+  });
+
+  it("does not offer an order to Support, who may edit deals but not write orders", async () => {
+    const won = deal("d2", "Nair - Setup", { stage: "WON" });
+    await renderAs("SUPPORT", [won]);
+    fireEvent.keyDown(
+      screen.getByText("Nair - Setup").closest("[data-slot=deal-card]")!,
+      { key: "Enter" },
+    );
+    const dialog = await screen.findByRole("dialog", { name: /Edit/ });
+    expect(
+      within(dialog).queryByRole("link", { name: "Create an order from it" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not offer an order from a deal that is not won", async () => {
+    await renderAs("SALES");
+    fireEvent.keyDown(
+      screen.getByText("Larsson - Pilot").closest("[data-slot=deal-card]")!,
+      { key: "Enter" },
+    );
+    const open = await screen.findByRole("dialog", { name: /Edit/ });
+    expect(
+      within(open).queryByRole("link", { name: "Create an order from it" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("archives a deal only after a second, confirming press", async () => {
     await renderAs("SALES");
     api.archiveDeal.mockResolvedValue(ok(undefined));

@@ -37,6 +37,8 @@ import {
   type DealStage,
 } from "@/lib/api/deals";
 import { listMembers } from "@/lib/api/members";
+import { TextLink } from "@/components/atoms/text-link";
+import { canWriteOrders } from "@/lib/api/orders";
 import type { Workspace } from "@/lib/api/workspaces";
 
 type State =
@@ -437,6 +439,18 @@ export function WorkspaceDeals({ workspace }: { workspace: Workspace }) {
               onArchive={archive}
               onCancel={() => setOpen(false)}
             />
+          ) : null}
+          {mode.kind === "edit" &&
+          mode.deal.stage === "WON" &&
+          canWriteOrders(workspace.role) ? (
+            <p className="mt-3 border-t pt-3 text-sm">
+              This deal was won.{" "}
+              <TextLink
+                href={`/workspaces/${workspace.id}/orders?dealId=${mode.deal.id}&customerId=${mode.deal.customerId}`}
+              >
+                Create an order from it
+              </TextLink>
+            </p>
           ) : null}
         </DialogContent>
       </Dialog>
