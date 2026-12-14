@@ -27,27 +27,27 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-2xl bg-card p-6 text-card-foreground shadow-lg ring-1 ring-foreground/10 outline-none transition-[opacity,transform] duration-200 ease-(--motion-out) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col gap-6 overflow-y-auto rounded-2xl bg-card p-6 sm:p-8 text-card-foreground shadow-lg ring-1 ring-foreground/10 outline-none transition-[opacity,transform] duration-200 ease-(--motion-out) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
           className,
         )}
         {...props}
       >
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <DialogPrimitive.Title className="text-lg leading-snug font-semibold tracking-tight">
+            <DialogPrimitive.Title className="text-xl leading-snug font-semibold tracking-tight">
               {title}
             </DialogPrimitive.Title>
             {description ? (
-              <DialogPrimitive.Description className="text-sm text-muted-foreground">
+              <DialogPrimitive.Description className="text-base text-muted-foreground">
                 {description}
               </DialogPrimitive.Description>
             ) : null}
           </div>
           <DialogPrimitive.Close
             aria-label="Close"
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </DialogPrimitive.Close>
         </div>
         {children}

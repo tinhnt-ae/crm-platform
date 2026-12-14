@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Label } from "@/components/atoms/label";
 import { Select } from "@/components/atoms/select";
+import { DateField } from "@/components/molecules/date-field";
 import { FormField } from "@/components/molecules/form-field";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
 import {
@@ -181,11 +182,13 @@ export function DealForm({
               </option>
             ))}
           </Select>
-          {customerError ? (
-            <p id="deal-customer-error" className="text-sm text-destructive">
-              {customerError}
-            </p>
-          ) : null}
+          <div aria-live="polite" className="min-h-5">
+            {customerError ? (
+              <p id="deal-customer-error" className="text-sm text-destructive">
+                {customerError}
+              </p>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="deal-contact">Contact (optional)</Label>
@@ -203,11 +206,13 @@ export function DealForm({
               </option>
             ))}
           </Select>
-          {contactChoices === null ? (
-            <p className="text-sm text-muted-foreground">
-              Could not load this customer&apos;s contacts.
-            </p>
-          ) : null}
+          <div aria-live="polite" className="min-h-5">
+            {contactChoices === null ? (
+              <p className="text-sm text-muted-foreground">
+                Could not load this customer&apos;s contacts.
+              </p>
+            ) : null}
+          </div>
         </div>
         <FormField
           id="deal-amount"
@@ -225,13 +230,11 @@ export function DealForm({
               setAmountError(undefined);
           }}
         />
-        <FormField
+        <DateField
           id="deal-close-date"
-          name="expectedCloseDate"
-          type="date"
           label="Expected close (optional)"
           value={closeDate}
-          onChange={(e) => setCloseDate(e.target.value)}
+          onChange={setCloseDate}
         />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="deal-owner">Owner (optional)</Label>
@@ -248,6 +251,7 @@ export function DealForm({
               </option>
             ))}
           </Select>
+          <div className="min-h-5" />
         </div>
         {initial ? (
           <div className="flex flex-col gap-1.5">
@@ -264,6 +268,7 @@ export function DealForm({
                 </option>
               ))}
             </Select>
+            <div className="min-h-5" />
           </div>
         ) : null}
       </div>

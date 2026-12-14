@@ -387,4 +387,27 @@ describe("WorkspaceLeads", () => {
       "/workspaces/w1/customers",
     );
   });
+
+  it("TC-12 keeps every row's action icons in the same three slots", async () => {
+    await renderAs("SALES", [
+      lead("l1", "Open lead"),
+      lead("l2", "Done lead", { status: "CONVERTED" }),
+    ]);
+    const slotOf = (name: string) => {
+      const button = screen.getByRole(
+        name.startsWith("View") ? "link" : "button",
+        { name },
+      );
+      const slot = button.parentElement!;
+      return [...slot.parentElement!.children].indexOf(slot);
+    };
+    expect(slotOf("Archive Open lead")).toBe(2);
+    expect(slotOf("Archive Done lead")).toBe(2);
+    expect(slotOf("Convert Open lead")).toBe(0);
+    expect(slotOf("Edit Open lead")).toBe(1);
+    expect(slotOf("View customers for Done lead")).toBe(1);
+    expect(
+      screen.queryByRole("button", { name: "Convert Done lead" }),
+    ).toBeNull();
+  });
 });

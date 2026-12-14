@@ -7,12 +7,15 @@ import {
   Pencil,
   Plus,
   Target,
+  UserSquare2,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
+import { Button, buttonVariants } from "@/components/atoms/button";
+import { Tooltip } from "@/components/atoms/tooltip";
 import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
@@ -29,7 +32,6 @@ import {
 } from "@/components/atoms/table";
 import { LeadConvertForm } from "@/components/molecules/lead-convert-form";
 import { LeadForm, type OwnerChoice } from "@/components/molecules/lead-form";
-import { TextLink } from "@/components/atoms/text-link";
 import type { ApiResult } from "@/lib/api/call";
 import {
   archiveLead,
@@ -489,7 +491,7 @@ export function WorkspaceLeads({ workspace }: { workspace: Workspace }) {
               <TableHead>Status</TableHead>
               <TableHead className="hidden lg:table-cell">Owner</TableHead>
               <TableHead className="hidden xl:table-cell">Created</TableHead>
-              <TableHead className="w-24 text-right">
+              <TableHead className="w-28 text-right">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -562,6 +564,13 @@ type LeadRowProps = {
   onArchive: () => void;
 };
 
+/** One 32 px cell of the actions column, empty when the row has no such action. */
+function ActionSlot({ children }: { children?: React.ReactNode }) {
+  return (
+    <span className="inline-grid size-8 place-items-center">{children}</span>
+  );
+}
+
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
 function LeadRow({
@@ -606,43 +615,52 @@ function LeadRow({
         {dateFormat.format(new Date(lead.createdAt))}
       </TableCell>
       <TableCell className="text-right">
-        {lead.status === "CONVERTED" ? (
-          <TextLink
-            href={`/workspaces/${workspaceId}/customers`}
-            aria-label={`View customers for ${lead.name}`}
-            className="mr-2 text-sm"
+        {writable && confirming ? (
+          <span
+            role="group"
+            aria-label={`Confirm archiving ${lead.name}`}
+            className="inline-flex items-center gap-2"
           >
-            Customers
-          </TextLink>
-        ) : null}
-        {writable ? (
-          confirming ? (
-            <span
-              role="group"
-              aria-label={`Confirm archiving ${lead.name}`}
-              className="inline-flex items-center gap-2"
-            >
-              <Button variant="destructive" loading={busy} onClick={onArchive}>
-                Archive
-              </Button>
-              <Button variant="outline" onClick={onCancelArchive}>
-                Cancel
-              </Button>
-            </span>
-          ) : (
-            <span className="inline-flex items-center">
-              {lead.status === "CONVERTED" ? null : (
-                <>
-                  {canConvertLead(lead) ? (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Convert ${lead.name}`}
-                      onClick={onConvert}
-                    >
-                      <ArrowRightLeft />
-                    </Button>
-                  ) : null}
+            <Button variant="destructive" loading={busy} onClick={onArchive}>
+              Archive
+            </Button>
+            <Button variant="outline" onClick={onCancelArchive}>
+              Cancel
+            </Button>
+          </span>
+        ) : (
+          // Three fixed slots (convert, edit or customers, archive) keep every row's icons in line.
+          <span className="inline-flex items-center justify-end">
+            <ActionSlot>
+              {writable && canConvertLead(lead) ? (
+                <Tooltip label="Convert to customer">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Convert ${lead.name}`}
+                    onClick={onConvert}
+                  >
+                    <ArrowRightLeft />
+                  </Button>
+                </Tooltip>
+              ) : null}
+            </ActionSlot>
+            <ActionSlot>
+              {lead.status === "CONVERTED" ? (
+                <Tooltip label="View customers">
+                  <Link
+                    href={`/workspaces/${workspaceId}/customers`}
+                    aria-label={`View customers for ${lead.name}`}
+                    className={buttonVariants({
+                      variant: "ghost",
+                      size: "icon",
+                    })}
+                  >
+                    <UserSquare2 />
+                  </Link>
+                </Tooltip>
+              ) : writable ? (
+                <Tooltip label="Edit lead">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -651,20 +669,26 @@ function LeadRow({
                   >
                     <Pencil />
                   </Button>
-                </>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Archive ${lead.name}`}
-                loading={busy}
-                onClick={onAskArchive}
-              >
-                <Archive />
-              </Button>
-            </span>
-          )
-        ) : null}
+                </Tooltip>
+              ) : null}
+            </ActionSlot>
+            <ActionSlot>
+              {writable ? (
+                <Tooltip label="Archive lead">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Archive ${lead.name}`}
+                    loading={busy}
+                    onClick={onAskArchive}
+                  >
+                    <Archive />
+                  </Button>
+                </Tooltip>
+              ) : null}
+            </ActionSlot>
+          </span>
+        )}
       </TableCell>
     </TableRow>
   );
