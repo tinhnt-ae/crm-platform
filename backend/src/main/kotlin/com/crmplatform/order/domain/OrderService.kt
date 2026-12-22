@@ -22,8 +22,8 @@ const val ORDER_ITEMS_MAX = 100
 const val ORDER_QUANTITY_MAX = 10_000
 const val ORDER_UNIT_PRICE_SCALE = 2
 
-/** Largest unit price, as 1,000,000.00. */
-val ORDER_UNIT_PRICE_MAX: BigDecimal = BigDecimal("1000000.00")
+/** Largest unit price, as 1,000,000,000.00: room for currencies without minor units, such as VND. */
+val ORDER_UNIT_PRICE_MAX: BigDecimal = BigDecimal("1000000000.00")
 
 /** Roles that may create and change orders. Support and Viewer only read. */
 private val WRITERS = setOf(Role.OWNER, Role.ADMIN, Role.SALES)

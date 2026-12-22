@@ -128,10 +128,10 @@ class OrderApiTests(
         .andExpect(status().isBadRequest)
         .andExpect(jsonPath("$.error").value("validation_failed"))
     }
-    for (ok in listOf("0.00", "0", "1000000.00", "12.30", "12.300")) {
+    for (ok in listOf("0.00", "0", "1500000", "1000000000.00", "12.30", "12.300")) {
       create(listOf(item(unitPrice = ok))).andExpect(status().isCreated)
     }
-    for (bad in listOf("-0.01", "1000000.01", "1.234")) {
+    for (bad in listOf("-0.01", "1000000000.01", "1.234")) {
       create(listOf(item(unitPrice = bad)))
         .andExpect(status().isBadRequest)
     }
@@ -140,6 +140,10 @@ class OrderApiTests(
 
     create(emptyList()).andExpect(status().isBadRequest)
     create(List(100) { item() }).andExpect(status().isCreated)
+    // The largest order: 100 lines of 10,000 at the top price is 10^15, which the total column must hold.
+    create(List(100) { item(quantity = 10_000, unitPrice = "1000000000.00") })
+      .andExpect(status().isCreated)
+      .andExpect(jsonPath("$.total").value(1.0e15))
     create(List(101) { item() }).andExpect(status().isBadRequest)
     api
       .create(t.owner.token, t.workspaceId, mapOf("customerId" to t.customerId.toString()))

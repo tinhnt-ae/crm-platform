@@ -141,7 +141,7 @@ export const validateTicketMessage = (value: string) => {
 export const ORDER_NOTES_MAX = 2000;
 export const ORDER_PRODUCT_NAME_MAX = 200;
 export const ORDER_QUANTITY_MAX = 10_000;
-export const ORDER_UNIT_PRICE_MAX = 1_000_000;
+export const ORDER_UNIT_PRICE_MAX = 1_000_000_000;
 export const ORDER_ITEMS_MAX = 100;
 
 export const validateOrderCustomer = (value: string) =>
@@ -176,6 +176,6 @@ export const validateOrderUnitPrice = (value: string) => {
   if (!/^\d+(\.\d{1,2})?$/.test(text))
     return "Enter a price of 0 or more with at most 2 decimals";
   if (Number(text) > ORDER_UNIT_PRICE_MAX)
-    return "Price must be at most 1,000,000.00";
+    return "Price must be at most 1,000,000,000.00";
   return undefined;
 };
