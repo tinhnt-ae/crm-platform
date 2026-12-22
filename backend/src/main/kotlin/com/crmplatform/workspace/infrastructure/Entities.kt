@@ -37,3 +37,29 @@ class WorkspaceMemberEntity(
   @Column(name = "created_at", nullable = false)
   var createdAt: Instant = Instant.now(DB_CLOCK),
 )
+
+@Entity
+@Table(name = "api_keys")
+class ApiKeyEntity(
+  @Id
+  var id: UUID,
+  @Column(name = "workspace_id", nullable = false)
+  var workspaceId: UUID,
+  @Column(nullable = false, length = 100)
+  var name: String,
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 16)
+  var role: Role,
+  @Column(nullable = false, length = 16)
+  var prefix: String,
+  @Column(name = "secret_hash", nullable = false)
+  var secretHash: ByteArray,
+  @Column(name = "created_by")
+  var createdBy: UUID?,
+  @Column(name = "created_at", nullable = false)
+  var createdAt: Instant,
+  @Column(name = "last_used_at")
+  var lastUsedAt: Instant? = null,
+  @Column(name = "revoked_at")
+  var revokedAt: Instant? = null,
+)

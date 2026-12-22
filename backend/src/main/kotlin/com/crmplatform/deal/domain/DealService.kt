@@ -180,12 +180,14 @@ class DealService(
     id: UUID,
     stage: DealStage?,
   ): Deal {
-    access.require(workspaceId, actorId, Role.SALES)
+    val view = access.require(workspaceId, actorId, Role.SALES)
     val target = stage ?: throw InvalidDealInputException("common.validation.required", listOf("stage"))
     val current = deals.findForUpdate(workspaceId, id) ?: throw DealNotFoundException()
     if (current.stage == target) return enrich(listOf(current)).single()
+    // An API key is not a user, so the history row has no author; the audit entry names the key.
+    val changedBy = actorId.takeUnless { view.viaApiKey }
     val moved =
-      checkNotNull(deals.changeStage(workspaceId, id, target, actorId, Instant.now(clock))) { "locked deal vanished" }
+      checkNotNull(deals.changeStage(workspaceId, id, target, changedBy, Instant.now(clock))) { "locked deal vanished" }
     audit.record(workspaceId, actorId, AuditEntityType.DEAL, id, AuditAction.STATUS_CHANGED, listOf("stage"))
     return enrich(listOf(moved)).single()
   }

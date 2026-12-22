@@ -109,7 +109,7 @@ class JpaDealStore(
     workspaceId: UUID,
     id: UUID,
     stage: DealStage,
-    actorId: UUID,
+    actorId: UUID?,
     now: Instant,
   ): Deal? {
     val row = active(workspaceId, id) ?: return null

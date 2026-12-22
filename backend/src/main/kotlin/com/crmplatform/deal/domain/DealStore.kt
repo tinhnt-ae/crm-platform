@@ -32,7 +32,7 @@ interface DealStore {
     workspaceId: UUID,
     id: UUID,
     stage: DealStage,
-    actorId: UUID,
+    actorId: UUID?,
     now: Instant,
   ): Deal?
 

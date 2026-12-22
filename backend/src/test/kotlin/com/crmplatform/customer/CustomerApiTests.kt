@@ -189,4 +189,31 @@ class CustomerApiTests(
     api.create(full.owner.token, full.workspaceId, mapOf("name" to "Over")).andExpect(status().isConflict)
     api.create(other.owner.token, other.workspaceId, mapOf("name" to "Fine")).andExpect(status().isCreated)
   }
+
+  @Test
+  fun `q searches name, email, phone and company, ignoring case, with literal wildcards`() {
+    val owner = workspaces.newUser()
+    val ws = workspaces.createId(owner.token, "Search")
+    val rows =
+      listOf(
+        mapOf("name" to "Mai Tran", "email" to "mai@example.com"),
+        mapOf("name" to "Lan", "phone" to "+84 90 123 4567"),
+        mapOf("name" to "Huy", "company" to "Paper_Works 100%"),
+        mapOf("name" to "Bao", "company" to "PaperXWorks"),
+      )
+    rows.forEach { api.create(owner.token, ws, it).andExpect(status().isCreated) }
+
+    fun total(q: String) = api.list(owner.token, ws, "?q=$q").andExpect(status().isOk)
+
+    total("TRAN").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].name").value("Mai Tran"))
+    total("EXAMPLE.COM").andExpect(jsonPath("$.total").value(1))
+    total("123").andExpect(jsonPath("$.items[0].name").value("Lan"))
+    total("paper").andExpect(jsonPath("$.total").value(2))
+    total("paper_").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].name").value("Huy"))
+    // The request builder percent-encodes the template, so these arrive as typed.
+    total("r%W").andExpect(jsonPath("$.total").value(0))
+    total("0%").andExpect(jsonPath("$.total").value(1))
+    total("  ").andExpect(jsonPath("$.total").value(4))
+    api.list(owner.token, ws, "?q=" + "x".repeat(101)).andExpect(status().isBadRequest)
+  }
 }

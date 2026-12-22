@@ -20,6 +20,8 @@ const val CUSTOMER_NOTES_MAX = 5000
 const val PAGE_SIZE_MAX = 100
 private val EMAIL_SHAPE = Regex("^[^@\\s]+@[^@\\s]+$")
 
+const val CUSTOMER_QUERY_MAX = 100
+
 /**
  * Customer rules. Everyone in a workspace may read; Owner, Admin, Sales and Support may write (Sales and
  * Support are peers, so the minimum is [Role.SALES]); Viewer may not. Writes take the workspace lock first so
@@ -40,12 +42,17 @@ class CustomerService(
     status: CustomerStatus,
     page: Int,
     size: Int,
+    query: String? = null,
   ): CustomerPage {
     access.require(workspaceId, actorId, Role.VIEWER)
     if (page < 0 || size < 1 || size > PAGE_SIZE_MAX) {
       throw InvalidCustomerInputException("common.validation.invalidPaging", listOf(PAGE_SIZE_MAX))
     }
-    return customers.list(workspaceId, status, page, size)
+    val text = query?.trim()?.takeIf { it.isNotEmpty() }
+    if ((text?.length ?: 0) > CUSTOMER_QUERY_MAX) {
+      throw InvalidCustomerInputException("common.validation.maxLength", listOf("q", CUSTOMER_QUERY_MAX))
+    }
+    return customers.list(workspaceId, status, text, page, size)
   }
 
   @Transactional(readOnly = true)

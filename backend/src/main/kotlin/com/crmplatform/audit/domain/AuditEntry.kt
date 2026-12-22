@@ -3,7 +3,10 @@ package com.crmplatform.audit.domain
 import java.time.Instant
 import java.util.UUID
 
-enum class AuditEntityType { CUSTOMER, CONTACT, LEAD, DEAL, ACTIVITY, TICKET, ORDER, MEMBER }
+/** Who made a change: a member user or a workspace integration key. */
+enum class AuditActorType { USER, API_KEY }
+
+enum class AuditEntityType { CUSTOMER, CONTACT, LEAD, DEAL, ACTIVITY, TICKET, ORDER, MEMBER, API_KEY }
 
 enum class AuditAction {
   CREATED,
@@ -15,9 +18,14 @@ enum class AuditAction {
   MEMBER_ADDED,
   MEMBER_ROLE_CHANGED,
   MEMBER_REMOVED,
+  API_KEY_CREATED,
+  API_KEY_REVOKED,
 }
 
-/** One recorded change. [changedFields] holds field names only, never values. */
+/**
+ * One recorded change. [changedFields] holds field names only, never values. [actorUserId] is the id of the user or,
+ * when [actorType] is API_KEY, of the integration key that made the change.
+ */
 data class AuditEntry(
   val id: UUID,
   val workspaceId: UUID,
@@ -28,6 +36,8 @@ data class AuditEntry(
   val action: AuditAction,
   val changedFields: List<String>,
   val actorEmail: String? = null,
+  val actorType: AuditActorType = AuditActorType.USER,
+  val actorApiKeyName: String? = null,
 )
 
 /** Which entries a list returns. The bounds are inclusive. */

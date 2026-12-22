@@ -16,10 +16,13 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
+
+private val SEARCHED_FIELDS = listOf("name", "email", "phone", "company")
 
 @Component
 class JpaCustomerStore(
@@ -90,12 +93,40 @@ class JpaCustomerStore(
   override fun list(
     workspaceId: UUID,
     status: CustomerStatus,
+    query: String?,
     page: Int,
     size: Int,
   ): CustomerPage {
+    val paging = PageRequest.of(page, size, Sort.by("name", "id"))
     val result =
-      customers.findByWorkspaceIdAndStatus(workspaceId, status, PageRequest.of(page, size, Sort.by("name", "id")))
+      if (query.isNullOrBlank()) {
+        customers.findByWorkspaceIdAndStatus(workspaceId, status, paging)
+      } else {
+        customers.findAll(matching(workspaceId, status, query), paging)
+      }
     return CustomerPage(result.content.map { it.toDomain() }, page, size, result.totalElements)
+  }
+
+  private fun matching(
+    workspaceId: UUID,
+    status: CustomerStatus,
+    query: String,
+  ): Specification<CustomerEntity> {
+    val pattern =
+      "%" +
+        query
+          .lowercase()
+          .replace("\\", "\\\\")
+          .replace("%", "\\%")
+          .replace("_", "\\_") + "%"
+    return Specification { root, _, cb ->
+      val contains = SEARCHED_FIELDS.map { cb.like(cb.lower(root.get<String>(it)), pattern, '\\') }
+      cb.and(
+        cb.equal(root.get<UUID>("workspaceId"), workspaceId),
+        cb.equal(root.get<CustomerStatus>("status"), status),
+        cb.or(*contains.toTypedArray()),
+      )
+    }
   }
 
   private fun CustomerEntity.toDomain(): Customer =

@@ -24,6 +24,7 @@ import java.util.UUID
 class JpaWorkspaceStore(
   private val workspaces: WorkspaceRepository,
   private val members: WorkspaceMemberRepository,
+  private val apiKeys: ApiKeyRepository,
 ) : WorkspaceStore {
   /** One transaction: the workspace row and the owner's membership are committed or rolled back together. */
   @Transactional
@@ -45,7 +46,20 @@ class JpaWorkspaceStore(
   override fun find(
     workspaceId: UUID,
     userId: UUID,
-  ): WorkspaceView? = members.findRow(workspaceId, userId)?.toView()
+  ): WorkspaceView? = members.findRow(workspaceId, userId)?.toView() ?: findAsApiKey(workspaceId, userId)
+
+  /** An active key of this very workspace; a key of another workspace finds nothing, like a non-member. */
+  private fun findAsApiKey(
+    workspaceId: UUID,
+    keyId: UUID,
+  ): WorkspaceView? {
+    val key = apiKeys.findByWorkspaceIdAndIdAndRevokedAtIsNull(workspaceId, keyId) ?: return null
+    return workspaces
+      .findById(workspaceId)
+      .map { workspace ->
+        WorkspaceView(workspace.id, workspace.name, key.role, workspace.createdAt, viaApiKey = true)
+      }.orElse(null)
+  }
 
   @Transactional
   override fun rename(

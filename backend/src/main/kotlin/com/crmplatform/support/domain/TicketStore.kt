@@ -55,7 +55,7 @@ interface TicketStore {
   fun addMessage(
     workspaceId: UUID,
     ticketId: UUID,
-    authorId: UUID,
+    authorId: UUID?,
     body: String,
     now: Instant,
   ): TicketMessage

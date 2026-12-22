@@ -348,9 +348,10 @@ The project is organized into four major milestones.
 - [x] Implement support ticket management.
 - [x] Implement order management.
 - [x] Implement audit logging. (Backend only: append-only trail written by the services and an Owner/Admin listing endpoint; no frontend screen yet.)
+- [x] Implement per-workspace integration API keys. (`X-Api-Key` on workspace data routes, Owner/Admin management in Settings; see `docs/decisions/0011-integration-api-keys.md`.)
 - [x] Configure OpenAPI documentation.
 - [x] Add unit and integration tests. (Integration tests with Testcontainers for every backend module; frontend Vitest tests for every screen. Pure unit tests exist only for member policy, roles, rate limiting and order rules.)
-- [x] Add workspace isolation tests. (Workspaces, members, customers, contacts, leads, deals, activities, tickets, orders and audit.)
+- [x] Add workspace isolation tests. (Workspaces, members, customers, contacts, leads, deals, activities, tickets, orders, audit and API keys.)
 - [x] Configure CI pipeline. (`.github/workflows/ci.yml`: backend lint and tests, frontend lint, format, typecheck, tests and build.)
 - [x] Document local development setup. (`backend/README.md` and `frontend/README.md`.)
 

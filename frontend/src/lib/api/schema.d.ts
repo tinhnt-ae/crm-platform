@@ -338,7 +338,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List customers, sorted by name (any member). Defaults to ACTIVE customers. */
+        /** List customers, sorted by name (any member). Defaults to ACTIVE customers. `q` (at most 100 characters) keeps those whose name, email, phone or company contains it, ignoring case. */
         get: operations["list_6"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
@@ -367,6 +367,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Integration keys of the workspace, newest first, revoked ones included (Owner, Admin). No secrets. */
+        get: operations["list_8"];
+        put?: never;
+        /** Create a key acting with role SALES, SUPPORT or VIEWER (Owner, Admin). The full secret (`key`) is returned only in this response; send it as the X-Api-Key header. */
+        post: operations["create_7"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/activities": {
         parameters: {
             query?: never;
@@ -375,10 +393,10 @@ export interface paths {
             cookie?: never;
         };
         /** List activities (any member). Filter by type, status, assigneeId, unassigned, customerId, contactId, leadId, dealId and title search. Open ones come first by due time (none last); status=COMPLETED lists the newest completion first. counts ignore the type filter. */
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         /** Log an activity, open (Owner, Admin, Sales or Support). A note has no due time. */
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -616,7 +634,7 @@ export interface paths {
             cookie?: never;
         };
         /** List audit entries, newest first (Owner and Admin only). Read-only: entries cannot be changed. Filter by entityType, entityId, actorUserId, action and an inclusive occurredFrom/occurredTo range. */
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -637,6 +655,23 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/api-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke a key (Owner, Admin). It stops working at once. Revoking a revoked key changes nothing. */
+        delete: operations["revoke"];
         options?: never;
         head?: never;
         patch?: never;
@@ -994,6 +1029,22 @@ export interface components {
             /** @enum {string|null} */
             stage?: "PROSPECTING" | "QUALIFIED" | "PROPOSAL" | "NEGOTIATION" | "WON" | "LOST" | null;
         };
+        CreatedApiKeyResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER";
+            prefix: string;
+            /** Format: date-time */
+            createdAt: string;
+            key: string;
+        };
+        CreateApiKeyRequest: {
+            name?: string | null;
+            /** @enum {string|null} */
+            role?: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER" | null;
+        };
         RegisterRequest: {
             /** Format: email */
             email: string;
@@ -1186,11 +1237,14 @@ export interface components {
             actorUserId: string;
             actorEmail?: string | null;
             /** @enum {string} */
-            entityType: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER";
+            actorType: "USER" | "API_KEY";
+            actorApiKeyName?: string | null;
+            /** @enum {string} */
+            entityType: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER" | "API_KEY";
             /** Format: uuid */
             entityId: string;
             /** @enum {string} */
-            action: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED";
+            action: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED" | "API_KEY_CREATED" | "API_KEY_REVOKED";
             changedFields: string[];
         };
         AuditPageResponse: {
@@ -1201,6 +1255,20 @@ export interface components {
             size: number;
             /** Format: int64 */
             total: number;
+        };
+        ApiKeyResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "SALES" | "SUPPORT" | "VIEWER";
+            prefix: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
         };
         ActivityPageResponse: {
             items: components["schemas"]["ActivityResponse"][];
@@ -3368,6 +3436,7 @@ export interface operations {
                 status?: "ACTIVE" | "ARCHIVED";
                 page?: number;
                 size?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3386,7 +3455,7 @@ export interface operations {
                     "*/*": components["schemas"]["CustomerPageResponse"];
                 };
             };
-            /** @description Malformed id or invalid paging or status */
+            /** @description Malformed id, invalid paging or status, or q too long */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3613,6 +3682,117 @@ export interface operations {
     };
     list_8: {
         parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiKeyResponse"][];
+                };
+            };
+            /** @description Unauthorized, or called with an API key (keys may not manage keys) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller is not Owner or Admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_7: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CreatedApiKeyResponse"];
+                };
+            };
+            /** @description Missing or too long name, or a role other than SALES, SUPPORT or VIEWER */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized, or called with an API key (keys may not manage keys) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller is not Owner or Admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown workspace or caller is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_9: {
+        parameters: {
             query?: {
                 type?: "TASK" | "CALL" | "MEETING" | "NOTE";
                 status?: "OPEN" | "COMPLETED";
@@ -3672,7 +3852,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4372,13 +4552,13 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
-                entityType?: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER";
+                entityType?: "CUSTOMER" | "CONTACT" | "LEAD" | "DEAL" | "ACTIVITY" | "TICKET" | "ORDER" | "MEMBER" | "API_KEY";
                 entityId?: string;
                 actorUserId?: string;
-                action?: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED";
+                action?: "CREATED" | "UPDATED" | "ARCHIVED" | "STATUS_CHANGED" | "CONVERTED" | "TICKET_MESSAGE_ADDED" | "MEMBER_ADDED" | "MEMBER_ROLE_CHANGED" | "MEMBER_REMOVED" | "API_KEY_CREATED" | "API_KEY_REVOKED";
                 occurredFrom?: string;
                 occurredTo?: string;
                 page?: number;
@@ -4455,6 +4635,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                keyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized, or called with an API key (keys may not manage keys) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller is not Owner or Admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown workspace, caller is not a member, or no such key in the workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
                 };
             };
         };

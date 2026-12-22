@@ -7,6 +7,7 @@ import com.crmplatform.audit.domain.AuditService
 import com.crmplatform.audit.domain.AuditStore
 import com.crmplatform.audit.domain.AuditTrail
 import com.crmplatform.common.domain.DB_CLOCK
+import com.crmplatform.workspace.domain.ApiKeyDirectory
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
 import org.springframework.context.annotation.Bean
@@ -92,5 +93,6 @@ class AuditBeans {
     store: AuditStore,
     users: UserDirectory,
     access: WorkspaceAccess,
-  ) = AuditService(store, users, access)
+    apiKeys: ApiKeyDirectory,
+  ) = AuditService(store, users, access, apiKeys)
 }

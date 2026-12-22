@@ -3,6 +3,8 @@ package com.crmplatform.config
 import com.crmplatform.auth.api.AuthRateLimitFilter
 import com.crmplatform.auth.domain.AuthRateLimits
 import com.crmplatform.common.api.ErrorBodyWriter
+import com.crmplatform.workspace.api.ApiKeyAuthenticationFilter
+import com.crmplatform.workspace.domain.ApiKeyService
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,6 +23,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 /**
  * Stateless bearer-token security. Only the health probe and the auth endpoints under /api/auth are public.
+ * Workspace data routes also accept a per-workspace integration key in `X-Api-Key`
+ * (see docs/decisions/0011-integration-api-keys.md).
  *
  * CSRF protection is disabled on purpose: there are no session cookies, so credentials are never
  * attached by the browser automatically. If cookie-based auth is ever introduced, re-enable CSRF.
@@ -33,12 +37,15 @@ class SecurityConfig {
     http: HttpSecurity,
     limits: AuthRateLimits,
     errorBody: ErrorBodyWriter,
+    apiKeys: ApiKeyService,
   ): SecurityFilterChain =
     http
       .cors(Customizer.withDefaults())
       .csrf { it.disable() }
       // Rate limit before token authentication so malformed Authorization headers are counted too.
       .addFilterBefore(AuthRateLimitFilter(limits, errorBody), BearerTokenAuthenticationFilter::class.java)
+      // Keys are checked before bearer tokens; a request carrying both is refused by this filter.
+      .addFilterBefore(ApiKeyAuthenticationFilter(apiKeys, errorBody), BearerTokenAuthenticationFilter::class.java)
       .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
       .authorizeHttpRequests {
         it.requestMatchers("/actuator/health/**").permitAll()

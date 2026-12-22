@@ -68,3 +68,21 @@ interface WorkspaceMemberRepository : JpaRepository<WorkspaceMemberEntity, UUID>
     userId: UUID,
   ): Long
 }
+
+interface ApiKeyRepository : JpaRepository<ApiKeyEntity, UUID> {
+  fun findByWorkspaceIdOrderByCreatedAtDescIdDesc(workspaceId: UUID): List<ApiKeyEntity>
+
+  fun findByWorkspaceIdAndId(
+    workspaceId: UUID,
+    id: UUID,
+  ): ApiKeyEntity?
+
+  fun findByWorkspaceIdAndIdAndRevokedAtIsNull(
+    workspaceId: UUID,
+    id: UUID,
+  ): ApiKeyEntity?
+
+  fun findBySecretHashAndRevokedAtIsNull(secretHash: ByteArray): ApiKeyEntity?
+
+  fun findByIdIn(ids: Collection<UUID>): List<ApiKeyEntity>
+}

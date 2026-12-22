@@ -3,12 +3,16 @@ package com.crmplatform.workspace.domain
 import java.time.Instant
 import java.util.UUID
 
-/** A workspace as seen by one user: includes that user's role in it. */
+/**
+ * A workspace as seen by one caller: a member user, or an integration key of that workspace ([viaApiKey]), with the
+ * caller's role in it.
+ */
 data class WorkspaceView(
   val id: UUID,
   val name: String,
   val role: Role,
   val createdAt: Instant,
+  val viaApiKey: Boolean = false,
 )
 
 /** Persistence port for workspaces and memberships. Implemented in infrastructure. */
@@ -21,7 +25,10 @@ interface WorkspaceStore {
 
   fun listFor(userId: UUID): List<WorkspaceView>
 
-  /** The workspace as seen by [userId], or null when it does not exist or they are not a member. */
+  /**
+   * The workspace as seen by [userId], or null when it does not exist or they are not a member. [userId] may also be
+   * the id of an active (not revoked) API key of that workspace: the view then carries the key's role.
+   */
   fun find(
     workspaceId: UUID,
     userId: UUID,
