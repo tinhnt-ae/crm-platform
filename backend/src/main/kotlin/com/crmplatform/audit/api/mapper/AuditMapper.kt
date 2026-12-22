@@ -7,7 +7,18 @@ import com.crmplatform.audit.domain.AuditPage
 
 fun AuditEntry.toResponse(): AuditEntryResponse {
   val fields = changedFields
-  return AuditEntryResponse(id, occurredAt, actorUserId, actorEmail, entityType, entityId, action, fields)
+  return AuditEntryResponse(
+    id,
+    occurredAt,
+    actorUserId,
+    actorEmail,
+    actorType,
+    actorApiKeyName,
+    entityType,
+    entityId,
+    action,
+    fields,
+  )
 }
 
 fun AuditPage.toResponse() = AuditPageResponse(items.map { it.toResponse() }, page, size, total)

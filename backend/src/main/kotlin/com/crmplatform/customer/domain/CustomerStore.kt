@@ -29,10 +29,14 @@ interface CustomerStore {
 
   fun countActive(workspaceId: UUID): Long
 
-  /** Sorted by name, then id. [page] is zero-based. */
+  /**
+   * Sorted by name, then id. [page] is zero-based. A non-blank [query] keeps customers whose name, email, phone or
+   * company contains it, ignoring case; `%` and `_` in it are literal.
+   */
   fun list(
     workspaceId: UUID,
     status: CustomerStatus,
+    query: String?,
     page: Int,
     size: Int,
   ): CustomerPage

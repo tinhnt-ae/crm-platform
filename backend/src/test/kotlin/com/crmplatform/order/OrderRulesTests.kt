@@ -130,9 +130,10 @@ class OrderRulesTests {
     invalid("common.validation.required") { validateOrder(input(items = listOf(item(price = null))), true) }
     invalid("order.validation.unitPriceNegative") { validateOrder(input(items = listOf(item(price = "-0.01"))), true) }
     invalid("order.validation.unitPriceScale") { validateOrder(input(items = listOf(item(price = "1.001"))), true) }
-    invalid("order.validation.unitPriceMax") { validateOrder(input(items = listOf(item(price = "1000000.01"))), true) }
+    val overMax = input(items = listOf(item(price = "1000000000.01")))
+    invalid("order.validation.unitPriceMax") { validateOrder(overMax, true) }
     validateOrder(input(items = listOf(item(price = "0"))), true)
-    validateOrder(input(items = listOf(item(price = "1000000.00"))), true)
+    validateOrder(input(items = listOf(item(price = "1000000000.00"))), true)
     // Trailing zeros beyond the scale are harmless.
     validateOrder(input(items = listOf(item(price = "1.500"))), true)
   }

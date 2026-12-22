@@ -1,5 +1,6 @@
 package com.crmplatform.audit.domain
 
+import com.crmplatform.workspace.domain.ApiKeyDirectory
 import com.crmplatform.workspace.domain.Role
 import com.crmplatform.workspace.domain.UserDirectory
 import com.crmplatform.workspace.domain.WorkspaceAccess
@@ -14,6 +15,7 @@ class AuditService(
   private val store: AuditStore,
   private val users: UserDirectory,
   private val access: WorkspaceAccess,
+  private val apiKeys: ApiKeyDirectory,
 ) {
   fun list(
     actorId: UUID,
@@ -32,7 +34,18 @@ class AuditService(
       throw InvalidAuditInputException("audit.validation.invalidRange")
     }
     val result = store.list(workspaceId, filter, page, size)
-    val emails = users.emailsOf(result.items.map { it.actorUserId }.toSet())
-    return result.copy(items = result.items.map { it.copy(actorEmail = emails[it.actorUserId]) })
+    val actorIds = result.items.map { it.actorUserId }.toSet()
+    val emails = users.emailsOf(actorIds)
+    // Ids that are not users may be integration keys. A deleted user stays a USER with no email.
+    val keyNames = apiKeys.namesOf(actorIds - emails.keys)
+    return result.copy(items = result.items.map { it.withActor(emails, keyNames) })
+  }
+
+  private fun AuditEntry.withActor(
+    emails: Map<UUID, String>,
+    keyNames: Map<UUID, String>,
+  ): AuditEntry {
+    val keyName = keyNames[actorUserId] ?: return copy(actorEmail = emails[actorUserId])
+    return copy(actorType = AuditActorType.API_KEY, actorApiKeyName = keyName)
   }
 }

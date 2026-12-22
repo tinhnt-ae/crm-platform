@@ -36,12 +36,14 @@ class CustomerController(
 ) {
   @GetMapping
   @Operation(
-    summary = "List customers, sorted by name (any member). Defaults to ACTIVE customers.",
+    summary =
+      "List customers, sorted by name (any member). Defaults to ACTIVE customers. `q` (at most 100 characters) " +
+        "keeps those whose name, email, phone or company contains it, ignoring case.",
     responses = [
       ApiResponse(responseCode = "200", description = "OK"),
       ApiResponse(
         responseCode = "400",
-        description = "Malformed id or invalid paging or status",
+        description = "Malformed id, invalid paging or status, or q too long",
         content = [Content(schema = Schema(implementation = ErrorResponse::class))],
       ),
       ApiResponse(
@@ -62,7 +64,11 @@ class CustomerController(
     @RequestParam(defaultValue = "ACTIVE") status: CustomerStatus,
     @RequestParam(defaultValue = "0") page: Int,
     @RequestParam(defaultValue = "20") size: Int,
-  ): CustomerPageResponse = customers.list(UUID.fromString(jwt.subject), workspaceId, status, page, size).toResponse()
+    @RequestParam(required = false) q: String?,
+  ): CustomerPageResponse {
+    val actorId = UUID.fromString(jwt.subject)
+    return customers.list(actorId, workspaceId, status, page, size, q).toResponse()
+  }
 
   @GetMapping("/{customerId}")
   @Operation(

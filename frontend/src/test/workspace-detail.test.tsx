@@ -23,6 +23,11 @@ vi.mock("@/components/organisms/workspace-members", () => ({
   WorkspaceMembers: () => <div data-testid="members" />,
 }));
 
+// The API keys section has its own tests; here it is replaced by a stub.
+vi.mock("@/components/organisms/workspace-api-keys", () => ({
+  WorkspaceApiKeys: () => <div data-testid="api-keys" />,
+}));
+
 const ws = (role: Workspace["role"], name = "Acme"): Workspace => ({
   id: "w1",
   name,
@@ -144,5 +149,22 @@ describe("WorkspaceDetail sections", () => {
     expect(await screen.findByTestId("members")).toBeInTheDocument();
     expect(screen.queryByLabelText("Rename workspace")).not.toBeInTheDocument();
     expect(screen.getByText("Owner")).toBeInTheDocument();
+  });
+
+  it("shows the API keys section in settings to Owner and Admin only", async () => {
+    for (const role of [
+      "OWNER",
+      "ADMIN",
+      "SALES",
+      "SUPPORT",
+      "VIEWER",
+    ] as const) {
+      api.getWorkspace.mockResolvedValue(ok(ws(role)));
+      const view = render(<WorkspaceDetail section="settings" />);
+      await screen.findByText(`Your role in Acme:`);
+      const shown = screen.queryByTestId("api-keys") !== null;
+      expect(shown).toBe(role === "OWNER" || role === "ADMIN");
+      view.unmount();
+    }
   });
 });

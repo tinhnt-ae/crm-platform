@@ -4,9 +4,12 @@ import com.crmplatform.customer.domain.CustomerStatus
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import java.util.UUID
 
-interface CustomerRepository : JpaRepository<CustomerEntity, UUID> {
+interface CustomerRepository :
+  JpaRepository<CustomerEntity, UUID>,
+  JpaSpecificationExecutor<CustomerEntity> {
   /** Id and display name only, so the name lookup does not load whole rows. */
   fun findNamesByWorkspaceIdAndIdIn(
     workspaceId: UUID,

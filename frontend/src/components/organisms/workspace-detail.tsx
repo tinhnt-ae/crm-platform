@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/atoms/skeleton";
 import { TextLink } from "@/components/atoms/text-link";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
 import { WorkspaceActivities } from "@/components/organisms/workspace-activities";
+import { WorkspaceApiKeys } from "@/components/organisms/workspace-api-keys";
 import { WorkspaceContacts } from "@/components/organisms/workspace-contacts";
 import { WorkspaceDeals } from "@/components/organisms/workspace-deals";
 import { WorkspaceLeads } from "@/components/organisms/workspace-leads";
@@ -23,6 +24,7 @@ import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
 import { WorkspaceOrders } from "@/components/organisms/workspace-orders";
 import { WorkspaceMembers } from "@/components/organisms/workspace-members";
 import { WorkspaceTickets } from "@/components/organisms/workspace-tickets";
+import { canManageApiKeys } from "@/lib/api/api-keys";
 import { roleLabel } from "@/lib/api/members";
 import {
   canRename,
@@ -89,7 +91,7 @@ const SECTION_COPY: Record<
   },
   settings: {
     title: "Settings",
-    subtitle: "Workspace name and other rarely changed options.",
+    subtitle: "Workspace name, API keys and other rarely changed options.",
   },
 };
 
@@ -261,6 +263,9 @@ export function WorkspaceDetail({
             )}
           </CardContent>
         </Card>
+      ) : null}
+      {section === "settings" && canManageApiKeys(workspace.role) ? (
+        <WorkspaceApiKeys workspace={workspace} />
       ) : null}
     </div>
   );

@@ -152,12 +152,14 @@ class TicketService(
     id: UUID,
     body: String?,
   ): TicketMessage {
-    access.require(workspaceId, actorId, Role.SUPPORT)
+    val view = access.require(workspaceId, actorId, Role.SUPPORT)
     val text = validMessage(body)
     // The row lock serializes this with archive and status changes, so a closed ticket never gains a message.
     val ticket = tickets.findForUpdate(workspaceId, id) ?: throw TicketNotFoundException()
     if (ticket.status == TicketStatus.CLOSED) throw TicketClosedException()
-    val message = tickets.addMessage(workspaceId, id, actorId, text, clock.instant())
+    // An API key is not a user, so its messages have no author; the audit entry names the key.
+    val authorId = actorId.takeUnless { view.viaApiKey }
+    val message = tickets.addMessage(workspaceId, id, authorId, text, clock.instant())
     audit.record(workspaceId, actorId, AuditEntityType.TICKET, id, AuditAction.TICKET_MESSAGE_ADDED)
     return enrichMessages(listOf(message)).single()
   }
