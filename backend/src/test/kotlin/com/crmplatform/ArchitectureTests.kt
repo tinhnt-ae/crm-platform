@@ -3,6 +3,7 @@ package com.crmplatform
 import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.domain.JavaMethodCall
+import com.tngtech.archunit.core.domain.JavaModifier
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.ArchCondition
@@ -12,6 +13,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import org.springframework.data.jpa.repository.Query
+import org.springframework.transaction.annotation.Transactional
 import java.io.File
 import java.util.Properties
 import kotlin.test.Test
@@ -73,6 +75,44 @@ class ArchitectureTests {
       .dependOnClassesThat()
       .haveFullyQualifiedName("org.springframework.context.MessageSource")
       .check(imported)
+  }
+
+  @Test
+  fun `the domain does not depend on infrastructure or on the frameworks behind it`() {
+    noClasses()
+      .that()
+      .resideInAPackage("..domain..")
+      .should()
+      .dependOnClassesThat()
+      .resideInAnyPackage(
+        "..infrastructure..",
+        "jakarta.persistence..",
+        "org.hibernate..",
+        "org.springframework.beans..",
+        "org.springframework.boot..",
+        "org.springframework.context..",
+        "org.springframework.dao..",
+        "org.springframework.data..",
+        "org.springframework.jdbc..",
+        "org.springframework.orm..",
+        "org.springframework.security..",
+        "org.springframework.stereotype..",
+      ).check(imported)
+  }
+
+  /** A final method on a proxied class runs on the proxy itself, whose fields are null. */
+  @Test
+  fun `public methods of transactional classes are open for the proxy`() {
+    val transactional = Transactional::class.java
+    val final =
+      imported
+        .filter { type ->
+          type.isAnnotatedWith(transactional) || type.methods.any { it.isAnnotatedWith(transactional) }
+        }.flatMap { it.methods }
+        .filter { JavaModifier.PUBLIC in it.modifiers && JavaModifier.STATIC !in it.modifiers }
+        .filter { JavaModifier.FINAL in it.modifiers }
+        .map { it.fullName }
+    assertTrue(final.isEmpty(), "Final methods on transactional classes: $final")
   }
 
   @Test
