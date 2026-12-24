@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceActivities } from "@/components/organisms/workspace-activities";
@@ -194,6 +200,28 @@ describe("WorkspaceActivities", () => {
   it("TC-11 shows the empty state when there is nothing to list", async () => {
     await renderAs("SALES", [], []);
     expect(await screen.findByText(/No tasks yet/)).toBeInTheDocument();
+  });
+
+  it("opens an activity from its title, marks its row and leaves the checkbox alone", async () => {
+    await renderAs("SALES");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Send contract/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Edit task" });
+    expect(within(dialog).getByLabelText("Title")).toHaveValue("Send contract");
+    expect(screen.getByText("Send contract").closest("li")).toHaveAttribute(
+      "data-selected",
+      "true",
+    );
+    expect(api.setActivityCompleted).not.toHaveBeenCalled();
+  });
+
+  it("says when no activity matches the chosen assignee", async () => {
+    await renderAs("SALES", [], []);
+    fireEvent.change(screen.getByLabelText("Assignee"), {
+      target: { value: "unassigned" },
+    });
+    expect(await screen.findByText("No matching tasks")).toBeInTheDocument();
   });
 
   it("TC-12 shows a retry when loading fails", async () => {

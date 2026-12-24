@@ -22,7 +22,7 @@ function Tooltip({
           <TooltipPrimitive.Positioner sideOffset={6} className="z-[70]">
             <TooltipPrimitive.Popup
               data-slot="tooltip"
-              className="rounded-md bg-foreground px-2.5 py-1.5 text-sm font-medium text-background shadow-md transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0"
+              className="rounded-md bg-foreground px-2.5 py-1.5 text-sm font-medium text-background shadow-md origin-(--transform-origin) transition-[opacity,transform] duration-150 ease-(--motion-out) data-instant:duration-0 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0"
             >
               {label}
             </TooltipPrimitive.Popup>

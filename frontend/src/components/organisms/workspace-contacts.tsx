@@ -1,30 +1,29 @@
 "use client";
 
-import {
-  AlertCircle,
-  Archive,
-  Contact as ContactIcon,
-  Pencil,
-  Plus,
-} from "lucide-react";
+import { Archive, Contact as ContactIcon, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { cn } from "cn";
 
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Select } from "@/components/atoms/select";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
-import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import { ContactForm } from "@/components/molecules/contact-form";
+import {
+  FILTER,
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListPages,
+  RecordListSkeleton,
+  RecordListToolbar,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import type { ApiResult } from "@/lib/api/call";
 import {
   archiveContact,
@@ -158,111 +157,74 @@ export function WorkspaceContacts({ workspace }: { workspace: Workspace }) {
     setOpen(true);
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>All contacts</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
-    return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading contacts"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex items-center gap-4 px-4 py-4">
-              <Skeleton className="h-4 w-40 max-w-full" />
-              <Skeleton className="hidden h-4 w-32 md:block" />
-              <Skeleton className="ml-auto hidden h-4 w-48 lg:block" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
+    return <RecordListSkeleton title="Contacts" label="Loading contacts" />;
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Contacts"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
   const { items, total } = state.data;
-  const lastPage = Math.max(0, Math.ceil(total / CONTACTS_PAGE_SIZE) - 1);
   const editing =
     mode.kind === "edit" ? items.find((c) => c.id === mode.id) : undefined;
   const formOpen = open && (mode.kind === "create" || !!editing);
   const canAdd = writable && hasActiveCustomer;
   const filtered = customerId !== "";
 
+  const createButton = canAdd ? (
+    <Button onClick={startCreate}>
+      <Plus aria-hidden="true" />
+      Add contact
+    </Button>
+  ) : undefined;
+  // The backend counts the status being shown only.
+  const countOf = (option: ContactStatus) =>
+    option === status ? total : undefined;
+
   return (
-    <Card animate className="w-full gap-0 py-0">
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        {heading(
-          `${total} ${status === "ACTIVE" ? "active" : "archived"} ${total === 1 ? "contact" : "contacts"} in ${workspace.name}`,
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <Select
-            aria-label="Filter by customer"
-            className="h-8 w-48 text-sm"
-            value={customerId}
-            onChange={(e) => chooseCustomer(e.target.value)}
-          >
-            <option value="">All customers</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.archived ? `${c.name} (archived)` : c.name}
-              </option>
-            ))}
-          </Select>
+    <div className="flex flex-1 flex-col">
+      <RecordListHeader title="Contacts" action={createButton} />
+      <RecordListToolbar
+        beside="md"
+        tabs={
           <SegmentedControl
+            variant="underline"
             label="Contact status"
             value={status}
             options={[
-              { value: "ACTIVE", label: "Active" },
-              { value: "ARCHIVED", label: "Archived" },
+              { value: "ACTIVE", label: "Active", count: countOf("ACTIVE") },
+              {
+                value: "ARCHIVED",
+                label: "Archived",
+                count: countOf("ARCHIVED"),
+              },
             ]}
             onChange={chooseStatus}
           />
-          {canAdd ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              Add contact
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      {notice ? (
-        <p
-          role="alert"
-          className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        }
+      >
+        <Select
+          aria-label="Filter by customer"
+          className={cn(FILTER, "max-md:col-span-full md:w-48")}
+          value={customerId}
+          onChange={(e) => chooseCustomer(e.target.value)}
         >
-          {notice}
-        </p>
-      ) : null}
+          <option value="">All customers</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.archived ? `${c.name} (archived)` : c.name}
+            </option>
+          ))}
+        </Select>
+      </RecordListToolbar>
+      <RecordListNotice>{notice}</RecordListNotice>
       <Dialog
         open={formOpen}
         onOpenChange={setOpen}
@@ -302,99 +264,66 @@ export function WorkspaceContacts({ workspace }: { workspace: Workspace }) {
         </DialogContent>
       </Dialog>
       {items.length === 0 ? (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-3 px-4 py-14 text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground"
-          >
-            <ContactIcon className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-medium">
-              {status === "ACTIVE" ? "No contacts yet" : "No archived contacts"}
-            </p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {status !== "ACTIVE"
-                ? "Archived contacts appear here."
-                : filtered
-                  ? "This customer has no contacts yet."
-                  : hasActiveCustomer
-                    ? "Add the people you talk to at each customer."
-                    : "Add a customer first, then add the people you talk to there."}
-            </p>
-          </div>
-          {status === "ACTIVE" && canAdd ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              Add contact
-            </Button>
-          ) : null}
-        </div>
+        <RecordListEmpty
+          icon={ContactIcon}
+          title={
+            status === "ACTIVE" ? "No contacts yet" : "No archived contacts"
+          }
+          hint={
+            status !== "ACTIVE"
+              ? "Archived contacts appear here."
+              : filtered
+                ? "This customer has no contacts yet."
+                : hasActiveCustomer
+                  ? "Add the people you talk to at each customer."
+                  : "Add a customer first, then add the people you talk to there."
+          }
+          action={status === "ACTIVE" && canAdd ? createButton : undefined}
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Contact</TableHead>
-              <TableHead className="hidden md:table-cell">Customer</TableHead>
-              <TableHead className="hidden lg:table-cell">Phone</TableHead>
-              <TableHead className="hidden xl:table-cell">Added</TableHead>
-              <TableHead className="w-24 text-right">
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Contact</RecordHead>
+              <RecordHead>Customer</RecordHead>
+              <RecordHead className="max-lg:hidden">Phone</RecordHead>
+              <RecordHead className="max-xl:hidden">Added</RecordHead>
+              <RecordHead className="w-24 text-right">
                 <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((contact) => (
-              <ContactRow
-                key={contact.id}
-                contact={contact}
-                customerName={customerNames.get(contact.customerId)?.name}
-                writable={writable && contact.status === "ACTIVE"}
-                busy={busyId === contact.id}
-                confirming={archivingId === contact.id}
-                onEdit={() => {
-                  setMode({ kind: "edit", id: contact.id });
-                  setOpen(true);
-                }}
-                onAskArchive={() => setArchivingId(contact.id)}
-                onCancelArchive={() => setArchivingId(undefined)}
-                onArchive={() => void archive(contact.id)}
-              />
-            ))}
-          </TableBody>
-        </Table>
+              </RecordHead>
+            </>
+          }
+        >
+          {items.map((contact) => (
+            <ContactRow
+              key={contact.id}
+              contact={contact}
+              customerName={customerNames.get(contact.customerId)?.name}
+              writable={writable && contact.status === "ACTIVE"}
+              busy={busyId === contact.id}
+              confirming={archivingId === contact.id}
+              onEdit={() => {
+                setMode({ kind: "edit", id: contact.id });
+                setOpen(true);
+              }}
+              onAskArchive={() => setArchivingId(contact.id)}
+              onCancelArchive={() => setArchivingId(undefined)}
+              onArchive={() => void archive(contact.id)}
+            />
+          ))}
+        </RecordTable>
       )}
       {items.length > 0 ? (
-        <nav
-          aria-label="Contact pages"
-          className="flex items-center justify-between gap-3 border-t px-4 py-3"
-        >
-          <span className="text-sm text-muted-foreground">
-            Showing {page * CONTACTS_PAGE_SIZE + 1}-
-            {page * CONTACTS_PAGE_SIZE + items.length} of {total}
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="outline"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              disabled={page >= lastPage}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </span>
-        </nav>
+        <RecordListPages
+          label="Contact pages"
+          page={page}
+          pageSize={CONTACTS_PAGE_SIZE}
+          count={items.length}
+          total={total}
+          onPage={setPage}
+        />
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -425,26 +354,30 @@ function ContactRow({
 }: ContactRowProps) {
   const muted = <span className="text-muted-foreground">-</span>;
   return (
-    <TableRow>
-      <TableCell className="max-w-0 min-w-40">
-        <p className="truncate font-medium">{contact.name}</p>
-        {contact.jobTitle ? (
-          <p className="truncate text-muted-foreground">{contact.jobTitle}</p>
-        ) : null}
+    <RecordRow className="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center">
+      <RecordCell className="md:max-w-0 md:min-w-40">
+        <p className="truncate">
+          <span className="font-medium">{contact.name}</span>
+          {contact.jobTitle ? (
+            <span className="ml-2 text-muted-foreground">
+              {contact.jobTitle}
+            </span>
+          ) : null}
+        </p>
         {contact.email ? (
           <p className="truncate text-muted-foreground">{contact.email}</p>
         ) : null}
-      </TableCell>
-      <TableCell className="hidden md:table-cell">
+      </RecordCell>
+      <RecordCell className="max-md:col-start-1 max-md:row-start-2 max-md:truncate max-md:text-muted-foreground">
         {customerName ?? muted}
-      </TableCell>
-      <TableCell className="hidden lg:table-cell">
+      </RecordCell>
+      <RecordCell className="max-lg:hidden">
         {contact.phone || muted}
-      </TableCell>
-      <TableCell className="hidden text-muted-foreground xl:table-cell">
+      </RecordCell>
+      <RecordCell className="text-muted-foreground max-xl:hidden">
         {dateFormat.format(new Date(contact.createdAt))}
-      </TableCell>
-      <TableCell className="text-right">
+      </RecordCell>
+      <RecordCell className="text-right max-md:col-start-2 max-md:row-start-1 max-md:row-span-2 md:py-1">
         {writable ? (
           confirming ? (
             <span
@@ -460,7 +393,7 @@ function ContactRow({
               </Button>
             </span>
           ) : (
-            <span className="inline-flex items-center">
+            <span className="-mr-2 inline-flex items-center align-middle">
               <Button
                 variant="ghost"
                 size="icon"
@@ -481,7 +414,7 @@ function ContactRow({
             </span>
           )
         ) : null}
-      </TableCell>
-    </TableRow>
+      </RecordCell>
+    </RecordRow>
   );
 }

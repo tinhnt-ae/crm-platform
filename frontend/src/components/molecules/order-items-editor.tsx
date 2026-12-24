@@ -59,11 +59,12 @@ export function OrderItemsEditor({
             rowErrors.productName ?? rowErrors.quantity ?? rowErrors.unitPrice;
           return (
             <li key={row.key} className="flex flex-col gap-1">
-              <div className="grid grid-cols-[1fr_5rem_7rem_auto] items-center gap-2">
+              <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_5rem_7rem_auto]">
                 <Input
                   aria-label={`Product name, item ${position}`}
                   placeholder="Product or service"
                   autoComplete="off"
+                  className="max-sm:col-span-full"
                   value={row.productName}
                   aria-invalid={rowErrors.productName ? true : undefined}
                   onChange={(e) =>

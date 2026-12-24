@@ -1,21 +1,27 @@
 "use client";
 
-import { AlertCircle, ListChecks, Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Select } from "@/components/atoms/select";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
-import { Skeleton } from "@/components/atoms/skeleton";
 import {
   ActivityForm,
   type ActivityCustomerChoice,
 } from "@/components/molecules/activity-form";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
+import {
+  FILTER,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListSkeleton,
+  RecordListToolbar,
+} from "@/components/molecules/record-list";
 import { ActivityRow } from "@/components/organisms/activity-row";
 import {
   ACTIVITY_TYPES,
@@ -42,6 +48,7 @@ import type { ApiResult } from "@/lib/api/call";
 import { listCustomerChoices } from "@/lib/api/contacts";
 import { listMembers } from "@/lib/api/members";
 import type { Workspace } from "@/lib/api/workspaces";
+import { cn } from "cn";
 
 type Data = { open: ActivityPage; completed: ActivityPage | null };
 
@@ -65,19 +72,24 @@ function Group({
   items,
   children,
 }: {
-  title: string;
+  /** Left out where grouping by due date means nothing, i.e. for notes. */
+  title?: string;
   items: Activity[];
   children: (item: Activity) => React.ReactNode;
 }) {
   if (items.length === 0) return null;
   return (
-    <Card animate className="gap-0 py-0">
-      <div className="flex items-center gap-2 border-b px-4 py-3">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <Badge>{items.length}</Badge>
-      </div>
-      <ul className="divide-y">{items.map(children)}</ul>
-    </Card>
+    <section>
+      {title ? (
+        <h3 className="flex h-9 items-center gap-1.5 border-b bg-muted/60 px-(--gutter) text-sm font-semibold">
+          {title}
+          <span className="font-normal text-muted-foreground tabular-nums">
+            {items.length}
+          </span>
+        </h3>
+      ) : null}
+      <ul>{items.map(children)}</ul>
+    </section>
   );
 }
 
@@ -266,115 +278,98 @@ export function WorkspaceActivities({ workspace }: { workspace: Workspace }) {
       activity={item}
       writable={writable}
       busy={busyId === item.id}
+      selected={
+        formOpen && mode.kind === "edit" && mode.activity.id === item.id
+      }
       onToggle={(a) => void toggle(a)}
       onOpen={startEdit}
     />
   );
 
+  const createButton = writable ? (
+    <Button onClick={startCreate}>
+      <Plus className="size-4" aria-hidden="true" />
+      Log activity
+    </Button>
+  ) : undefined;
+  const plural = activityTypePlural(type).toLowerCase();
+
+  if (state.kind === "loading")
+    return <RecordListSkeleton title="Activities" label="Loading activities" />;
+  if (state.kind === "error") {
+    return (
+      <RecordListError
+        title="Activities"
+        message={state.message}
+        onRetry={() => void load()}
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <SegmentedControl
-          label="Activity type"
-          value={type}
-          onChange={(t) => {
-            setType(t);
-            setNotice(undefined);
-          }}
-          options={ACTIVITY_TYPES.map((t) => ({
-            value: t,
-            label: activityTypePlural(t),
-            count: countOf(t),
-          }))}
-        />
-        <div className="ml-auto flex items-center gap-2">
-          <Select
-            aria-label="Assignee"
-            value={assignee}
-            onChange={(e) => {
-              setAssignee(e.target.value);
+    <div className="flex flex-1 flex-col">
+      <RecordListHeader title="Activities" action={createButton} />
+      <RecordListToolbar
+        beside="md"
+        tabs={
+          <SegmentedControl
+            variant="underline"
+            label="Activity type"
+            value={type}
+            onChange={(t) => {
+              setType(t);
               setNotice(undefined);
             }}
-            className="h-8 w-auto text-sm"
-          >
-            <option value="">Assigned to: Anyone</option>
-            <option value={UNASSIGNED}>Assigned to: Unassigned</option>
-            {(assignees ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                Assigned to: {a.email}
-              </option>
-            ))}
-          </Select>
-          {writable ? (
-            <Button onClick={startCreate}>
-              <Plus className="size-4" aria-hidden="true" />
-              Log activity
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      {notice ? (
-        <p
-          role="alert"
-          className="flex animate-fade-up items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            options={ACTIVITY_TYPES.map((t) => ({
+              value: t,
+              label: activityTypePlural(t),
+              count: countOf(t),
+            }))}
+          />
+        }
+      >
+        <Select
+          aria-label="Assignee"
+          value={assignee}
+          onChange={(e) => {
+            setAssignee(e.target.value);
+            setNotice(undefined);
+          }}
+          className={cn(FILTER, "max-md:col-span-full md:w-48")}
         >
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {notice}
-        </p>
-      ) : null}
-      {state.kind === "loading" ? (
-        <div
-          role="status"
-          aria-label="Loading activities"
-          className="flex flex-col gap-4"
-        >
-          <Skeleton className="h-32 w-full rounded-2xl" />
-          <Skeleton className="h-32 w-full rounded-2xl" />
-        </div>
-      ) : null}
-      {state.kind === "error" ? (
-        <Card animate className="w-full max-w-md">
-          <CardContent className="flex flex-col items-start gap-4">
-            <p role="alert" className="flex items-center gap-2 text-sm">
-              <AlertCircle
-                className="size-4 shrink-0 text-destructive"
-                aria-hidden="true"
-              />
-              {state.message}
-            </p>
-            <Button variant="outline" size="lg" onClick={() => void load()}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
+          <option value="">All assignees</option>
+          <option value={UNASSIGNED}>Unassigned</option>
+          {(assignees ?? []).map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.email}
+            </option>
+          ))}
+        </Select>
+      </RecordListToolbar>
+      <RecordListNotice>{notice}</RecordListNotice>
       {empty ? (
-        <Card animate className="w-full max-w-md">
-          <CardContent className="flex flex-col items-start gap-4">
-            <span
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"
-            >
-              <ListChecks className="size-5" />
-            </span>
-            <p className="text-sm text-muted-foreground">
-              {writable
-                ? `No ${activityTypePlural(type).toLowerCase()} yet. Log the first one to keep track of your work with customers.`
-                : `No ${activityTypePlural(type).toLowerCase()} yet. Someone who can edit activities needs to log the first one.`}
-            </p>
-            {writable ? (
-              <Button size="lg" onClick={startCreate}>
-                Log activity
-              </Button>
-            ) : null}
-          </CardContent>
-        </Card>
+        <RecordListEmpty
+          icon={ListChecks}
+          title={assignee ? `No matching ${plural}` : `No ${plural} yet`}
+          hint={
+            assignee
+              ? "Try a different assignee."
+              : writable
+                ? "Log the first one to keep track of your work with customers."
+                : "Someone who can edit activities needs to log the first one."
+          }
+          action={assignee ? undefined : createButton}
+        />
       ) : null}
-      {groups ? (
-        <div className="flex animate-fade-in flex-col gap-4">
+      {groups && !empty ? (
+        <div className="-mx-(--gutter)">
           {(Object.keys(GROUP_TITLES) as (keyof typeof GROUP_TITLES)[]).map(
             (key) => (
-              <Group key={key} title={GROUP_TITLES[key]} items={groups[key]}>
+              <Group
+                key={key}
+                title={isCompletable(type) ? GROUP_TITLES[key] : undefined}
+                items={groups[key]}
+              >
                 {row}
               </Group>
             ),
@@ -397,7 +392,13 @@ export function WorkspaceActivities({ workspace }: { workspace: Workspace }) {
               ? `Edit ${activityTypeLabel(mode.activity.type).toLowerCase()}`
               : "Log an activity"
           }
-          description="A task, call, meeting or note. Only the title is required."
+          placement={mode.kind === "edit" ? "side" : "center"}
+          className={mode.kind === "edit" ? "max-w-xl" : undefined}
+          description={
+            mode.kind === "edit"
+              ? undefined
+              : "A task, call, meeting or note. Only the title is required."
+          }
         >
           {mode.kind === "create" ? (
             <ActivityForm

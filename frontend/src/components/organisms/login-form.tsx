@@ -36,7 +36,7 @@ export function LoginForm() {
         else return result.message;
       }}
       footer={
-        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+        <p className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-2 text-sm">
           <TextLink href="/forgot-password">Forgot password?</TextLink>
           <TextLink href="/register">Create an account</TextLink>
         </p>

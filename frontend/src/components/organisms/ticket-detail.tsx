@@ -24,8 +24,8 @@ import {
 } from "@/lib/api/tickets";
 import { validateTicketMessage } from "@/lib/validation";
 import {
-  PRIORITY_TONE,
-  STATUS_TONE,
+  TICKET_PRIORITY_BADGE,
+  TICKET_STATUS_BADGE,
 } from "@/components/organisms/ticket-tones";
 
 const timeFormat = new Intl.DateTimeFormat("en", {
@@ -128,10 +128,87 @@ export function TicketDetail({
   const closed = ticket.status === "CLOSED";
 
   return (
-    <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-5 text-sm">
+      <dl
+        aria-label="Ticket properties"
+        className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-y-2 [&>dt]:self-start [&>dt]:text-muted-foreground"
+      >
+        <dt className="leading-8 max-md:leading-10">Status</dt>
+        <dd>
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            {writable ? (
+              <Select
+                aria-label="Status"
+                className="h-8 w-40 rounded-md max-md:h-10 md:text-sm"
+                value={ticket.status}
+                disabled={changing}
+                onChange={(e) =>
+                  void changeStatus(e.target.value as TicketStatus)
+                }
+              >
+                {TICKET_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {ticketStatusLabel(s)}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Badge {...TICKET_STATUS_BADGE[ticket.status]}>
+                {ticketStatusLabel(ticket.status)}
+              </Badge>
+            )}
+            {writable ? (
+              <Button variant="outline" onClick={onEdit}>
+                <Pencil aria-hidden="true" className="max-md:hidden" />
+                Edit ticket
+              </Button>
+            ) : null}
+          </div>
+          {statusError ? (
+            <p role="alert" className="mt-1 text-destructive">
+              {statusError}
+            </p>
+          ) : null}
+        </dd>
+        <dt>Priority</dt>
+        <dd>
+          <Badge {...TICKET_PRIORITY_BADGE[ticket.priority]}>
+            {ticketPriorityLabel(ticket.priority)}
+          </Badge>
+        </dd>
+        <dt>Assignee</dt>
+        <dd className="wrap-anywhere">
+          {ticket.assigneeEmail ?? (
+            <span className="text-muted-foreground">Unassigned</span>
+          )}
+        </dd>
+        <dt>Customer</dt>
+        <dd>
+          {ticket.customerName ?? "-"}
+          {ticket.contactName ? (
+            <span className="block text-muted-foreground">
+              {ticket.contactName}
+            </span>
+          ) : null}
+        </dd>
+        <dt>Opened</dt>
+        <dd>{timeFormat.format(new Date(ticket.createdAt))}</dd>
+        {ticket.resolvedAt ? (
+          <>
+            <dt>Resolved</dt>
+            <dd>{timeFormat.format(new Date(ticket.resolvedAt))}</dd>
+          </>
+        ) : null}
+        {ticket.closedAt ? (
+          <>
+            <dt>Closed</dt>
+            <dd>{timeFormat.format(new Date(ticket.closedAt))}</dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="flex flex-col gap-5 border-t pt-5">
         {ticket.description ? (
-          <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm whitespace-pre-wrap">
+          <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-wrap wrap-anywhere">
             {ticket.description}
           </p>
         ) : null}
@@ -187,29 +264,40 @@ export function TicketDetail({
             </ol>
           )
         ) : null}
-        {writable ? (
-          <form
-            onSubmit={(e) => void send(e)}
-            noValidate
-            aria-label="Reply"
-            className="flex flex-col gap-2 border-t pt-4"
-          >
-            <Label htmlFor="ticket-reply">Reply</Label>
-            <Textarea
-              id="ticket-reply"
-              value={draft}
-              disabled={closed}
-              placeholder={
-                closed ? "Reopen the ticket to reply" : "Write your reply"
-              }
-              aria-invalid={draftError ? true : undefined}
-              aria-describedby={draftError ? "ticket-reply-error" : undefined}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (draftError && !validateTicketMessage(e.target.value))
-                  setDraftError(undefined);
-              }}
-            />
+      </div>
+      {writable ? (
+        <form
+          onSubmit={(e) => void send(e)}
+          noValidate
+          aria-label="Reply"
+          className="-mx-5 mt-auto -mb-5 flex flex-col gap-2 border-t bg-card px-5 pt-3 pb-4 md:sticky md:-bottom-5"
+        >
+          <Label htmlFor="ticket-reply">Reply</Label>
+          <Textarea
+            id="ticket-reply"
+            className="min-h-18 md:text-sm"
+            value={draft}
+            disabled={closed}
+            placeholder={
+              closed ? "Reopen the ticket to reply" : "Write your reply"
+            }
+            aria-invalid={draftError ? true : undefined}
+            aria-describedby={draftError ? "ticket-reply-error" : undefined}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (draftError && !validateTicketMessage(e.target.value))
+                setDraftError(undefined);
+            }}
+          />
+          {sendError ? (
+            <p
+              role="alert"
+              className="animate-fade-in rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              {sendError}
+            </p>
+          ) : null}
+          <div className="flex items-start justify-between gap-3">
             <div aria-live="polite" className="min-h-5">
               {draftError ? (
                 <p id="ticket-reply-error" className="text-sm text-destructive">
@@ -217,119 +305,12 @@ export function TicketDetail({
                 </p>
               ) : null}
             </div>
-            {sendError ? (
-              <p
-                role="alert"
-                className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              >
-                {sendError}
-              </p>
-            ) : null}
-            <div>
-              <Button type="submit" loading={sending} disabled={closed}>
-                Send reply
-              </Button>
-            </div>
-          </form>
-        ) : null}
-      </div>
-      <aside aria-label="Ticket properties" className="flex flex-col gap-4">
-        <dl className="flex flex-col gap-3 text-sm">
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Status
-            </dt>
-            <dd>
-              {writable ? (
-                <Select
-                  aria-label="Status"
-                  value={ticket.status}
-                  disabled={changing}
-                  onChange={(e) =>
-                    void changeStatus(e.target.value as TicketStatus)
-                  }
-                >
-                  {TICKET_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {ticketStatusLabel(s)}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <Badge tone={STATUS_TONE[ticket.status]}>
-                  {ticketStatusLabel(ticket.status)}
-                </Badge>
-              )}
-              {statusError ? (
-                <p role="alert" className="mt-1 text-sm text-destructive">
-                  {statusError}
-                </p>
-              ) : null}
-            </dd>
+            <Button type="submit" size="md" loading={sending} disabled={closed}>
+              Send reply
+            </Button>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Priority
-            </dt>
-            <dd>
-              <Badge tone={PRIORITY_TONE[ticket.priority]}>
-                {ticketPriorityLabel(ticket.priority)}
-              </Badge>
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Assignee
-            </dt>
-            <dd>
-              {ticket.assigneeEmail ?? (
-                <span className="text-muted-foreground">Unassigned</span>
-              )}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Customer
-            </dt>
-            <dd>
-              {ticket.customerName ?? "-"}
-              {ticket.contactName ? (
-                <span className="block text-muted-foreground">
-                  {ticket.contactName}
-                </span>
-              ) : null}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Opened
-            </dt>
-            <dd>{timeFormat.format(new Date(ticket.createdAt))}</dd>
-          </div>
-          {ticket.closedAt ? (
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Closed
-              </dt>
-              <dd>{timeFormat.format(new Date(ticket.closedAt))}</dd>
-            </div>
-          ) : null}
-          {ticket.resolvedAt ? (
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Resolved
-              </dt>
-              <dd>{timeFormat.format(new Date(ticket.resolvedAt))}</dd>
-            </div>
-          ) : null}
-        </dl>
-        {writable ? (
-          <Button variant="outline" onClick={onEdit}>
-            <Pencil aria-hidden="true" />
-            Edit ticket
-          </Button>
-        ) : null}
-      </aside>
+        </form>
+      ) : null}
     </div>
   );
 }

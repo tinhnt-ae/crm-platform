@@ -93,7 +93,7 @@ const renderAs = async (
     <WorkspaceMembers workspace={workspace(role)} onChanged={onChanged} />,
   );
   await screen.findByRole("heading", { name: "Members" });
-  await screen.findByText(/people in Acme|person in Acme/);
+  await screen.findByText(/^(people|person)$/);
   return onChanged;
 };
 

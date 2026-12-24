@@ -81,7 +81,7 @@ const workspace = (role: Role): Workspace => ({
 const renderAs = async (role: Role, items: Lead[]) => {
   api.listLeads.mockResolvedValue(page(items));
   render(<WorkspaceLeads workspace={workspace(role)} />);
-  await screen.findByText(/in Acme/);
+  await screen.findByRole("group", { name: "Lead status" });
 };
 
 const lastQuery = () => api.listLeads.mock.calls.at(-1)!;

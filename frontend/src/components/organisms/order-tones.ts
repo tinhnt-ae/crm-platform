@@ -1,11 +1,17 @@
 import type { OrderStatus } from "@/lib/api/orders";
 
-type Tone = "brand" | "neutral" | "success" | "warning" | "danger";
+type StatusBadge = {
+  tone: "neutral" | "success" | "warning";
+  appearance: "dot" | "ring";
+};
 
-/** As in docs/design/09-orders.html: plain for draft, success for paid, brand for fulfilled, danger for cancelled. */
-export const ORDER_STATUS_TONE: Record<OrderStatus, Tone> = {
-  DRAFT: "neutral",
-  PAID: "success",
-  FULFILLED: "brand",
-  CANCELLED: "danger",
+/**
+ * How a status looks in the list and in the detail. Amber marks the one that waits for the team (paid,
+ * not yet fulfilled); finished and cancelled orders stay quiet.
+ */
+export const ORDER_STATUS_BADGE: Record<OrderStatus, StatusBadge> = {
+  DRAFT: { tone: "neutral", appearance: "ring" },
+  PAID: { tone: "warning", appearance: "dot" },
+  FULFILLED: { tone: "success", appearance: "dot" },
+  CANCELLED: { tone: "neutral", appearance: "dot" },
 };

@@ -16,12 +16,13 @@ Copy the pattern from the canonical file instead of inventing a new one. Paths a
 
 ## Data views (lists, tables, dialogs)
 
-Model: `organisms/workspace-customers.tsx` (table, status filter, dialog form, pagination) and `organisms/workspace-members.tsx`. Page shell: `app/workspaces/[workspaceId]/customers/page.tsx`. Rules are in the README section "App pages and data views". Skeleton, empty and error states live inside the same card as the toolbar so the layout does not jump.
+Parts: `molecules/record-list.tsx`. Model: `organisms/workspace-orders.tsx` (totals, underline tabs, table that becomes two-line rows on mobile, side panel, dialog form, pagination) with `organisms/order-detail.tsx` and `organisms/order-tones.ts`. Page shell: `app/workspaces/[workspaceId]/orders/page.tsx`. Rules are in the README section "App pages and data views". Skeleton, empty and error states keep the page title in place so the layout does not jump.
 
 ## Motion utilities (defined in `app/globals.css`)
 
 - `animate-fade-up`: entrance for a card or hero block (220 ms). Use on one container per view.
-- `animate-fade-in`: content swapping in after a skeleton; route fade in `app/template.tsx` (150 ms).
+- `animate-fade-in`: content swapping in after a skeleton (150 ms). Routes and tabs do not animate.
+- `animate-pop-in`: a menu growing from its trigger; pair it with an `origin-*` class.
 - `animate-shake`: applied by `aria-invalid` on inputs; do not add elsewhere.
 - `animate-shimmer`: skeleton pulse only.
 - Stagger a second element with `[animation-delay:60ms]`; never more than 40-50 ms steps.
@@ -29,8 +30,8 @@ Model: `organisms/workspace-customers.tsx` (table, status filter, dialog form, p
 ## State recipes
 
 - **Loading:** a `role="status"` container with an `aria-label`, holding `Skeleton`s with the same shape and count as the real content (about 3 rows for a list). Content then enters with `animate-fade-in`.
-- **Empty:** a `Card animate` with a round `bg-accent` icon badge (`aria-hidden`), a short sentence saying what is missing and why it matters, and one primary `size="lg"` action. The action must lead somewhere that exists; do not ship a dead button.
-- **Error:** inside the card, `role="alert"` with an `AlertCircle` icon, a plain message (never raw API text or stack), and a `variant="outline"` Retry button that uses `loading` while retrying. A 401 goes to `/login`; other failures show the error state.
+- **Empty:** on a list page, centred on the sheet without a card; elsewhere a `Card animate`. Use a square `bg-muted` icon badge (`aria-hidden`), a short sentence saying what is missing and why it matters, and one primary `size="lg"` action. The action must lead somewhere that exists; do not ship a dead button.
+- **Error:** where the content would be, `role="alert"` with an `AlertCircle` icon, a plain message (never raw API text or stack), and a `variant="outline"` Retry button that uses `loading` while retrying. A 401 goes to `/login`; other failures show the error state.
 
 ## Visual check (headless Chrome)
 

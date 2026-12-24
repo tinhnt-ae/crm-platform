@@ -2,19 +2,27 @@ import type { TicketPriority, TicketStatus } from "@/lib/api/tickets";
 
 type Tone = "brand" | "neutral" | "success" | "warning" | "danger";
 
-/** Brand for open, warning for in progress or waiting, success for resolved, plain for closed. */
-export const STATUS_TONE: Record<TicketStatus, Tone> = {
-  OPEN: "brand",
-  IN_PROGRESS: "warning",
-  WAITING: "warning",
-  RESOLVED: "success",
-  CLOSED: "neutral",
+/** Brand for open, amber while it is being handled (hollow when it waits on the customer), green for resolved. */
+export const TICKET_STATUS_BADGE: Record<
+  TicketStatus,
+  { tone: Tone; appearance: "dot" | "ring" }
+> = {
+  OPEN: { tone: "brand", appearance: "dot" },
+  IN_PROGRESS: { tone: "warning", appearance: "dot" },
+  WAITING: { tone: "warning", appearance: "ring" },
+  RESOLVED: { tone: "success", appearance: "dot" },
+  CLOSED: { tone: "neutral", appearance: "dot" },
 };
 
-/** Urgent is danger and High is warning, as in docs/design/DESIGN.md. */
-export const PRIORITY_TONE: Record<TicketPriority, Tone> = {
-  LOW: "neutral",
-  MEDIUM: "neutral",
-  HIGH: "warning",
-  URGENT: "danger",
+const PLAIN = "bg-transparent px-0 py-0 align-top text-sm font-normal";
+
+/** Only the priorities that need attention get a pill; the rest is plain text, so the pills stand out. */
+export const TICKET_PRIORITY_BADGE: Record<
+  TicketPriority,
+  { tone: Tone; className?: string }
+> = {
+  LOW: { tone: "neutral", className: PLAIN },
+  MEDIUM: { tone: "neutral", className: PLAIN },
+  HIGH: { tone: "warning" },
+  URGENT: { tone: "danger" },
 };

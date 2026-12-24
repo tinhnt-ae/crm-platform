@@ -1,19 +1,10 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
-import { ORDER_STATUS_TONE } from "@/components/organisms/order-tones";
+import { ORDER_STATUS_BADGE } from "@/components/organisms/order-tones";
 import { formatMoney } from "@/lib/api/deals";
 import {
   changeOrderStatus,
@@ -78,135 +69,106 @@ export function OrderDetail({
   const draft = order.status === "DRAFT";
 
   return (
-    <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-      <div className="flex min-w-0 flex-col gap-4">
-        {order.notes ? (
-          <p className="rounded-lg bg-muted/50 px-3 py-2 text-sm whitespace-pre-wrap">
-            {order.notes}
-          </p>
-        ) : null}
-        <div className="overflow-hidden rounded-lg border">
-          <Table aria-label="Order items">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Item</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead className="text-right">Unit price</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {order.items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="max-w-0 min-w-32 truncate">
-                    {item.productName}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {item.quantity}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatMoney(item.unitPrice)}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(item.lineTotal)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <p className="flex items-baseline justify-between border-t bg-muted/40 px-4 py-3 text-sm font-medium">
-            <span>Order total</span>
-            <span className="text-base tabular-nums">
-              {formatMoney(order.total)}
-            </span>
-          </p>
-        </div>
+    <div className="flex flex-1 flex-col gap-5 text-sm">
+      <div className="flex flex-col gap-1">
+        <p className="text-3xl leading-9 font-semibold tracking-tight tabular-nums">
+          <span className="sr-only">Order total </span>
+          {formatMoney(order.total)}
+        </p>
+        <Badge {...ORDER_STATUS_BADGE[order.status]}>
+          <span className="sr-only">Status: </span>
+          {orderStatusLabel(order.status)}
+        </Badge>
       </div>
-      <aside aria-label="Order properties" className="flex flex-col gap-4">
-        <dl className="flex flex-col gap-3 text-sm">
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Status
-            </dt>
-            <dd>
-              <Badge tone={ORDER_STATUS_TONE[order.status]}>
-                {orderStatusLabel(order.status)}
-              </Badge>
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Customer
-            </dt>
-            <dd>{order.customerName ?? "Customer"}</dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Created
-            </dt>
-            <dd>{formatOrderDateLong(order.createdAt)}</dd>
-          </div>
-          {order.paidAt ? (
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Paid
-              </dt>
-              <dd>{formatOrderDateLong(order.paidAt)}</dd>
-            </div>
-          ) : null}
-          {order.fulfilledAt ? (
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                Fulfilled
-              </dt>
-              <dd>{formatOrderDateLong(order.fulfilledAt)}</dd>
-            </div>
-          ) : null}
-        </dl>
-        {error ? (
-          <p
-            role="alert"
-            className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      <ul aria-label="Order items" className="flex flex-col divide-y border-y">
+        {order.items.map((item) => (
+          <li
+            key={item.id}
+            className="flex items-baseline justify-between gap-4 py-2.5"
           >
-            {error}
-          </p>
+            <span className="flex min-w-0 flex-col">
+              <span className="wrap-anywhere">{item.productName}</span>
+              <span className="text-[13px] text-muted-foreground tabular-nums">
+                {item.quantity} × {formatMoney(item.unitPrice)}
+              </span>
+            </span>
+            <span className="font-medium tabular-nums">
+              {formatMoney(item.lineTotal)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {order.notes ? (
+        <p className="rounded-lg bg-muted px-3 py-2 whitespace-pre-wrap wrap-anywhere">
+          {order.notes}
+        </p>
+      ) : null}
+      <dl
+        aria-label="Order properties"
+        className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-y-2 [&>dt]:text-muted-foreground"
+      >
+        <dt>Customer</dt>
+        <dd>{order.customerName ?? "Customer"}</dd>
+        <dt>Created</dt>
+        <dd>{formatOrderDateLong(order.createdAt)}</dd>
+        {order.paidAt ? (
+          <>
+            <dt>Paid</dt>
+            <dd>{formatOrderDateLong(order.paidAt)}</dd>
+          </>
         ) : null}
-        {writable ? (
-          <div className="flex flex-col items-stretch gap-2">
-            {next
-              .filter((status) => status !== "CANCELLED")
-              .map((status) => (
-                <Button
-                  key={status}
-                  loading={changing === status}
-                  disabled={changing !== undefined}
-                  onClick={() => void move(status)}
-                >
-                  {ACTION_LABEL[status]}
-                </Button>
-              ))}
-            {draft ? (
-              <Button variant="outline" onClick={onEdit}>
-                <Pencil aria-hidden="true" />
-                Edit order
-              </Button>
-            ) : null}
-            {next.includes("CANCELLED") ? (
+        {order.fulfilledAt ? (
+          <>
+            <dt>Fulfilled</dt>
+            <dd>{formatOrderDateLong(order.fulfilledAt)}</dd>
+          </>
+        ) : null}
+      </dl>
+      {error ? (
+        <p
+          role="alert"
+          className="animate-fade-in rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      ) : null}
+      {writable ? (
+        <div className="sticky -bottom-5 -mx-5 mt-auto -mb-5 flex flex-wrap gap-2 border-t bg-card px-5 py-3">
+          {next
+            .filter((status) => status !== "CANCELLED")
+            .map((status) => (
               <Button
-                variant="destructive"
-                loading={changing === "CANCELLED"}
+                key={status}
+                size="md"
+                className="flex-1"
+                loading={changing === status}
                 disabled={changing !== undefined}
-                onClick={() => {
-                  if (!confirmCancel) setConfirmCancel(true);
-                  else void move("CANCELLED");
-                }}
+                onClick={() => void move(status)}
               >
-                {confirmCancel ? "Confirm cancel" : ACTION_LABEL.CANCELLED}
+                {ACTION_LABEL[status]}
               </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </aside>
+            ))}
+          {draft ? (
+            <Button variant="outline" size="md" onClick={onEdit}>
+              Edit order
+            </Button>
+          ) : null}
+          {next.includes("CANCELLED") ? (
+            <Button
+              variant={confirmCancel ? "destructive" : "outline"}
+              size="md"
+              loading={changing === "CANCELLED"}
+              disabled={changing !== undefined}
+              onClick={() => {
+                if (!confirmCancel) setConfirmCancel(true);
+                else void move("CANCELLED");
+              }}
+            >
+              {confirmCancel ? "Confirm cancel" : ACTION_LABEL.CANCELLED}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

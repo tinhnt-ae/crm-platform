@@ -60,7 +60,7 @@ const workspace = (role: Role): Workspace => ({
 const renderAs = async (role: Role, items: Customer[]) => {
   api.listCustomers.mockResolvedValue(ok(page(items)));
   render(<WorkspaceCustomers workspace={workspace(role)} />);
-  await screen.findByText(/in Acme/);
+  await screen.findByRole("group", { name: "Customer status" });
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -76,6 +76,17 @@ describe("WorkspaceCustomers", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("Globex")).toBeInTheDocument();
     expect(screen.getByText("Globex Inc")).toBeInTheDocument();
+  });
+
+  it("counts the customers of the shown status in its tab", async () => {
+    await renderAs("SALES", [customer("c1", "Globex")]);
+    const tabs = screen.getByRole("group", { name: "Customer status" });
+    expect(
+      within(tabs).getByRole("button", { name: /^Active\s*1$/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(tabs).getByRole("button", { name: "Archived" }),
+    ).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows an empty state", async () => {

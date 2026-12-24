@@ -1,7 +1,5 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
-
 import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
 import { formatCloseDate, formatMoney, type Deal } from "@/lib/api/deals";
@@ -18,11 +16,13 @@ type DealCardProps = {
   onDragStart: (deal: Deal) => void;
   onDragEnd: () => void;
   dragging?: boolean;
+  /** The deal is open in the side panel. */
+  selected?: boolean;
   /** Id of an element that explains the keyboard controls. */
   hintId: string;
 };
 
-/** Molecule: one deal on the pipeline. Title, contact, amount, close date and owner. */
+/** Molecule: one deal on the pipeline: a card in its column from `md`, a two-line row below it. */
 export function DealCard({
   deal,
   writable,
@@ -31,6 +31,7 @@ export function DealCard({
   onDragStart,
   onDragEnd,
   dragging,
+  selected,
   hintId,
 }: DealCardProps) {
   const person = deal.contactName ?? deal.customerName;
@@ -64,45 +65,51 @@ export function DealCard({
     <div
       data-slot="deal-card"
       data-deal-id={deal.id}
+      data-selected={selected ? true : undefined}
       {...interactive}
       className={cn(
-        "flex flex-col gap-2 rounded-xl bg-card p-3 text-card-foreground shadow-sm ring-1 ring-foreground/10 outline-none transition-[opacity,box-shadow] duration-150",
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 text-sm text-card-foreground outline-none max-md:border-b max-md:px-(--gutter) max-md:py-3 md:rounded-lg md:border md:bg-card md:p-3",
         writable &&
-          "cursor-grab hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing",
+          "cursor-grab transition-colors hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing max-md:focus-visible:ring-inset",
+        selected && "border-primary bg-accent md:bg-accent",
         dragging && "opacity-50",
       )}
     >
-      <div className="flex flex-col">
-        <span className="font-medium">{deal.title}</span>
-        {person ? (
-          <span className="text-sm text-muted-foreground">{person}</span>
+      <span className="font-medium wrap-anywhere md:col-span-2">
+        {deal.title}
+      </span>
+      <span className="flex min-w-0 items-center gap-2 text-muted-foreground max-md:row-start-2 md:col-span-2 md:min-h-6">
+        <span className="truncate">{person}</span>
+        {deal.ownerEmail ? (
+          <Avatar
+            size="sm"
+            name={deal.ownerEmail}
+            title={deal.ownerEmail}
+            className="md:ml-auto"
+          />
         ) : null}
-      </div>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[15px] font-semibold tabular-nums">
-          {formatMoney(deal.amount)}
-        </span>
-        {deal.stage === "WON" ? (
-          <Badge tone="success">Won</Badge>
-        ) : deal.closingSoon ? (
-          <Badge tone="warning">Closing soon</Badge>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Avatar size="sm" name={deal.ownerEmail} />
         <span className="sr-only">
           {deal.ownerEmail ? `Owner ${deal.ownerEmail}` : "No owner"}
         </span>
-        {deal.expectedCloseDate ? (
-          <>
-            <CalendarDays className="size-4" aria-hidden="true" />
-            <span>
-              <span className="sr-only">Expected close </span>
-              {formatCloseDate(deal.expectedCloseDate)}
-            </span>
-          </>
-        ) : null}
-      </div>
+      </span>
+      <span className="font-semibold tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:text-right">
+        {formatMoney(deal.amount)}
+      </span>
+      {deal.expectedCloseDate ? (
+        <span className="text-right text-muted-foreground max-md:col-start-2 max-md:row-start-2">
+          <span className="sr-only">Expected close </span>
+          <span>{formatCloseDate(deal.expectedCloseDate)}</span>
+        </span>
+      ) : null}
+      {deal.closingSoon ? (
+        <Badge
+          tone="warning"
+          appearance="dot"
+          className="col-span-2 max-md:justify-self-end md:mt-1"
+        >
+          Closing soon
+        </Badge>
+      ) : null}
     </div>
   );
 }
