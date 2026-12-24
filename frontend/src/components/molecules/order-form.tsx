@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
-import { Textarea } from "@/components/atoms/textarea";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
+import { useFormRequest } from "@/hooks/use-form-request";
 import {
   OrderItemsEditor,
   blankRow,
@@ -76,21 +76,9 @@ export function OrderForm({
   const [customerError, setCustomerError] = useState<string>();
   const [notesError, setNotesError] = useState<string>();
   const [rowErrors, setRowErrors] = useState<ItemRowErrors[]>([]);
-  const [formError, setFormError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const { formError, pending, run } = useFormRequest();
 
-  async function run(action: () => Promise<string | undefined>) {
-    setFormError(undefined);
-    setPending(true);
-    try {
-      setFormError(await action());
-    } catch {
-      setFormError("Could not reach the server. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const fixed = customerLocked || dealId !== undefined;
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,95 +118,42 @@ export function OrderForm({
       aria-label={label}
       className="flex flex-col gap-3"
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="order-customer">Customer</Label>
-        <Select
-          id="order-customer"
-          name="customerId"
-          value={customerId}
-          disabled={customerLocked || dealId !== undefined}
-          aria-invalid={customerError ? true : undefined}
-          aria-describedby={customerError ? "order-customer-error" : undefined}
-          onChange={(e) => {
-            setCustomerId(e.target.value);
-            setCustomerError(undefined);
-          }}
-        >
-          <option value="">Choose a customer</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
-        <div aria-live="polite" className="min-h-5">
-          {customerLocked || dealId !== undefined ? (
-            <p className="text-sm text-muted-foreground">
-              This order comes from a won deal, so it keeps the deal&apos;s
-              customer.
-            </p>
-          ) : null}
-          {customerError ? (
-            <p id="order-customer-error" className="text-sm text-destructive">
-              {customerError}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      <SelectField
+        id="order-customer"
+        name="customerId"
+        label="Customer"
+        required
+        empty="Choose a customer"
+        disabled={fixed}
+        error={customerError}
+        hint={fixed ? "Set by the won deal." : undefined}
+        value={customerId}
+        options={customers.map((c) => ({ value: c.id, label: c.name }))}
+        onValue={(id) => {
+          setCustomerId(id);
+          setCustomerError(undefined);
+        }}
+      />
       <OrderItemsEditor rows={rows} errors={rowErrors} onChange={setRows} />
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="order-notes">Notes (optional)</Label>
-        <Textarea
-          id="order-notes"
-          name="notes"
-          value={notes}
-          aria-invalid={notesError ? true : undefined}
-          aria-describedby={notesError ? "order-notes-error" : undefined}
-          onChange={(e) => {
-            setNotes(e.target.value);
-            if (notesError && !validateOrderNotes(e.target.value))
-              setNotesError(undefined);
-          }}
-        />
-        <div aria-live="polite" className="min-h-5">
-          {notesError ? (
-            <p id="order-notes-error" className="text-sm text-destructive">
-              {notesError}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-        {onArchive ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className="ml-auto"
-            disabled={pending}
-            onClick={() => {
-              if (!confirmArchive) setConfirmArchive(true);
-              else void run(onArchive);
-            }}
-          >
-            {confirmArchive ? "Confirm archive" : "Archive order"}
-          </Button>
-        ) : null}
-      </div>
+      <TextAreaField
+        id="order-notes"
+        name="notes"
+        label="Notes"
+        value={notes}
+        error={notesError}
+        onValue={(text) => {
+          setNotes(text);
+          if (notesError && !validateOrderNotes(text)) setNotesError(undefined);
+        }}
+      />
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+        archiveLabel="Archive order"
+        onArchive={onArchive ? () => void run(onArchive) : undefined}
+      />
     </form>
   );
 }

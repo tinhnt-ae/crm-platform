@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
+import { useCustomerContacts } from "@/hooks/use-customer-contacts";
+import { useFormRequest } from "@/hooks/use-form-request";
 import { DateField } from "@/components/molecules/date-field";
 import { FormField } from "@/components/molecules/form-field";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
@@ -70,40 +71,14 @@ export function DealForm({
   );
   const [closeDate, setCloseDate] = useState(start?.expectedCloseDate ?? "");
   const [stage, setStage] = useState<DealStage>(initial?.stage ?? initialStage);
-  const [contacts, setContacts] = useState<DealContactChoice[] | null>([]);
+  const { contacts, clearContacts } = useCustomerContacts(
+    customerId,
+    loadContacts,
+  );
   const [titleError, setTitleError] = useState<string>();
   const [customerError, setCustomerError] = useState<string>();
   const [amountError, setAmountError] = useState<string>();
-  const [formError, setFormError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const [confirmArchive, setConfirmArchive] = useState(false);
-  const wanted = useRef(customerId);
-
-  useEffect(() => {
-    wanted.current = customerId;
-    if (!customerId) return;
-    let cancelled = false;
-    void loadContacts(customerId).then((found) => {
-      if (!cancelled && wanted.current === customerId) setContacts(found);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [customerId, loadContacts]);
-
-  const contactChoices = customerId ? contacts : [];
-
-  async function run(action: () => Promise<string | undefined>) {
-    setFormError(undefined);
-    setPending(true);
-    try {
-      setFormError(await action());
-    } catch {
-      setFormError("Could not reach the server. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const { formError, pending, run } = useFormRequest();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,6 +122,7 @@ export function DealForm({
             id="deal-title"
             name="title"
             label="Title"
+            required
             autoComplete="off"
             value={title}
             error={titleError}
@@ -160,66 +136,46 @@ export function DealForm({
             }}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deal-customer">Customer</Label>
-          <Select
-            id="deal-customer"
-            name="customerId"
-            value={customerId}
-            aria-invalid={customerError ? true : undefined}
-            aria-describedby={customerError ? "deal-customer-error" : undefined}
-            onChange={(e) => {
-              setCustomerId(e.target.value);
-              setContacts([]);
-              setContactId("");
-              setCustomerError(undefined);
-            }}
-          >
-            <option value="">Choose a customer</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <div aria-live="polite" className="min-h-5">
-            {customerError ? (
-              <p id="deal-customer-error" className="text-sm text-destructive">
-                {customerError}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deal-contact">Contact (optional)</Label>
-          <Select
-            id="deal-contact"
-            name="contactId"
-            value={contactId}
-            disabled={!customerId}
-            onChange={(e) => setContactId(e.target.value)}
-          >
-            <option value="">No contact</option>
-            {(contactChoices ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <div aria-live="polite" className="min-h-5">
-            {contactChoices === null ? (
-              <p className="text-sm text-muted-foreground">
-                Could not load this customer&apos;s contacts.
-              </p>
-            ) : null}
-          </div>
-        </div>
+        <SelectField
+          id="deal-customer"
+          name="customerId"
+          label="Customer"
+          required
+          empty="Choose a customer"
+          error={customerError}
+          value={customerId}
+          options={customers.map((c) => ({ value: c.id, label: c.name }))}
+          onValue={(id) => {
+            setCustomerId(id);
+            clearContacts();
+            setContactId("");
+            setCustomerError(undefined);
+          }}
+        />
+        <SelectField
+          id="deal-contact"
+          name="contactId"
+          label="Contact"
+          empty="No contact"
+          disabled={!customerId}
+          hint={
+            contacts === null
+              ? "Could not load this customer's contacts."
+              : undefined
+          }
+          value={contactId}
+          options={(contacts ?? []).map((c) => ({
+            value: c.id,
+            label: c.name,
+          }))}
+          onValue={setContactId}
+        />
         <FormField
           id="deal-amount"
           name="amount"
           type="text"
           inputMode="decimal"
-          label="Amount in USD (optional)"
+          label="Amount in USD"
           autoComplete="off"
           value={amount}
           error={amountError}
@@ -232,77 +188,41 @@ export function DealForm({
         />
         <DateField
           id="deal-close-date"
-          label="Expected close (optional)"
+          label="Expected close"
           value={closeDate}
           onChange={setCloseDate}
         />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="deal-owner">Owner (optional)</Label>
-          <Select
-            id="deal-owner"
-            name="ownerId"
-            value={ownerId}
-            onChange={(e) => setOwnerId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {owners.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.email}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
+        <SelectField
+          id="deal-owner"
+          name="ownerId"
+          label="Owner"
+          empty="Unassigned"
+          value={ownerId}
+          options={owners.map((o) => ({ value: o.id, label: o.email }))}
+          onValue={setOwnerId}
+        />
         {initial ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="deal-stage">Stage</Label>
-            <Select
-              id="deal-stage"
-              name="stage"
-              value={stage}
-              onChange={(e) => setStage(e.target.value as DealStage)}
-            >
-              {DEAL_STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {stageLabel(s)}
-                </option>
-              ))}
-            </Select>
-            <div className="min-h-5" />
-          </div>
+          <SelectField
+            id="deal-stage"
+            name="stage"
+            label="Stage"
+            value={stage}
+            options={DEAL_STAGES.map((x) => ({
+              value: x,
+              label: stageLabel(x),
+            }))}
+            onValue={(s) => setStage(s as DealStage)}
+          />
         ) : null}
       </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-        {onArchive ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className="ml-auto"
-            disabled={pending}
-            onClick={() => {
-              if (!confirmArchive) setConfirmArchive(true);
-              else void run(onArchive);
-            }}
-          >
-            {confirmArchive ? "Confirm archive" : "Archive deal"}
-          </Button>
-        ) : null}
-      </div>
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+        archiveLabel="Archive deal"
+        onArchive={onArchive ? () => void run(onArchive) : undefined}
+      />
     </form>
   );
 }

@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
-import { Textarea } from "@/components/atoms/textarea";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
 import { FormField } from "@/components/molecules/form-field";
 import type { ContactInput, CustomerChoice } from "@/lib/api/contacts";
 import {
@@ -90,39 +89,29 @@ export function ContactForm({
       aria-label={label}
       className="flex flex-col gap-3"
     >
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="contact-customer">Customer</Label>
-        <Select
-          id="contact-customer"
-          name="customerId"
-          value={customerId}
-          aria-invalid={customerError ? true : undefined}
-          aria-describedby={
-            customerError ? "contact-customer-error" : undefined
-          }
-          onChange={(e) => {
-            setCustomerId(e.target.value);
-            if (customerError) setCustomerError(undefined);
-          }}
-        >
-          <option value="">Select a customer</option>
-          {options.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.archived ? `${c.name} (archived)` : c.name}
-            </option>
-          ))}
-        </Select>
-        {customerError ? (
-          <p id="contact-customer-error" className="text-sm text-destructive">
-            {customerError}
-          </p>
-        ) : null}
-      </div>
+      <SelectField
+        id="contact-customer"
+        name="customerId"
+        label="Customer"
+        required
+        empty="Select a customer"
+        error={customerError}
+        value={customerId}
+        options={options.map((c) => ({
+          value: c.id,
+          label: c.archived ? `${c.name} (archived)` : c.name,
+        }))}
+        onValue={(id) => {
+          setCustomerId(id);
+          setCustomerError(undefined);
+        }}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField
           id="contact-name"
           name="name"
           label="Name"
+          required
           autoComplete="off"
           value={name}
           error={nameError}
@@ -138,7 +127,7 @@ export function ContactForm({
         <FormField
           id="contact-job-title"
           name="jobTitle"
-          label="Job title (optional)"
+          label="Job title"
           autoComplete="off"
           value={jobTitle}
           onChange={(e) => setJobTitle(e.target.value)}
@@ -147,7 +136,7 @@ export function ContactForm({
           id="contact-email"
           name="email"
           type="email"
-          label="Email (optional)"
+          label="Email"
           autoComplete="off"
           value={email}
           error={emailError}
@@ -162,37 +151,26 @@ export function ContactForm({
           id="contact-phone"
           name="phone"
           type="tel"
-          label="Phone (optional)"
+          label="Phone"
           autoComplete="off"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="contact-notes">Notes (optional)</Label>
-        <Textarea
-          id="contact-notes"
-          name="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+      <TextAreaField
+        id="contact-notes"
+        name="notes"
+        label="Notes"
+        flush
+        value={notes}
+        onValue={setNotes}
+      />
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

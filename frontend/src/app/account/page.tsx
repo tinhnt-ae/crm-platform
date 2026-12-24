@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
-import { AccountPanel } from "@/components/organisms/account-panel";
-import { WorkspaceSwitcher } from "@/components/organisms/workspace-switcher";
+import { AccountPanel } from "@/components/organisms/account/account-panel";
+import { WorkspaceSwitcher } from "@/components/organisms/workspace/workspace-switcher";
 import { AppShell } from "@/components/templates/app-shell";
 
 export default function AccountPage() {

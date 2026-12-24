@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceContacts } from "@/components/organisms/workspace-contacts";
+import { WorkspaceContacts } from "@/components/organisms/contacts/workspace-contacts";
 import type { Contact } from "@/lib/api/contacts";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 
@@ -159,7 +159,7 @@ describe("WorkspaceContacts", () => {
     await renderAs("SALES", []);
     fireEvent.click(screen.getAllByRole("button", { name: "Add contact" })[0]);
     const form = screen.getByRole("form", { name: "Add a contact" });
-    fireEvent.change(within(form).getByLabelText("Email (optional)"), {
+    fireEvent.change(within(form).getByLabelText("Email"), {
       target: { value: "nope" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Add contact" }));
@@ -259,7 +259,7 @@ describe("WorkspaceContacts", () => {
     fireEvent.change(screen.getByLabelText("Filter by customer"), {
       target: { value: "c2" },
     });
-    await screen.findByText(/This customer has no contacts yet/);
+    await screen.findByText(/Add who you talk to at this customer/);
     expect(api.listContacts).toHaveBeenLastCalledWith("w1", "ACTIVE", "c2", 0);
     fireEvent.click(screen.getAllByRole("button", { name: "Add contact" })[0]);
     const form = screen.getByRole("form", { name: "Add a contact" });
@@ -271,7 +271,7 @@ describe("WorkspaceContacts", () => {
       ok({ items: [contact("p1", "First")], page: 0, size: 20, total: 45 }),
     );
     render(<WorkspaceContacts workspace={workspace("SALES")} />);
-    await screen.findByText(/Showing 1-1 of 45/);
+    await screen.findByText(/1-1 of 45/);
     api.listContacts.mockResolvedValue(
       ok({ items: [contact("p21", "Second")], page: 1, size: 20, total: 45 }),
     );

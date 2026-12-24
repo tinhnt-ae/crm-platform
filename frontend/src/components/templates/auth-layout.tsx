@@ -11,7 +11,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <div className="flex w-full max-w-sm flex-col gap-5">
         <Link
           href="/"
-          className="flex items-center gap-2 self-start rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex animate-fade-up items-center gap-2 self-start rounded-md text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span
             aria-hidden="true"
@@ -21,7 +21,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           </span>
           CRM Platform
         </Link>
-        <main id="main">{children}</main>
+        <main id="main" className="animate-fade-up [animation-delay:60ms]">
+          {children}
+        </main>
       </div>
     </div>
   );

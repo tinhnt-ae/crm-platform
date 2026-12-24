@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LoginForm } from "@/components/organisms/login-form";
-import { SignedInRedirect } from "@/components/organisms/signed-in-redirect";
+import { LoginForm } from "@/components/organisms/auth/login-form";
+import { SignedInRedirect } from "@/components/organisms/auth/signed-in-redirect";
 import { AppShell } from "@/components/templates/app-shell";
 import { tokenStore } from "@/lib/api/token-store";
 

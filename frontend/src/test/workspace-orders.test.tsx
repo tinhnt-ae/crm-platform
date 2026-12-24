@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceOrders } from "@/components/organisms/workspace-orders";
+import { WorkspaceOrders } from "@/components/organisms/orders/workspace-orders";
 import type { Order } from "@/lib/api/orders";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 
@@ -350,7 +350,7 @@ describe("WorkspaceOrders", () => {
     expect(within(dialog).getByLabelText("Unit price, item 1")).toHaveValue(
       "12.75",
     );
-    fireEvent.change(within(dialog).getByLabelText("Notes (optional)"), {
+    fireEvent.change(within(dialog).getByLabelText("Notes"), {
       target: { value: "Rush" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save order" }));

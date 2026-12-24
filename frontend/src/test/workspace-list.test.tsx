@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceList } from "@/components/organisms/workspace-list";
+import { WorkspaceList } from "@/components/organisms/workspace/workspace-list";
 import { WORKSPACES_CHANGED } from "@/lib/api/workspace-events";
 import type { Workspace } from "@/lib/api/workspaces";
 

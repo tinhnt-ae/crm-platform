@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Textarea } from "@/components/atoms/textarea";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { FormFooter } from "@/components/molecules/form-footer";
 import { FormField } from "@/components/molecules/form-field";
 import type { CustomerInput } from "@/lib/api/customers";
 import { validateCustomerName, validateOptionalEmail } from "@/lib/validation";
@@ -71,6 +70,7 @@ export function CustomerForm({
           id="customer-name"
           name="name"
           label="Name"
+          required
           autoComplete="off"
           value={name}
           error={nameError}
@@ -86,7 +86,7 @@ export function CustomerForm({
         <FormField
           id="customer-company"
           name="company"
-          label="Company (optional)"
+          label="Company"
           autoComplete="off"
           value={company}
           onChange={(e) => setCompany(e.target.value)}
@@ -95,7 +95,7 @@ export function CustomerForm({
           id="customer-email"
           name="email"
           type="email"
-          label="Email (optional)"
+          label="Email"
           autoComplete="off"
           value={email}
           error={emailError}
@@ -110,37 +110,26 @@ export function CustomerForm({
           id="customer-phone"
           name="phone"
           type="tel"
-          label="Phone (optional)"
+          label="Phone"
           autoComplete="off"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="customer-notes">Notes (optional)</Label>
-        <Textarea
-          id="customer-notes"
-          name="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+      <TextAreaField
+        id="customer-notes"
+        name="notes"
+        label="Notes"
+        flush
+        value={notes}
+        onValue={setNotes}
+      />
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

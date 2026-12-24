@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AccountLink } from "@/components/organisms/account-link";
+import { AccountLink } from "@/components/organisms/account/account-link";
 
 const api = vi.hoisted(() => ({ currentUser: vi.fn() }));
 vi.mock("@/lib/api/auth", () => api);

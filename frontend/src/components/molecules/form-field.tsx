@@ -22,6 +22,7 @@ export function FormField({
   label,
   error,
   type,
+  required,
   ...inputProps
 }: FormFieldProps) {
   const errorId = `${id}-error`;
@@ -30,13 +31,16 @@ export function FormField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} required={required}>
+        {label}
+      </Label>
       <div className="relative">
         <Input
           {...inputProps}
           id={id}
           type={isPassword && revealed ? "text" : type}
           className={isPassword ? "pr-11" : undefined}
+          aria-required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
         />

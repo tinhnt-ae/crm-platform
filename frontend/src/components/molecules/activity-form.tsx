@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
+import { useFormRequest } from "@/hooks/use-form-request";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
-import { Textarea } from "@/components/atoms/textarea";
 import { DateField } from "@/components/molecules/date-field";
 import { FormField } from "@/components/molecules/form-field";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
@@ -66,22 +67,8 @@ export function ActivityForm({
   );
   const [titleError, setTitleError] = useState<string>();
   const [notesError, setNotesError] = useState<string>();
-  const [formError, setFormError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const [confirmArchive, setConfirmArchive] = useState(false);
+  const { formError, pending, run } = useFormRequest();
   const dated = isCompletable(type);
-
-  async function run(action: () => Promise<string | undefined>) {
-    setFormError(undefined);
-    setPending(true);
-    try {
-      setFormError(await action());
-    } catch {
-      setFormError("Could not reach the server. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,26 +108,22 @@ export function ActivityForm({
       className="flex flex-col gap-3"
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="activity-type">Type</Label>
-          <Select
-            id="activity-type"
-            name="type"
-            value={type}
-            onChange={(e) => setType(e.target.value as ActivityType)}
-          >
-            {ACTIVITY_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {activityTypeLabel(t)}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
+        <SelectField
+          id="activity-type"
+          name="type"
+          label="Type"
+          value={type}
+          options={ACTIVITY_TYPES.map((x) => ({
+            value: x,
+            label: activityTypeLabel(x),
+          }))}
+          onValue={(t) => setType(t as ActivityType)}
+        />
         <FormField
           id="activity-title"
           name="title"
           label="Title"
+          required
           autoComplete="off"
           value={title}
           error={titleError}
@@ -158,7 +141,7 @@ export function ActivityForm({
           <>
             <DateField
               id="activity-due-date"
-              label="Due date (optional)"
+              label="Due date"
               value={date}
               onChange={setDate}
             />
@@ -177,94 +160,46 @@ export function ActivityForm({
             </div>
           </>
         ) : null}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="activity-customer">Customer (optional)</Label>
-          <Select
-            id="activity-customer"
-            name="customerId"
-            value={customerId}
-            onChange={(e) => setCustomerId(e.target.value)}
-          >
-            <option value="">No customer</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="activity-assignee">Assigned to (optional)</Label>
-          <Select
-            id="activity-assignee"
-            name="assigneeId"
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {assignees.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="activity-notes">Notes (optional)</Label>
-          <Textarea
-            id="activity-notes"
-            name="notes"
-            value={notes}
-            aria-invalid={notesError ? true : undefined}
-            aria-describedby={notesError ? "activity-notes-error" : undefined}
-            onChange={(e) => {
-              setNotes(e.target.value);
-              if (notesError && !validateActivityNotes(e.target.value))
-                setNotesError(undefined);
-            }}
-          />
-          <div aria-live="polite" className="min-h-5">
-            {notesError ? (
-              <p id="activity-notes-error" className="text-sm text-destructive">
-                {notesError}
-              </p>
-            ) : null}
-          </div>
-        </div>
+        <SelectField
+          id="activity-customer"
+          name="customerId"
+          label="Customer"
+          empty="No customer"
+          value={customerId}
+          options={customers.map((c) => ({ value: c.id, label: c.name }))}
+          onValue={setCustomerId}
+        />
+        <SelectField
+          id="activity-assignee"
+          name="assigneeId"
+          label="Assignee"
+          empty="Unassigned"
+          value={assigneeId}
+          options={assignees.map((o) => ({ value: o.id, label: o.email }))}
+          onValue={setAssigneeId}
+        />
+        <TextAreaField
+          id="activity-notes"
+          name="notes"
+          label="Notes"
+          className="sm:col-span-2"
+          value={notes}
+          error={notesError}
+          onValue={(text) => {
+            setNotes(text);
+            if (notesError && !validateActivityNotes(text))
+              setNotesError(undefined);
+          }}
+        />
       </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-        {onArchive ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className="ml-auto"
-            disabled={pending}
-            onClick={() => {
-              if (!confirmArchive) setConfirmArchive(true);
-              else void run(onArchive);
-            }}
-          >
-            {confirmArchive ? "Confirm archive" : "Archive activity"}
-          </Button>
-        ) : null}
-      </div>
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+        archiveLabel="Archive activity"
+        onArchive={onArchive ? () => void run(onArchive) : undefined}
+      />
     </form>
   );
 }

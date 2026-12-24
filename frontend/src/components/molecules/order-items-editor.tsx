@@ -58,9 +58,10 @@ export function OrderItemsEditor({
           const message =
             rowErrors.productName ?? rowErrors.quantity ?? rowErrors.unitPrice;
           return (
-            <li key={row.key} className="flex flex-col gap-1">
+            <li key={row.key} className="flex animate-fade-up flex-col gap-1">
               <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[1fr_5rem_7rem_auto]">
                 <Input
+                  aria-required
                   aria-label={`Product name, item ${position}`}
                   placeholder="Product or service"
                   autoComplete="off"
@@ -72,6 +73,7 @@ export function OrderItemsEditor({
                   }
                 />
                 <Input
+                  aria-required
                   aria-label={`Quantity, item ${position}`}
                   inputMode="numeric"
                   autoComplete="off"
@@ -81,6 +83,7 @@ export function OrderItemsEditor({
                   onChange={(e) => patch(index, { quantity: e.target.value })}
                 />
                 <Input
+                  aria-required
                   aria-label={`Unit price, item ${position}`}
                   inputMode="decimal"
                   autoComplete="off"
@@ -103,7 +106,7 @@ export function OrderItemsEditor({
               </div>
               <div aria-live="polite" className="min-h-4">
                 {message ? (
-                  <p className="text-sm text-destructive">
+                  <p className="animate-fade-in text-sm text-destructive">
                     Item {position}: {message}
                   </p>
                 ) : null}

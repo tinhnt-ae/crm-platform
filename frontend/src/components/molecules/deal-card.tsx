@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonName } from "@/components/molecules/person-cell";
 import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
 import { formatCloseDate, formatMoney, type Deal } from "@/lib/api/deals";
@@ -70,7 +71,7 @@ export function DealCard({
       className={cn(
         "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 text-sm text-card-foreground outline-none max-md:border-b max-md:px-(--gutter) max-md:py-3 md:rounded-lg md:border md:bg-card md:p-3",
         writable &&
-          "cursor-grab transition-colors hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing max-md:focus-visible:ring-inset",
+          "cursor-grab transition-[color,background-color,border-color,opacity] hover:border-input focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing max-md:focus-visible:ring-inset",
         selected && "border-primary bg-accent md:bg-accent",
         dragging && "opacity-50",
       )}
@@ -79,7 +80,7 @@ export function DealCard({
         {deal.title}
       </span>
       <span className="flex min-w-0 items-center gap-2 text-muted-foreground max-md:row-start-2 md:col-span-2 md:min-h-6">
-        <span className="truncate">{person}</span>
+        <PersonName name={person ?? "Customer"} size="xs" />
         {deal.ownerEmail ? (
           <Avatar
             size="sm"
