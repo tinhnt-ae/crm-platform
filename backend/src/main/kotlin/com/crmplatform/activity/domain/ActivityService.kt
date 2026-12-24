@@ -76,6 +76,15 @@ class ActivityService(
     return enrich(listOf(activity)).single()
   }
 
+  /** Throws unless the caller may write activities: not found for an outsider, forbidden for a lower role. */
+  @Transactional(readOnly = true)
+  fun requireWriter(
+    actorId: UUID,
+    workspaceId: UUID,
+  ) {
+    access.require(workspaceId, actorId, Role.SALES)
+  }
+
   fun create(
     actorId: UUID,
     workspaceId: UUID,

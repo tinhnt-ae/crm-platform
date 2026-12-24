@@ -65,6 +65,15 @@ class CustomerService(
     return customers.find(workspaceId, id) ?: throw CustomerNotFoundException()
   }
 
+  /** Throws unless the caller may write customers: not found for an outsider, forbidden for a lower role. */
+  @Transactional(readOnly = true)
+  fun requireWriter(
+    actorId: UUID,
+    workspaceId: UUID,
+  ) {
+    access.require(workspaceId, actorId, Role.SALES)
+  }
+
   fun create(
     actorId: UUID,
     workspaceId: UUID,

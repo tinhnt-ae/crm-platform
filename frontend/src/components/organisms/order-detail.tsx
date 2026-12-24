@@ -123,6 +123,12 @@ export function OrderDetail({
             <dd>{formatOrderDateLong(order.fulfilledAt)}</dd>
           </>
         ) : null}
+        {order.externalRef ? (
+          <>
+            <dt>External reference</dt>
+            <dd className="wrap-anywhere">{order.externalRef}</dd>
+          </>
+        ) : null}
       </dl>
       {error ? (
         <p

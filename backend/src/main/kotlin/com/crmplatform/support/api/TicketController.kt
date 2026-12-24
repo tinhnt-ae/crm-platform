@@ -1,5 +1,14 @@
 package com.crmplatform.support.api
 
+import com.crmplatform.common.api.response.ErrorResponse
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REUSED_DOC
+import com.crmplatform.idempotency.api.IdempotentCreates
+import com.crmplatform.idempotency.domain.CreateOperation
+import com.crmplatform.idempotency.domain.IdempotentCreate
 import com.crmplatform.support.api.mapper.toInput
 import com.crmplatform.support.api.mapper.toResponse
 import com.crmplatform.support.api.request.TicketMessageRequest
@@ -13,9 +22,14 @@ import com.crmplatform.support.domain.TicketPriority
 import com.crmplatform.support.domain.TicketService
 import com.crmplatform.support.domain.TicketStatus
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -24,6 +38,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -46,6 +61,7 @@ private const val BAD_REFERENCE =
 @Tag(name = "Tickets")
 class TicketController(
   private val tickets: TicketService,
+  private val creates: IdempotentCreates,
 ) {
   @GetMapping
   @Operation(
@@ -97,19 +113,48 @@ class TicketController(
       "Create a ticket in OPEN (Owner, Admin, Sales or Support). A status in the body is ignored; " +
         "priority defaults to MEDIUM.",
     responses = [
-      ApiResponse(responseCode = "201", description = "Created"),
+      ApiResponse(
+        responseCode = "201",
+        description = "Created, or the first record again when the Idempotency-Key was already used",
+        headers = [
+          Header(
+            name = IDEMPOTENCY_REPLAYED,
+            description = IDEMPOTENCY_REPLAYED_DOC,
+            schema = Schema(type = "boolean"),
+          ),
+        ],
+      ),
       ApiResponse(responseCode = "400", description = "Invalid body"),
       ApiResponse(responseCode = "401", description = UNAUTHORIZED),
       ApiResponse(responseCode = "403", description = FORBIDDEN),
       ApiResponse(responseCode = "404", description = "$NO_WORKSPACE, or $BAD_REFERENCE"),
       ApiResponse(responseCode = "409", description = "customer_archived"),
+      ApiResponse(
+        responseCode = "422",
+        description = IDEMPOTENCY_REUSED_DOC,
+        content = [Content(schema = Schema(implementation = ErrorResponse::class))],
+      ),
     ],
   )
   fun create(
     @AuthenticationPrincipal jwt: Jwt,
     @PathVariable workspaceId: UUID,
+    @Parameter(description = IDEMPOTENCY_KEY_DOC)
+    @RequestHeader(IDEMPOTENCY_KEY, required = false) idempotencyKey: String?,
     @RequestBody body: TicketRequest,
-  ): TicketResponse = tickets.create(UUID.fromString(jwt.subject), workspaceId, body.toInput()).toResponse()
+  ): ResponseEntity<TicketResponse> {
+    val actorId = UUID.fromString(jwt.subject)
+    val request =
+      IdempotentCreate(
+        CreateOperation.TICKET,
+        payload = body,
+        authorize = { tickets.requireWriter(actorId, workspaceId) },
+        create = { tickets.create(actorId, workspaceId, body.toInput()) },
+        idOf = { it.id },
+        load = { tickets.get(actorId, workspaceId, it) },
+      )
+    return creates.respond(workspaceId, idempotencyKey, request) { it.toResponse() }
+  }
 
   @PutMapping("/{ticketId}")
   @Operation(
@@ -180,22 +225,48 @@ class TicketController(
       "Add a message to a ticket as the caller (Owner, Admin, Sales or Support). Messages cannot be " +
         "edited or deleted, and not added to a closed ticket.",
     responses = [
-      ApiResponse(responseCode = "201", description = "Created"),
+      ApiResponse(
+        responseCode = "201",
+        description = "Created, or the first record again when the Idempotency-Key was already used",
+        headers = [
+          Header(
+            name = IDEMPOTENCY_REPLAYED,
+            description = IDEMPOTENCY_REPLAYED_DOC,
+            schema = Schema(type = "boolean"),
+          ),
+        ],
+      ),
       ApiResponse(responseCode = "400", description = "Missing or too long body"),
       ApiResponse(responseCode = "401", description = UNAUTHORIZED),
       ApiResponse(responseCode = "403", description = FORBIDDEN),
       ApiResponse(responseCode = "404", description = NO_TICKET),
       ApiResponse(responseCode = "409", description = "ticket_closed"),
+      ApiResponse(
+        responseCode = "422",
+        description = IDEMPOTENCY_REUSED_DOC,
+        content = [Content(schema = Schema(implementation = ErrorResponse::class))],
+      ),
     ],
   )
   fun addMessage(
     @AuthenticationPrincipal jwt: Jwt,
     @PathVariable workspaceId: UUID,
     @PathVariable ticketId: UUID,
+    @Parameter(description = IDEMPOTENCY_KEY_DOC)
+    @RequestHeader(IDEMPOTENCY_KEY, required = false) idempotencyKey: String?,
     @RequestBody body: TicketMessageRequest,
-  ): TicketMessageResponse {
+  ): ResponseEntity<TicketMessageResponse> {
     val actorId = UUID.fromString(jwt.subject)
-    return tickets.addMessage(actorId, workspaceId, ticketId, body.body).toResponse()
+    val request =
+      IdempotentCreate(
+        CreateOperation.TICKET_MESSAGE,
+        payload = listOf(ticketId, body),
+        authorize = { tickets.requireWriter(actorId, workspaceId) },
+        create = { tickets.addMessage(actorId, workspaceId, ticketId, body.body) },
+        idOf = { it.id },
+        load = { id -> tickets.messages(actorId, workspaceId, ticketId).single { it.id == id } },
+      )
+    return creates.respond(workspaceId, idempotencyKey, request) { it.toResponse() }
   }
 
   @DeleteMapping("/{ticketId}")

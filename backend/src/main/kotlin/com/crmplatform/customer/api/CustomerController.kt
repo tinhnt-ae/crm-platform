@@ -8,12 +8,23 @@ import com.crmplatform.customer.api.response.CustomerPageResponse
 import com.crmplatform.customer.api.response.CustomerResponse
 import com.crmplatform.customer.domain.CustomerService
 import com.crmplatform.customer.domain.CustomerStatus
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REUSED_DOC
+import com.crmplatform.idempotency.api.IdempotentCreates
+import com.crmplatform.idempotency.domain.CreateOperation
+import com.crmplatform.idempotency.domain.IdempotentCreate
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.headers.Header
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -22,6 +33,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -33,6 +45,7 @@ import java.util.UUID
 @Tag(name = "Customers")
 class CustomerController(
   private val customers: CustomerService,
+  private val creates: IdempotentCreates,
 ) {
   @GetMapping
   @Operation(
@@ -98,7 +111,17 @@ class CustomerController(
   @Operation(
     summary = "Create a customer (Owner, Admin, Sales or Support)",
     responses = [
-      ApiResponse(responseCode = "201", description = "Created"),
+      ApiResponse(
+        responseCode = "201",
+        description = "Created, or the first record again when the Idempotency-Key was already used",
+        headers = [
+          Header(
+            name = IDEMPOTENCY_REPLAYED,
+            description = IDEMPOTENCY_REPLAYED_DOC,
+            schema = Schema(type = "boolean"),
+          ),
+        ],
+      ),
       ApiResponse(
         responseCode = "400",
         description = "Invalid body",
@@ -124,13 +147,32 @@ class CustomerController(
         description = "The workspace is at its active-customer limit (code customer_limit_reached)",
         content = [Content(schema = Schema(implementation = ErrorResponse::class))],
       ),
+      ApiResponse(
+        responseCode = "422",
+        description = IDEMPOTENCY_REUSED_DOC,
+        content = [Content(schema = Schema(implementation = ErrorResponse::class))],
+      ),
     ],
   )
   fun create(
     @AuthenticationPrincipal jwt: Jwt,
     @PathVariable workspaceId: UUID,
+    @Parameter(description = IDEMPOTENCY_KEY_DOC)
+    @RequestHeader(IDEMPOTENCY_KEY, required = false) idempotencyKey: String?,
     @RequestBody body: CustomerRequest,
-  ): CustomerResponse = customers.create(UUID.fromString(jwt.subject), workspaceId, body.toInput()).toResponse()
+  ): ResponseEntity<CustomerResponse> {
+    val actorId = UUID.fromString(jwt.subject)
+    val request =
+      IdempotentCreate(
+        CreateOperation.CUSTOMER,
+        payload = body,
+        authorize = { customers.requireWriter(actorId, workspaceId) },
+        create = { customers.create(actorId, workspaceId, body.toInput()) },
+        idOf = { it.id },
+        load = { customers.get(actorId, workspaceId, it) },
+      )
+    return creates.respond(workspaceId, idempotencyKey, request) { it.toResponse() }
+  }
 
   @PutMapping("/{customerId}")
   @Operation(
