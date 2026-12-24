@@ -68,7 +68,7 @@ const workspace = (role: Role): Workspace => ({
 const renderAs = async (role: Role, items: Contact[]) => {
   api.listContacts.mockResolvedValue(ok(page(items)));
   render(<WorkspaceContacts workspace={workspace(role)} />);
-  await screen.findByText(/in Acme/);
+  await screen.findByRole("group", { name: "Contact status" });
 };
 
 beforeEach(() => {

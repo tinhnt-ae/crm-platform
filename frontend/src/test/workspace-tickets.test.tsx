@@ -97,7 +97,7 @@ const workspace = (role: Role): Workspace => ({
 const renderAs = async (role: Role, items: Ticket[]) => {
   api.listTickets.mockResolvedValue(page(items));
   render(<WorkspaceTickets workspace={workspace(role)} />);
-  await screen.findByText(/in Acme/);
+  await screen.findByRole("group", { name: "Ticket status" });
 };
 
 const lastFilters = () => api.listTickets.mock.calls.at(-1)![1];
@@ -143,6 +143,19 @@ describe("WorkspaceTickets", () => {
         screen.getByText("bao@acme.test", { selector: "td" }),
       ).toBeInTheDocument(),
     );
+  });
+
+  it("opens a ticket from anywhere on its row and marks that row while it is open", async () => {
+    await renderAs("SUPPORT", [
+      ticket("t1", "Login broken", { priority: "LOW" }),
+      ticket("t2", "Wrong address"),
+    ]);
+    const row = screen.getByText("Login broken").closest("tr")!;
+    fireEvent.click(within(row).getByText("Low"));
+    const dialog = await screen.findByRole("dialog", { name: "Login broken" });
+    expect(row).toHaveAttribute("data-selected", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(row).not.toHaveAttribute("data-selected"));
   });
 
   it("TC-12 shows the status tabs with the backend counts", async () => {

@@ -14,8 +14,8 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <Card animate className="mx-auto w-full max-w-md">
-        <CardContent role="status" className="flex flex-col gap-3 text-center">
+      <Card className="w-full">
+        <CardContent role="status" className="flex flex-col items-start gap-3">
           <p>
             If an account exists for that email, a reset link is on its way.
           </p>

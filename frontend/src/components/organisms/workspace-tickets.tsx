@@ -1,35 +1,40 @@
 "use client";
 
-import { AlertCircle, LifeBuoy, Plus } from "lucide-react";
+import { LifeBuoy, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "cn";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
 import { Select } from "@/components/atoms/select";
-import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
 import {
   TicketForm,
   type TicketContactChoice,
   type TicketCustomerChoice,
 } from "@/components/molecules/ticket-form";
+import {
+  FILTER,
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListPages,
+  RecordListSkeleton,
+  RecordListToolbar,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import { TicketDetail } from "@/components/organisms/ticket-detail";
 import {
-  PRIORITY_TONE,
-  STATUS_TONE,
+  TICKET_PRIORITY_BADGE,
+  TICKET_STATUS_BADGE,
 } from "@/components/organisms/ticket-tones";
 import type { ApiResult } from "@/lib/api/call";
 import { listContacts, listCustomerChoices } from "@/lib/api/contacts";
@@ -71,8 +76,8 @@ type StatusTab = "ALL" | TicketStatus;
 
 /**
  * Organism: the support tickets of a workspace with status tabs, search and priority, assignee and
- * customer filters. A row opens the ticket with its message thread; create and edit use a dialog. Write
- * controls are a convenience for roles that may write; the backend enforces every action, so a
+ * customer filters. A row opens the ticket with its message thread in a side panel, where it is also
+ * edited; a new ticket uses a dialog. Write controls are a convenience for roles that may write; the backend enforces every action, so a
  * refused one just reports the error.
  */
 export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
@@ -255,60 +260,21 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
     setOpen(true);
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>All tickets</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
-    return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading tickets"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex items-center gap-4 px-4 py-4">
-              <Skeleton className="h-4 w-48 max-w-full" />
-              <Skeleton className="hidden h-4 w-24 md:block" />
-              <Skeleton className="ml-auto hidden h-4 w-40 lg:block" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
+    return <RecordListSkeleton title="Tickets" label="Loading tickets" />;
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Tickets"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
   const { items, total, counts } = state.data;
-  const lastPage = Math.max(0, Math.ceil(total / TICKETS_PAGE_SIZE) - 1);
   const filtered =
     priority !== "" || assignee !== "" || customerId !== "" || search !== "";
   const assigneeOptions = members ?? [];
@@ -329,100 +295,90 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
         ? "Edit ticket"
         : (current?.subject ?? "Ticket");
 
+  const createButton = writable ? (
+    <Button onClick={startCreate}>
+      <Plus aria-hidden="true" />
+      New ticket
+    </Button>
+  ) : undefined;
+
   return (
-    <Card animate className="w-full gap-0 py-0" aria-busy={refreshing}>
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        {heading(
-          `${counts.all} ${counts.all === 1 ? "ticket" : "tickets"} in ${workspace.name}`,
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          {writable ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              New ticket
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        <SegmentedControl
-          label="Ticket status"
-          value={tab}
-          options={[
-            { value: "ALL", label: "All", count: counts.all },
-            { value: "OPEN", label: "Open", count: counts.open },
-            {
-              value: "IN_PROGRESS",
-              label: "In progress",
-              count: counts.inProgress,
-            },
-            { value: "WAITING", label: "Waiting", count: counts.waiting },
-            { value: "RESOLVED", label: "Resolved", count: counts.resolved },
-            { value: "CLOSED", label: "Closed", count: counts.closed },
-          ]}
-          onChange={(next) => narrow(() => setTab(next))}
-        />
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <Input
-            type="search"
-            aria-label="Search tickets"
-            placeholder="Search tickets"
-            className="h-8 w-48 text-sm"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+    <div className="flex flex-1 flex-col" aria-busy={refreshing}>
+      <RecordListHeader title="Tickets" action={createButton} />
+      <RecordListToolbar
+        tabs={
+          <SegmentedControl
+            variant="underline"
+            label="Ticket status"
+            value={tab}
+            options={[
+              { value: "ALL", label: "All", count: counts.all },
+              { value: "OPEN", label: "Open", count: counts.open },
+              {
+                value: "IN_PROGRESS",
+                label: "In progress",
+                count: counts.inProgress,
+              },
+              { value: "WAITING", label: "Waiting", count: counts.waiting },
+              { value: "RESOLVED", label: "Resolved", count: counts.resolved },
+              { value: "CLOSED", label: "Closed", count: counts.closed },
+            ]}
+            onChange={(next) => narrow(() => setTab(next))}
           />
-          <Select
-            aria-label="Filter by priority"
-            className="h-8 w-40 text-sm"
-            value={priority}
-            onChange={(e) =>
-              narrow(() => setPriority(e.target.value as TicketPriority | ""))
-            }
-          >
-            <option value="">All priorities</option>
-            {TICKET_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {ticketPriorityLabel(p)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filter by assignee"
-            className="h-8 w-44 text-sm"
-            value={assignee}
-            onChange={(e) => narrow(() => setAssignee(e.target.value))}
-          >
-            <option value="">Anyone</option>
-            <option value={UNASSIGNED}>Unassigned</option>
-            {assigneeOptions.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filter by customer"
-            className="h-8 w-44 text-sm"
-            value={customerId}
-            onChange={(e) => narrow(() => setCustomerId(e.target.value))}
-          >
-            <option value="">All customers</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-      {notice ? (
-        <p
-          role="alert"
-          className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        }
+      >
+        <Input
+          type="search"
+          aria-label="Search tickets"
+          placeholder="Search tickets"
+          className={cn(FILTER, "md:w-48")}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+        <Select
+          aria-label="Filter by priority"
+          className={cn(FILTER, "md:w-40")}
+          value={priority}
+          onChange={(e) =>
+            narrow(() => setPriority(e.target.value as TicketPriority | ""))
+          }
         >
-          {notice}
-        </p>
-      ) : null}
+          <option value="">All priorities</option>
+          {TICKET_PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {ticketPriorityLabel(p)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Filter by assignee"
+          className={cn(FILTER, "md:w-44")}
+          value={assignee}
+          onChange={(e) => narrow(() => setAssignee(e.target.value))}
+        >
+          <option value="">All assignees</option>
+          <option value={UNASSIGNED}>Unassigned</option>
+          {assigneeOptions.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.email}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Filter by customer"
+          className={cn(FILTER, "md:w-44")}
+          value={customerId}
+          onChange={(e) => narrow(() => setCustomerId(e.target.value))}
+        >
+          <option value="">All customers</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </RecordListToolbar>
+      <RecordListNotice>{notice}</RecordListNotice>
       <Dialog
         open={dialogOpen}
         onOpenChange={setOpen}
@@ -435,7 +391,8 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
       >
         <DialogContent
           title={title}
-          className={mode.kind === "view" ? "max-w-4xl" : undefined}
+          placement={mode.kind === "create" ? "center" : "side"}
+          className={mode.kind === "create" ? undefined : "max-w-xl"}
           description={
             mode.kind === "create"
               ? "Log a customer's question or problem. Only the subject and customer are required."
@@ -493,111 +450,83 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
         </DialogContent>
       </Dialog>
       {items.length === 0 ? (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-3 px-4 py-14 text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground"
-          >
-            <LifeBuoy className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-medium">
-              {filtered || tab !== "ALL"
-                ? "No matching tickets"
-                : "No tickets yet"}
-            </p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {filtered || tab !== "ALL"
-                ? "Try a different search, filter or status."
-                : "Open a ticket when a customer reports a problem or asks a question."}
-            </p>
-          </div>
-          {!filtered && tab === "ALL" && writable ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              New ticket
-            </Button>
-          ) : null}
-        </div>
+        <RecordListEmpty
+          icon={LifeBuoy}
+          title={
+            filtered || tab !== "ALL" ? "No matching tickets" : "No tickets yet"
+          }
+          hint={
+            filtered || tab !== "ALL"
+              ? "Try a different search, filter or status."
+              : "Open a ticket when a customer reports a problem or asks a question."
+          }
+          action={
+            !filtered && tab === "ALL" && writable ? createButton : undefined
+          }
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Subject</TableHead>
-              <TableHead className="hidden md:table-cell">Priority</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden lg:table-cell">Assignee</TableHead>
-              <TableHead className="hidden xl:table-cell">Updated</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((ticket) => (
-              <TableRow key={ticket.id}>
-                <TableCell className="max-w-0 min-w-48">
-                  <button
-                    type="button"
-                    onClick={() => view(ticket)}
-                    className="block w-full truncate rounded text-left font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    {ticket.subject}
-                  </button>
-                  <p className="truncate text-muted-foreground">
-                    {ticket.customerName}
-                  </p>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <Badge tone={PRIORITY_TONE[ticket.priority]}>
-                    {ticketPriorityLabel(ticket.priority)}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge tone={STATUS_TONE[ticket.status]}>
-                    {ticketStatusLabel(ticket.status)}
-                  </Badge>
-                </TableCell>
-                <TableCell className="hidden lg:table-cell">
-                  {assigneeOf(ticket) ?? (
-                    <span className="text-muted-foreground">Unassigned</span>
-                  )}
-                </TableCell>
-                <TableCell className="hidden text-muted-foreground xl:table-cell">
-                  {formatUpdated(ticket.updatedAt)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Subject</RecordHead>
+              <RecordHead>Priority</RecordHead>
+              <RecordHead>Status</RecordHead>
+              <RecordHead className="max-lg:hidden">Assignee</RecordHead>
+              <RecordHead className="max-xl:hidden">Updated</RecordHead>
+            </>
+          }
+        >
+          {items.map((ticket) => (
+            <RecordRow
+              key={ticket.id}
+              selected={dialogOpen && current?.id === ticket.id}
+              className="cursor-pointer max-md:grid-cols-[minmax(0,1fr)_auto]"
+              // The whole row is a pointer target; the subject button inside is the keyboard one.
+              onClick={() => view(ticket)}
+            >
+              <RecordCell className="max-md:row-span-2 md:max-w-0 md:min-w-48">
+                <button
+                  type="button"
+                  className="block w-full truncate rounded text-left font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {ticket.subject}
+                </button>
+                <p className="truncate text-muted-foreground">
+                  {ticket.customerName}
+                </p>
+              </RecordCell>
+              <RecordCell className="max-md:col-start-2 max-md:row-start-2 max-md:justify-self-end">
+                <Badge {...TICKET_PRIORITY_BADGE[ticket.priority]}>
+                  {ticketPriorityLabel(ticket.priority)}
+                </Badge>
+              </RecordCell>
+              <RecordCell className="max-md:col-start-2 max-md:row-start-1 max-md:justify-self-end">
+                <Badge {...TICKET_STATUS_BADGE[ticket.status]}>
+                  {ticketStatusLabel(ticket.status)}
+                </Badge>
+              </RecordCell>
+              <RecordCell className="max-lg:hidden">
+                {assigneeOf(ticket) ?? (
+                  <span className="text-muted-foreground">Unassigned</span>
+                )}
+              </RecordCell>
+              <RecordCell className="text-muted-foreground max-xl:hidden">
+                {formatUpdated(ticket.updatedAt)}
+              </RecordCell>
+            </RecordRow>
+          ))}
+        </RecordTable>
       )}
       {items.length > 0 ? (
-        <nav
-          aria-label="Ticket pages"
-          className="flex items-center justify-between gap-3 border-t px-4 py-3"
-        >
-          <span className="text-sm text-muted-foreground">
-            Showing {page * TICKETS_PAGE_SIZE + 1}-
-            {page * TICKETS_PAGE_SIZE + items.length} of {total}
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="outline"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              disabled={page >= lastPage}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </span>
-        </nav>
+        <RecordListPages
+          label="Ticket pages"
+          page={page}
+          pageSize={TICKETS_PAGE_SIZE}
+          count={items.length}
+          total={total}
+          onPage={setPage}
+        />
       ) : null}
-    </Card>
+    </div>
   );
 }

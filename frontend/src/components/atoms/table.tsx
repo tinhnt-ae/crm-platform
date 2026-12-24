@@ -14,19 +14,24 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   );
 }
 
-function TableHeader(props: React.ComponentProps<"thead">) {
-  return <thead className="border-b bg-muted/40" {...props} />;
+function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+  return <thead className={cn("border-b", className)} {...props} />;
 }
 
-function TableBody(props: React.ComponentProps<"tbody">) {
-  return <tbody className="[&>tr:last-child]:border-b-0" {...props} />;
+function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+  return (
+    <tbody
+      className={cn("[&>tr:last-child]:border-b-0", className)}
+      {...props}
+    />
+  );
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       className={cn(
-        "border-b transition-colors hover:bg-muted/40 has-aria-expanded:bg-muted/40",
+        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[selected=true]:bg-accent data-[selected=true]:hover:bg-accent",
         className,
       )}
       {...props}
@@ -39,7 +44,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "h-10 px-4 text-left align-middle text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        "h-9 px-3 text-left align-middle text-[13px] font-medium text-muted-foreground",
         className,
       )}
       {...props}
@@ -48,7 +53,9 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("px-4 py-3 align-middle", className)} {...props} />;
+  return (
+    <td className={cn("px-3 py-2.5 align-middle", className)} {...props} />
+  );
 }
 
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow };

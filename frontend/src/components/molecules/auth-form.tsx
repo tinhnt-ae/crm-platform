@@ -87,16 +87,18 @@ export function AuthForm({
   }
 
   return (
-    <Card animate className="mx-auto w-full max-w-md">
+    <Card className="w-full">
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle>
+          <h1>{title}</h1>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <form
           ref={formRef}
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-3"
         >
           {fields.map((field) => (
             <FormField

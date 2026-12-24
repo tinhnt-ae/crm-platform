@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  AlertCircle,
   Archive,
   ArrowRightLeft,
   Pencil,
@@ -12,26 +11,32 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "cn";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button, buttonVariants } from "@/components/atoms/button";
 import { Tooltip } from "@/components/atoms/tooltip";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
 import { Select } from "@/components/atoms/select";
-import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import { LeadConvertForm } from "@/components/molecules/lead-convert-form";
 import { LeadForm, type OwnerChoice } from "@/components/molecules/lead-form";
+import {
+  FILTER,
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListPages,
+  RecordListSkeleton,
+  RecordListToolbar,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
+import { LEAD_STATUS_BADGE } from "@/components/organisms/lead-tones";
 import type { ApiResult } from "@/lib/api/call";
 import {
   archiveLead,
@@ -70,21 +75,11 @@ type Mode =
 
 type StatusTab = "ALL" | LeadStatus;
 
-const STATUS_TONE: Record<
-  LeadStatus,
-  "brand" | "neutral" | "success" | "danger"
-> = {
-  NEW: "brand",
-  CONTACTED: "neutral",
-  QUALIFIED: "success",
-  LOST: "danger",
-  CONVERTED: "success",
-};
-
 /**
  * Organism: the leads of a workspace with status tabs, search and source and owner filters. Write
  * controls are a convenience for roles that may write; the backend enforces every action, so a
- * refused one just reports the error. Converting a lead creates a contact (and, if asked, a customer) and makes the lead read-only.
+ * refused one just reports the error. Converting a lead creates a contact (and, if asked, a customer)
+ * and makes the lead read-only.
  */
 export function WorkspaceLeads({ workspace }: { workspace: Workspace }) {
   const router = useRouter();
@@ -250,60 +245,21 @@ export function WorkspaceLeads({ workspace }: { workspace: Workspace }) {
     setOpen(true);
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>All leads</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
-    return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading leads"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex items-center gap-4 px-4 py-4">
-              <Skeleton className="h-4 w-40 max-w-full" />
-              <Skeleton className="hidden h-4 w-32 md:block" />
-              <Skeleton className="ml-auto hidden h-4 w-48 lg:block" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
+    return <RecordListSkeleton title="Leads" label="Loading leads" />;
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Leads"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
   const { items, total, counts } = state.data;
-  const lastPage = Math.max(0, Math.ceil(total / LEADS_PAGE_SIZE) - 1);
   const editing =
     mode.kind === "edit" ? items.find((l) => l.id === mode.id) : undefined;
   const converting =
@@ -319,87 +275,85 @@ export function WorkspaceLeads({ workspace }: { workspace: Workspace }) {
       ? (lead.ownerEmail ?? ownerEmails.get(lead.ownerId))
       : undefined;
 
+  const createButton = writable ? (
+    <Button onClick={startCreate}>
+      <Plus aria-hidden="true" />
+      Add lead
+    </Button>
+  ) : undefined;
+
   return (
-    <Card animate className="w-full gap-0 py-0" aria-busy={refreshing}>
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        {heading(
-          `${counts.all} ${counts.all === 1 ? "lead" : "leads"} in ${workspace.name}`,
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          {writable ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              Add lead
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        <SegmentedControl
-          label="Lead status"
-          value={tab}
-          options={[
-            { value: "ALL", label: "All", count: counts.all },
-            { value: "NEW", label: "New", count: counts.new },
-            { value: "CONTACTED", label: "Contacted", count: counts.contacted },
-            { value: "QUALIFIED", label: "Qualified", count: counts.qualified },
-            { value: "LOST", label: "Lost", count: counts.lost },
-            {
-              value: "CONVERTED",
-              label: "Converted",
-              count: counts.converted,
-            },
-          ]}
-          onChange={(next) => narrow(() => setTab(next))}
-        />
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <Input
-            type="search"
-            aria-label="Search leads"
-            placeholder="Search leads"
-            className="h-8 w-48 text-sm"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+    <div className="flex flex-1 flex-col" aria-busy={refreshing}>
+      <RecordListHeader title="Leads" action={createButton} />
+      <RecordListToolbar
+        tabs={
+          <SegmentedControl
+            variant="underline"
+            label="Lead status"
+            value={tab}
+            options={[
+              { value: "ALL", label: "All", count: counts.all },
+              { value: "NEW", label: "New", count: counts.new },
+              {
+                value: "CONTACTED",
+                label: "Contacted",
+                count: counts.contacted,
+              },
+              {
+                value: "QUALIFIED",
+                label: "Qualified",
+                count: counts.qualified,
+              },
+              { value: "LOST", label: "Lost", count: counts.lost },
+              {
+                value: "CONVERTED",
+                label: "Converted",
+                count: counts.converted,
+              },
+            ]}
+            onChange={(next) => narrow(() => setTab(next))}
           />
-          <Select
-            aria-label="Filter by source"
-            className="h-8 w-40 text-sm"
-            value={source}
-            onChange={(e) =>
-              narrow(() => setSource(e.target.value as LeadSource | ""))
-            }
-          >
-            <option value="">All sources</option>
-            {LEAD_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {sourceLabel(s)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            aria-label="Filter by owner"
-            className="h-8 w-44 text-sm"
-            value={owner}
-            onChange={(e) => narrow(() => setOwner(e.target.value))}
-          >
-            <option value="">Anyone</option>
-            <option value={UNASSIGNED}>Unassigned</option>
-            {ownerOptions.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.email}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-      {notice ? (
-        <p
-          role="alert"
-          className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        }
+      >
+        <Input
+          type="search"
+          aria-label="Search leads"
+          placeholder="Search leads"
+          className={cn(FILTER, "max-md:col-span-full md:w-48")}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+        <Select
+          aria-label="Filter by source"
+          className={cn(FILTER, "md:w-40")}
+          value={source}
+          onChange={(e) =>
+            narrow(() => setSource(e.target.value as LeadSource | ""))
+          }
         >
-          {notice}
-        </p>
-      ) : null}
+          <option value="">All sources</option>
+          {LEAD_SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {sourceLabel(s)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Filter by owner"
+          className={cn(FILTER, "md:w-44")}
+          value={owner}
+          onChange={(e) => narrow(() => setOwner(e.target.value))}
+        >
+          <option value="">All owners</option>
+          <option value={UNASSIGNED}>Unassigned</option>
+          {ownerOptions.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.email}
+            </option>
+          ))}
+        </Select>
+      </RecordListToolbar>
+      <RecordListNotice>{notice}</RecordListNotice>
       <Dialog
         open={formOpen}
         onOpenChange={setOpen}
@@ -454,99 +408,68 @@ export function WorkspaceLeads({ workspace }: { workspace: Workspace }) {
         </DialogContent>
       </Dialog>
       {items.length === 0 ? (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-3 px-4 py-14 text-center"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground"
-          >
-            <Target className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-medium">
-              {filtered || tab !== "ALL" ? "No matching leads" : "No leads yet"}
-            </p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {filtered || tab !== "ALL"
-                ? "Try a different search, filter or status."
-                : "Add the people who might become customers and follow them up."}
-            </p>
-          </div>
-          {!filtered && tab === "ALL" && writable ? (
-            <Button onClick={startCreate}>
-              <Plus aria-hidden="true" />
-              Add lead
-            </Button>
-          ) : null}
-        </div>
+        <RecordListEmpty
+          icon={Target}
+          title={
+            filtered || tab !== "ALL" ? "No matching leads" : "No leads yet"
+          }
+          hint={
+            filtered || tab !== "ALL"
+              ? "Try a different search, filter or status."
+              : "Add the people who might become customers and follow them up."
+          }
+          action={
+            !filtered && tab === "ALL" && writable ? createButton : undefined
+          }
+        />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Lead</TableHead>
-              <TableHead className="hidden md:table-cell">Company</TableHead>
-              <TableHead className="hidden lg:table-cell">Source</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="hidden lg:table-cell">Owner</TableHead>
-              <TableHead className="hidden xl:table-cell">Created</TableHead>
-              <TableHead className="w-28 text-right">
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Lead</RecordHead>
+              <RecordHead>Company</RecordHead>
+              <RecordHead className="max-lg:hidden">Source</RecordHead>
+              <RecordHead>Status</RecordHead>
+              <RecordHead className="max-lg:hidden">Owner</RecordHead>
+              <RecordHead className="max-xl:hidden">Created</RecordHead>
+              <RecordHead className="w-28 text-right">
                 <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((lead) => (
-              <LeadRow
-                key={lead.id}
-                lead={lead}
-                ownerEmail={ownerOf(lead)}
-                writable={writable}
-                busy={busyId === lead.id}
-                confirming={archivingId === lead.id}
-                workspaceId={workspace.id}
-                onConvert={() => startConvert(lead.id)}
-                onEdit={() => {
-                  setMode({ kind: "edit", id: lead.id });
-                  setOpen(true);
-                }}
-                onAskArchive={() => setArchivingId(lead.id)}
-                onCancelArchive={() => setArchivingId(undefined)}
-                onArchive={() => void archive(lead.id)}
-              />
-            ))}
-          </TableBody>
-        </Table>
+              </RecordHead>
+            </>
+          }
+        >
+          {items.map((lead) => (
+            <LeadRow
+              key={lead.id}
+              lead={lead}
+              ownerEmail={ownerOf(lead)}
+              writable={writable}
+              busy={busyId === lead.id}
+              confirming={archivingId === lead.id}
+              workspaceId={workspace.id}
+              onConvert={() => startConvert(lead.id)}
+              onEdit={() => {
+                setMode({ kind: "edit", id: lead.id });
+                setOpen(true);
+              }}
+              onAskArchive={() => setArchivingId(lead.id)}
+              onCancelArchive={() => setArchivingId(undefined)}
+              onArchive={() => void archive(lead.id)}
+            />
+          ))}
+        </RecordTable>
       )}
       {items.length > 0 ? (
-        <nav
-          aria-label="Lead pages"
-          className="flex items-center justify-between gap-3 border-t px-4 py-3"
-        >
-          <span className="text-sm text-muted-foreground">
-            Showing {page * LEADS_PAGE_SIZE + 1}-
-            {page * LEADS_PAGE_SIZE + items.length} of {total}
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="outline"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              disabled={page >= lastPage}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </span>
-        </nav>
+        <RecordListPages
+          label="Lead pages"
+          page={page}
+          pageSize={LEADS_PAGE_SIZE}
+          count={items.length}
+          total={total}
+          onPage={setPage}
+        />
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -588,33 +511,36 @@ function LeadRow({
 }: LeadRowProps) {
   const muted = <span className="text-muted-foreground">-</span>;
   return (
-    <TableRow>
-      <TableCell className="max-w-0 min-w-40">
+    <RecordRow className="max-md:grid-cols-[minmax(0,1fr)_auto]">
+      <RecordCell className="max-md:row-span-2 md:max-w-0 md:min-w-40">
         <p className="truncate font-medium">{lead.name}</p>
         {lead.email ? (
           <p className="truncate text-muted-foreground">{lead.email}</p>
         ) : null}
-      </TableCell>
-      <TableCell className="hidden md:table-cell">
-        {lead.company || muted}
-      </TableCell>
-      <TableCell className="hidden lg:table-cell">
+      </RecordCell>
+      <RecordCell className="max-md:hidden">{lead.company || muted}</RecordCell>
+      <RecordCell className="max-lg:hidden">
         {sourceLabel(lead.source)}
-      </TableCell>
-      <TableCell>
-        <Badge tone={STATUS_TONE[lead.status]}>
+      </RecordCell>
+      <RecordCell className="max-md:justify-self-end">
+        <Badge {...LEAD_STATUS_BADGE[lead.status]}>
           {statusLabel(lead.status)}
         </Badge>
-      </TableCell>
-      <TableCell className="hidden lg:table-cell">
+      </RecordCell>
+      <RecordCell className="max-lg:hidden">
         {ownerEmail ?? (
           <span className="text-muted-foreground">Unassigned</span>
         )}
-      </TableCell>
-      <TableCell className="hidden text-muted-foreground xl:table-cell">
+      </RecordCell>
+      <RecordCell className="text-muted-foreground max-xl:hidden">
         {dateFormat.format(new Date(lead.createdAt))}
-      </TableCell>
-      <TableCell className="text-right">
+      </RecordCell>
+      <RecordCell
+        className={cn(
+          "text-right max-md:col-start-2 max-md:-mb-1.5 md:py-1",
+          !writable && lead.status !== "CONVERTED" && "max-md:hidden",
+        )}
+      >
         {writable && confirming ? (
           <span
             role="group"
@@ -630,7 +556,7 @@ function LeadRow({
           </span>
         ) : (
           // Three fixed slots (convert, edit or customers, archive) keep every row's icons in line.
-          <span className="inline-flex items-center justify-end">
+          <span className="-mr-2 inline-flex items-center justify-end align-middle">
             <ActionSlot>
               {writable && canConvertLead(lead) ? (
                 <Tooltip label="Convert to customer">
@@ -689,7 +615,7 @@ function LeadRow({
             </ActionSlot>
           </span>
         )}
-      </TableCell>
-    </TableRow>
+      </RecordCell>
+    </RecordRow>
   );
 }

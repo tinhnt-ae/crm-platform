@@ -6,20 +6,19 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import { ApiKeyCreateForm } from "@/components/molecules/api-key-create-form";
+import {
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListNotice,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import type { ApiResult } from "@/lib/api/call";
 import {
   apiKeyErrorMessage,
@@ -104,24 +103,7 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
     }
   }
 
-  const header = (count?: number) => (
-    <div className="flex flex-wrap items-center gap-3 border-b p-4">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <CardTitle className="text-base">
-          <h3>API keys</h3>
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {count === undefined
-            ? "Let another app work in this workspace."
-            : `${count} ${count === 1 ? "key" : "keys"}. Apps send a key in the X-Api-Key header.`}
-        </p>
-      </div>
-      <Button className="ml-auto" onClick={() => setCreating(true)}>
-        <Plus aria-hidden="true" />
-        Create key
-      </Button>
-    </div>
-  );
+  const count = state.kind === "ready" ? state.keys.length : 0;
 
   let body: React.ReactNode;
   if (state.kind === "loading") {
@@ -129,10 +111,10 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
       <div
         role="status"
         aria-label="Loading API keys"
-        className="flex flex-col divide-y"
+        className="-mx-(--gutter) flex flex-col divide-y border-t"
       >
         {[0, 1, 2].map((row) => (
-          <div key={row} className="flex items-center gap-3 px-4 py-4">
+          <div key={row} className="flex h-14 items-center gap-8 px-(--gutter)">
             <Skeleton className="h-4 w-40 max-w-full" />
             <Skeleton className="h-4 w-24" />
           </div>
@@ -141,7 +123,7 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
     );
   } else if (state.kind === "error") {
     body = (
-      <CardContent className="flex flex-col items-start gap-4 p-4">
+      <div className="flex flex-col items-start gap-4">
         <p role="alert" className="flex items-center gap-2 text-sm">
           <AlertCircle
             className="size-4 shrink-0 text-destructive"
@@ -160,64 +142,65 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
         >
           Retry
         </Button>
-      </CardContent>
+      </div>
     );
   } else if (state.keys.length === 0) {
     body = (
-      <CardContent className="flex flex-col items-start gap-3 p-4">
-        <span
-          aria-hidden="true"
-          className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"
-        >
-          <KeyRound className="size-5" />
-        </span>
-        <p className="text-sm text-muted-foreground">
-          No API keys yet. Create one to connect an app, such as your studio,
-          without sharing a password.
-        </p>
-      </CardContent>
+      <RecordListEmpty
+        icon={KeyRound}
+        title="No API keys yet"
+        hint="Create one to connect an app, such as your studio, without sharing a password."
+      />
     );
   } else {
     body = (
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead>Name</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead className="whitespace-nowrap">Created</TableHead>
-            <TableHead className="whitespace-nowrap">Last used</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      <div className="-mx-(--gutter) border-y px-(--gutter)">
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Name</RecordHead>
+              <RecordHead>Role</RecordHead>
+              <RecordHead className="md:max-lg:hidden">Created</RecordHead>
+              <RecordHead className="whitespace-nowrap">Last used</RecordHead>
+              <RecordHead>Status</RecordHead>
+              <RecordHead className="text-right">
+                <span className="sr-only">Actions</span>
+              </RecordHead>
+            </>
+          }
+        >
           {state.keys.map((key) => (
-            <TableRow key={key.id}>
-              <TableCell className="max-w-0 min-w-40">
+            <RecordRow
+              key={key.id}
+              className="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center"
+            >
+              <RecordCell className="md:max-w-0 md:min-w-40">
                 <p className="truncate font-medium">{key.name}</p>
                 <p className="truncate font-mono text-xs text-muted-foreground">
                   {key.prefix}…
                 </p>
-              </TableCell>
-              <TableCell>
+              </RecordCell>
+              <RecordCell className="max-md:col-start-2 max-md:row-start-2 max-md:text-right">
                 <Badge tone="neutral">{roleLabel(key.role)}</Badge>
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(key.createdAt)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(key.lastUsedAt)}
-              </TableCell>
-              <TableCell>
+              </RecordCell>
+              <RecordCell className="whitespace-nowrap text-muted-foreground max-md:col-start-1 max-md:row-start-2 md:max-lg:hidden">
+                <span className="md:hidden">Created </span>
+                <span>{formatDate(key.createdAt)}</span>
+              </RecordCell>
+              <RecordCell className="whitespace-nowrap text-muted-foreground max-md:col-start-1 max-md:row-start-3">
+                <span className="md:hidden">Last used: </span>
+                <span>{formatDate(key.lastUsedAt)}</span>
+              </RecordCell>
+              <RecordCell className="max-md:col-start-2 max-md:row-start-1 max-md:text-right">
                 {key.revokedAt ? (
-                  <Badge tone="danger">Revoked</Badge>
+                  <Badge appearance="dot">Revoked</Badge>
                 ) : (
-                  <Badge tone="success">Active</Badge>
+                  <Badge tone="success" appearance="dot">
+                    Active
+                  </Badge>
                 )}
-              </TableCell>
-              <TableCell className="text-right whitespace-nowrap">
+              </RecordCell>
+              <RecordCell className="text-right whitespace-nowrap max-md:col-start-2 max-md:row-start-3">
                 {key.revokedAt ? null : revokingId === key.id ? (
                   <span
                     role="group"
@@ -247,25 +230,37 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
                     Revoke
                   </Button>
                 )}
-              </TableCell>
-            </TableRow>
+              </RecordCell>
+            </RecordRow>
           ))}
-        </TableBody>
-      </Table>
+        </RecordTable>
+      </div>
     );
   }
 
   return (
-    <Card animate className="w-full gap-0 py-0">
-      {header(state.kind === "ready" ? state.keys.length : undefined)}
-      {notice ? (
-        <p
-          role="alert"
-          className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {notice}
-        </p>
-      ) : null}
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-base font-semibold">
+            API keys
+            {count > 0 ? (
+              <span className="ml-1.5 text-sm font-normal text-muted-foreground tabular-nums">
+                {count}
+              </span>
+            ) : null}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Let another app work in this workspace. It sends the key in the
+            X-Api-Key header.
+          </p>
+        </div>
+        <Button variant="outline" onClick={() => setCreating(true)}>
+          <Plus aria-hidden="true" />
+          Create key
+        </Button>
+      </div>
+      <RecordListNotice>{notice}</RecordListNotice>
       {body}
       <Dialog open={creating} onOpenChange={closeDialog}>
         {created ? (
@@ -322,6 +317,6 @@ export function WorkspaceApiKeys({ workspace }: { workspace: Workspace }) {
           </DialogContent>
         )}
       </Dialog>
-    </Card>
+    </section>
   );
 }

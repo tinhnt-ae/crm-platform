@@ -15,17 +15,27 @@ A component may compose others from its own layer (e.g. `AuthForm` uses `FormFie
 ## Theming and motion
 
 - Colours, radii, shadows and motion come from tokens in `src/app/globals.css`. Use semantic tokens (`bg-primary`, `text-muted-foreground`), never raw colours in components.
-- Animate only `transform` and `opacity`. Entrances and state changes take 150-250 ms with `--motion-out`; `animate-shake` (320 ms) and `animate-shimmer` (looping skeleton pulse) are the only exceptions. Use the shared utilities (`animate-fade-up`, `animate-fade-in`, `animate-shake`, `animate-shimmer`); don't add per-component durations. Animate one or two elements per view.
-- The `prefers-reduced-motion` block in `globals.css` disables movement globally; don't rely on animation to convey state.
+- Colour carries meaning, not decoration: `primary` is for the one main action, the current selection and focus. Everything else is neutral, with borders instead of shadows; only things that float (dialogs, menus, tooltips) have a shadow.
+- Animate only `transform` and `opacity`. Entrances and state changes take 150-250 ms with `--motion-out`, side panels use `--motion-panel`, and an exit is faster than its entrance; `animate-shake` (320 ms) and `animate-shimmer` (looping skeleton pulse) are the only exceptions. Use the shared utilities (`animate-fade-up`, `animate-fade-in`, `animate-pop-in` for a menu growing from its trigger, `animate-shake`, `animate-shimmer`); don't add per-component durations.
+- Don't animate what people do all day: changing route, switching a tab or filter, moving through a list. Nothing scales in from below 0.97.
+- The `prefers-reduced-motion` block in `globals.css` drops movement globally and keeps fades and colour changes; don't rely on animation to convey state.
 - Interactive targets are at least 44 px on forms and standalone buttons (`size="lg"`, `h-11` inputs) and at least 24 px for inline links (`TextLink`), with a visible focus ring.
 - Forms: visible labels, validate on blur and submit (and re-validate on change once an error shows), keep entered values, errors are linked with `aria-describedby`, and the submit button is disabled only while the request is in flight (`loading`).
-- `cn` does not merge conflicting Tailwind classes (it is not `tailwind-merge`). Put colour classes on the variant; never override a base class with a conflicting one (e.g. `border-transparent` vs `border-input`).
+- `cn` merges conflicting Tailwind classes: the later one wins, so a `className` passed to an atom can override its base. Still prefer a variant when an override repeats.
 - Workflow and checklist for agents: the `implement-ui` skill (`.claude/skills/implement-ui/`).
 
 ## App pages and data views
 
-- Signed-in workspace screens use `AppShell` with a `sidebar` (`WorkspaceNav`): a left sidebar on desktop, a scrollable strip under the top bar on narrow screens. Content is left-aligned and `max-w-6xl` by default; data pages (Leads, Customers, Contacts, Deals, Activities) pass `wide` to `AppShell` to use the full width. Never a stack of narrow centred cards.
-- Each workspace section is its own route (`/workspaces/[id]/customers`, `/members`, `/settings`) and `WorkspaceDetail` renders the page header (name and role badge) plus one section.
-- A list of records is a `Card` with `gap-0 py-0`: a toolbar row (`h3` title and count on the left, filter and one primary action on the right), then a `Table`, then pagination. Never a list of `divide-y` text rows.
-- Create and edit forms open in a `Dialog`, not inline. Rename and other rare settings live under Settings, not above the data.
-- Desktop density: toolbar, table and row actions use the default button size (32 px); `size="lg"` stays for forms in dialogs and for auth screens. Status and role use `Badge`.
+Every page follows the rules below. Build a new list from the parts in `molecules/record-list.tsx`, as `organisms/workspace-orders.tsx` does.
+
+- Signed-in workspace screens use `AppShell` with `switcher` (`WorkspaceSwitcher inRail`), `sidebar` (`WorkspaceNav`) and `account` (`AccountLink`): a tinted rail on the left and one white sheet for the content. Below `md` the rail becomes a top bar with a Menu button (`NavMenu`). Content is left-aligned and `max-w-6xl` by default; workspace pages pass `wide` to `AppShell` to use the full width. Never a stack of narrow centred cards.
+- Each workspace section is its own route (`/workspaces/[id]/customers`, `/members`, `/settings`). `WorkspaceDetail` loads the workspace and shows one section; each section draws its own header. The caller's role is under the workspace name in the rail, not repeated on every page.
+- Settings is a stack of sections on the sheet, each with an `h3` and a line between them, never a card per section. A secondary action there is `variant="outline"`.
+- `Card` is only for pages on the tinted background, outside a workspace (Workspaces, Account, signed-out forms): one card per page, nothing nested in it.
+- A list of records is built from `molecules/record-list.tsx` (header, toolbar, notice, table, empty, error, skeleton and pages) and sits directly on the sheet, with no `Card` around it: `h2` title and one primary action, key totals as one line of text where there are any, then tabs (`SegmentedControl variant="underline"`) with search and filters, a `Table`, then pagination. Rows run to the edges of the sheet with `-mx-(--gutter)`, a variable `AppShell` sets.
+- The Deals board uses the same header, totals and filter. Its stages are plain columns divided by a line (no tinted boxes) that scroll sideways when they do not fit; below `md` they stack as groups of rows. Activities are groups of rows under a tinted `h3` band. In both, a click on the card or row opens its edit form in the side panel.
+- Below `md` a table row becomes two or three short lines, never a sideways scroll: `RecordRow` is a grid there, so place each `RecordCell` in it. Changing `display` drops table semantics, so these parts set the `role`s explicitly.
+- Where a record has a detail (orders, tickets), clicking anywhere on its row opens it; the first cell keeps a real button for keyboard and screen reader users, and the open row is `selected`. Where it has none, rows are not clickable and carry icon buttons.
+- One record opens in `DialogContent placement="side"`, so the list stays readable; its edit form stays in that panel. Creating a record uses the default centred dialog. Rename and other rare settings live under Settings, not above the data.
+- Desktop density: toolbar, table and row actions use the default button size (32 px, 40 px below `md`); `size="lg"` stays for forms in dialogs and for auth screens.
+- Status is a coloured dot with its name: `Badge appearance="dot"`, or `"ring"` for something not started. The text always says the status; colour is never the only cue. `appearance="soft"` (the default pill) is for roles and short labels.

@@ -1,11 +1,10 @@
 "use client";
 
-import { AlertCircle, Handshake, Plus } from "lucide-react";
+import { Handshake, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Select } from "@/components/atoms/select";
 import { Skeleton } from "@/components/atoms/skeleton";
@@ -16,6 +15,14 @@ import {
   type DealFormValues,
 } from "@/components/molecules/deal-form";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
+import {
+  FILTER,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListTotals,
+} from "@/components/molecules/record-list";
 import { KanbanColumn } from "@/components/organisms/kanban-column";
 import type { ApiResult } from "@/lib/api/call";
 import { listContacts, listCustomerChoices } from "@/lib/api/contacts";
@@ -40,6 +47,7 @@ import { listMembers } from "@/lib/api/members";
 import { TextLink } from "@/components/atoms/text-link";
 import { canWriteOrders } from "@/lib/api/orders";
 import type { Workspace } from "@/lib/api/workspaces";
+import { cn } from "cn";
 
 type State =
   | { kind: "loading" }
@@ -52,6 +60,13 @@ type Mode =
   | { kind: "edit"; deal: Deal };
 
 const HINT_ID = "deal-keyboard-hint";
+
+/**
+ * Stages side by side from `md`, scrolling when they do not fit; stacked below it. `relative` keeps
+ * the cards' screen reader text inside the scrolling area.
+ */
+const BOARD =
+  "relative -mx-(--gutter) flex flex-1 flex-col md:-mb-5 md:grid md:grid-cols-[repeat(5,minmax(12.5rem,1fr))] md:divide-x md:overflow-x-auto md:px-3";
 
 /**
  * Organism: the deal pipeline of a workspace, full width. Cards move between columns by drag and
@@ -245,25 +260,49 @@ export function WorkspaceDeals({ workspace }: { workspace: Workspace }) {
 
   const board = state.kind === "ready" ? state.board : undefined;
   const dealCount = board?.openCount ?? 0;
-  const subtitle = board
-    ? `${formatMoney(board.openAmount)} open across ${dealCount} ${
-        dealCount === 1 ? "deal" : "deals"
-      } · ${formatMoney(board.wonThisMonthAmount)} won this month`
-    : "Your sales pipeline, from first conversation to won.";
+  const totals = [
+    {
+      label: `open in ${dealCount} ${dealCount === 1 ? "deal" : "deals"}`,
+      value: board ? formatMoney(board.openAmount) : "-",
+    },
+    {
+      label: "won this month",
+      value: board ? formatMoney(board.wonThisMonthAmount) : "-",
+    },
+  ];
   const empty =
     board !== undefined &&
     !owner &&
     board.columns.every((column) => column.count === 0);
   const formOpen = open && mode.kind !== "idle";
 
+  const createButton = writable ? (
+    <Button onClick={() => startCreate()}>
+      <Plus className="size-4" aria-hidden="true" />
+      New deal
+    </Button>
+  ) : undefined;
+
+  if (state.kind === "error") {
+    return (
+      <RecordListError
+        title="Deals"
+        message={state.message}
+        onRetry={() => void load()}
+      />
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h2 className="text-2xl font-semibold tracking-tight">Deals</h2>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
+    <div className="flex flex-1 flex-col">
+      <RecordListHeader title="Deals" action={createButton} />
+      {empty ? null : (
+        <div className="-mx-(--gutter) flex flex-col gap-3 border-b px-(--gutter) pb-3 md:mt-2 md:flex-row md:items-center md:justify-between md:gap-5">
+          {board ? (
+            <RecordListTotals totals={totals} className="md:mt-0" />
+          ) : (
+            <Skeleton className="h-10 w-64 md:h-4" />
+          )}
           <Select
             aria-label="Owner"
             value={owner}
@@ -271,24 +310,18 @@ export function WorkspaceDeals({ workspace }: { workspace: Workspace }) {
               setOwner(e.target.value);
               setNotice(undefined);
             }}
-            className="h-8 w-auto text-sm"
+            className={cn(FILTER, "md:w-48")}
           >
-            <option value="">Owner: Anyone</option>
-            <option value={UNASSIGNED}>Owner: Unassigned</option>
+            <option value="">All owners</option>
+            <option value={UNASSIGNED}>Unassigned</option>
             {(owners ?? []).map((o) => (
               <option key={o.id} value={o.id}>
-                Owner: {o.email}
+                {o.email}
               </option>
             ))}
           </Select>
-          {writable ? (
-            <Button onClick={() => startCreate()}>
-              <Plus className="size-4" aria-hidden="true" />
-              New deal
-            </Button>
-          ) : null}
         </div>
-      </div>
+      )}
       <div aria-live="polite" className="sr-only">
         {announcement}
       </div>
@@ -298,79 +331,42 @@ export function WorkspaceDeals({ workspace }: { workspace: Workspace }) {
           move it to another stage.
         </p>
       ) : null}
-      {notice ? (
-        <p
-          role="alert"
-          className="flex animate-fade-up items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {notice}
-        </p>
-      ) : null}
+      <RecordListNotice>{notice}</RecordListNotice>
       {state.kind === "loading" ? (
-        <div
-          role="status"
-          aria-label="Loading deals"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
-        >
+        <div role="status" aria-label="Loading deals" className={BOARD}>
           {BOARD_STAGES.map((stage) => (
             <div
               key={stage}
-              className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-3"
+              className="flex flex-col gap-2 px-(--gutter) py-3 md:px-3"
             >
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="h-24 w-full rounded-xl" />
-              <Skeleton className="h-24 w-full rounded-xl" />
+              <Skeleton className="h-5 w-28" />
+              <Skeleton className="h-22 w-full rounded-lg" />
+              <Skeleton className="h-22 w-full rounded-lg" />
             </div>
           ))}
         </div>
       ) : null}
-      {state.kind === "error" ? (
-        <Card animate className="w-full max-w-md">
-          <CardContent className="flex flex-col items-start gap-4">
-            <p role="alert" className="flex items-center gap-2 text-sm">
-              <AlertCircle
-                className="size-4 shrink-0 text-destructive"
-                aria-hidden="true"
-              />
-              {state.message}
-            </p>
-            <Button variant="outline" size="lg" onClick={() => void load()}>
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
       {empty ? (
-        <Card animate className="w-full max-w-md">
-          <CardContent className="flex flex-col items-start gap-4">
-            <span
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"
-            >
-              <Handshake className="size-5" />
-            </span>
-            <p className="text-sm text-muted-foreground">
-              {writable
-                ? "No deals yet. Add the first one to start tracking your pipeline and what it is worth."
-                : "No deals yet. Someone who can edit deals needs to add the first one."}
-            </p>
-            {writable ? (
-              <Button size="lg" onClick={() => startCreate()}>
-                New deal
-              </Button>
-            ) : null}
-          </CardContent>
-        </Card>
+        <RecordListEmpty
+          icon={Handshake}
+          title="No deals yet"
+          hint={
+            writable
+              ? "Add the first one to track your pipeline and what it is worth."
+              : "Someone who can edit deals needs to add the first one."
+          }
+          action={createButton}
+        />
       ) : null}
       {board && !empty ? (
-        <div className="grid animate-fade-in grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className={BOARD}>
           {board.columns.map((column) => (
             <KanbanColumn
               key={column.stage}
               column={column}
               writable={writable}
               draggingId={dragging?.id}
+              openId={mode.kind === "edit" && open ? mode.deal.id : undefined}
               over={
                 overStage === column.stage && dragging?.stage !== column.stage
               }
@@ -401,7 +397,13 @@ export function WorkspaceDeals({ workspace }: { workspace: Workspace }) {
           title={
             mode.kind === "edit" ? `Edit ${mode.deal.title}` : "Add a deal"
           }
-          description="A deal belongs to a customer. Only the title and customer are required."
+          placement={mode.kind === "edit" ? "side" : "center"}
+          className={mode.kind === "edit" ? "max-w-xl" : undefined}
+          description={
+            mode.kind === "edit"
+              ? undefined
+              : "A deal belongs to a customer. Only the title and customer are required."
+          }
         >
           {mode.kind === "create" ? (
             <DealForm

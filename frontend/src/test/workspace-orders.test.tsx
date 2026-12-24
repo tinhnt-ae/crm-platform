@@ -85,7 +85,7 @@ const workspace = (role: Role): Workspace => ({
 const renderAs = async (role: Role, items: Order[]) => {
   api.listOrders.mockResolvedValue(page(items));
   render(<WorkspaceOrders workspace={workspace(role)} />);
-  await screen.findByText(/in Acme/);
+  await screen.findByRole("group", { name: "Order status" });
 };
 
 const lastFilters = () => api.listOrders.mock.calls.at(-1)![1];
@@ -191,6 +191,22 @@ describe("WorkspaceOrders", () => {
     api.listOrders.mockResolvedValue(page([order(1001)]));
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("#1001")).toBeInTheDocument();
+  });
+
+  it("opens an order from anywhere on its row and marks that row while it is open", async () => {
+    await renderAs("SALES", [
+      order(1001),
+      order(1002, { customerName: "Initech" }),
+    ]);
+    const row = screen.getByText("Initech").closest("tr")!;
+    fireEvent.click(screen.getByText("Initech"));
+    const dialog = await screen.findByRole("dialog", { name: "Order #1002" });
+    expect(row).toHaveAttribute("data-selected", "true");
+    expect(
+      within(dialog).getByRole("list", { name: "Order items" }),
+    ).toHaveTextContent("Chair2 × $12.75$25.50");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(row).not.toHaveAttribute("data-selected"));
   });
 
   it("moves a draft to paid from the detail and refreshes the list", async () => {

@@ -1,38 +1,37 @@
 "use client";
 
-import {
-  AlertCircle,
-  CircleCheck,
-  Clock,
-  Plus,
-  ShoppingBag,
-  TrendingUp,
-} from "lucide-react";
+import { Plus, ShoppingBag } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "cn";
 
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Input } from "@/components/atoms/input";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
 import { Select } from "@/components/atoms/select";
-import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import {
   OrderForm,
   type OrderCustomerChoice,
 } from "@/components/molecules/order-form";
+import {
+  FILTER,
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListPages,
+  RecordListSkeleton,
+  RecordListToolbar,
+  RecordListTotals,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import { OrderDetail } from "@/components/organisms/order-detail";
-import { ORDER_STATUS_TONE } from "@/components/organisms/order-tones";
+import { ORDER_STATUS_BADGE } from "@/components/organisms/order-tones";
 import type { ApiResult } from "@/lib/api/call";
 import { listCustomerChoices, type CustomerChoice } from "@/lib/api/contacts";
 import { formatMoney } from "@/lib/api/deals";
@@ -70,9 +69,10 @@ type Mode =
 type StatusTab = "ALL" | OrderStatus;
 
 /**
- * Organism: the orders of a workspace with a totals strip, status tabs, search and a customer filter.
- * A row opens the order; create and edit use a dialog. Write controls are a convenience for roles that
- * may write; the backend enforces every action, so a refused one just reports the error.
+ * Organism: the orders of a workspace with its totals, status tabs, search and a customer filter. A row
+ * opens the order in a side panel, where a draft is also edited; a new order uses a dialog. Write
+ * controls are a convenience for roles that may write; the backend enforces every action, so a refused
+ * one just reports the error.
  */
 export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
   const router = useRouter();
@@ -254,65 +254,26 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
     setOpen(true);
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>All orders</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
-    return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading orders"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex items-center gap-4 px-4 py-4">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-40 max-w-full" />
-              <Skeleton className="ml-auto hidden h-4 w-24 md:block" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
+    return <RecordListSkeleton title="Orders" label="Loading orders" totals />;
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Orders"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
   const { items, total, counts } = state.data;
-  const lastPage = Math.max(0, Math.ceil(total / ORDERS_PAGE_SIZE) - 1);
   const filtered = customerId !== "" || search !== "";
   const dialogOpen =
     open && mode.kind !== "idle" && (mode.kind === "create" || !!current);
 
-  const title =
+  const dialogTitle =
     mode.kind === "create"
       ? "New order"
       : mode.kind === "edit"
@@ -321,55 +282,37 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
           ? `Order ${orderNumber(current)}`
           : "Order";
 
-  const kpis = [
+  const createButton = writable ? (
+    <Button onClick={() => startCreate()}>
+      <Plus aria-hidden="true" />
+      New order
+    </Button>
+  ) : undefined;
+
+  const totals = [
     {
-      label: "Revenue this month",
-      icon: TrendingUp,
+      label: "revenue this month",
       value: summary ? formatMoney(summary.revenueThisMonth) : "-",
     },
     {
-      label: "Awaiting payment",
-      icon: Clock,
+      label: "awaiting payment",
       value: summary ? formatMoney(summary.awaitingPayment) : "-",
     },
     {
-      label: "Fulfilled this month",
-      icon: CircleCheck,
+      label: "fulfilled this month",
       value: summary ? String(summary.fulfilledThisMonth) : "-",
     },
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {kpis.map(({ label, icon: Icon, value }) => (
-          <Card key={label} animate className="gap-1 px-4 py-4">
-            <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </dt>
-            <dd className="text-2xl font-semibold tracking-tight tabular-nums">
-              {value}
-            </dd>
-          </Card>
-        ))}
-      </dl>
-      <Card animate className="w-full gap-0 py-0" aria-busy={refreshing}>
-        <div className="flex flex-wrap items-center gap-3 border-b p-4">
-          {heading(
-            `${counts.all} ${counts.all === 1 ? "order" : "orders"} in ${workspace.name}`,
-          )}
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            {writable ? (
-              <Button onClick={() => startCreate()}>
-                <Plus aria-hidden="true" />
-                New order
-              </Button>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 border-b p-4">
+    <div className="flex flex-1 flex-col" aria-busy={refreshing}>
+      <RecordListHeader title="Orders" action={createButton} />
+      <RecordListTotals totals={totals} />
+      <RecordListToolbar
+        beside="xl"
+        tabs={
           <SegmentedControl
+            variant="underline"
             label="Order status"
             value={tab}
             options={[
@@ -389,212 +332,183 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
             ]}
             onChange={(next) => narrow(() => setTab(next))}
           />
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            <Input
-              type="search"
-              aria-label="Search orders"
-              placeholder="Search by order number"
-              className="h-8 w-52 text-sm"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-            />
-            <Select
-              aria-label="Filter by customer"
-              className="h-8 w-44 text-sm"
-              value={customerId}
-              onChange={(e) => narrow(() => setCustomerId(e.target.value))}
-            >
-              <option value="">All customers</option>
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-        {notice ? (
-          <p
-            role="alert"
-            className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          >
-            {notice}
-          </p>
-        ) : null}
-        <Dialog
-          open={dialogOpen}
-          onOpenChange={setOpen}
-          onOpenChangeComplete={(isOpen) => {
-            if (!isOpen) {
-              setMode({ kind: "idle" });
-              setCurrent(undefined);
-            }
-          }}
+        }
+      >
+        <Input
+          type="search"
+          aria-label="Search orders"
+          placeholder="Order number"
+          className={cn(FILTER, "md:w-52")}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+        <Select
+          aria-label="Filter by customer"
+          className={cn(FILTER, "md:w-44")}
+          value={customerId}
+          onChange={(e) => narrow(() => setCustomerId(e.target.value))}
         >
-          <DialogContent
-            title={title}
-            className={mode.kind === "idle" ? undefined : "max-w-3xl"}
-            description={
-              mode.kind === "create"
-                ? "Pick the customer and add what they ordered. Totals are worked out for you."
-                : mode.kind === "view" && current
-                  ? `${current.customerName ?? "Customer"} · ${current.itemCount} ${current.itemCount === 1 ? "item" : "items"}`
+          <option value="">All customers</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </RecordListToolbar>
+      <RecordListNotice>{notice}</RecordListNotice>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={setOpen}
+        onOpenChangeComplete={(isOpen) => {
+          if (!isOpen) {
+            setMode({ kind: "idle" });
+            setCurrent(undefined);
+          }
+        }}
+      >
+        <DialogContent
+          title={dialogTitle}
+          placement={mode.kind === "create" ? "center" : "side"}
+          className={
+            mode.kind === "create"
+              ? "max-w-3xl"
+              : mode.kind === "edit"
+                ? "max-w-xl"
+                : undefined
+          }
+          description={
+            mode.kind === "create"
+              ? "Pick the customer and add what they ordered. Totals are worked out for you."
+              : mode.kind === "view" && current
+                ? (current.customerName ?? "Customer")
+                : undefined
+          }
+        >
+          {mode.kind === "create" ? (
+            <OrderForm
+              label="New order"
+              submitLabel="Create order"
+              customers={customerChoices}
+              dealId={mode.dealId}
+              initial={
+                mode.customerId
+                  ? { customerId: mode.customerId, items: [] }
                   : undefined
-            }
-          >
-            {mode.kind === "create" ? (
-              <OrderForm
-                label="New order"
-                submitLabel="Create order"
-                customers={customerChoices}
-                dealId={mode.dealId}
-                initial={
-                  mode.customerId
-                    ? { customerId: mode.customerId, items: [] }
-                    : undefined
-                }
-                onSubmit={save}
-                onCancel={() => setOpen(false)}
-              />
-            ) : null}
-            {mode.kind === "edit" && current ? (
-              <OrderForm
-                key={current.id}
-                label="Edit order"
-                customerLocked={current.dealId != null}
-                submitLabel="Save order"
-                customers={customerChoices}
-                initial={{
-                  customerId: current.customerId,
-                  notes: current.notes,
-                  items: current.items,
-                }}
-                onSubmit={save}
-                onArchive={archive}
-                onCancel={() => setMode({ kind: "view", id: current.id })}
-              />
-            ) : null}
-            {mode.kind === "view" && current ? (
-              <OrderDetail
-                key={current.id}
-                workspaceId={workspace.id}
-                order={current}
-                writable={writable}
-                onChanged={(updated) => {
-                  setCurrent(updated);
-                  void loadSummary();
-                  void load(true);
-                }}
-                onEdit={() => setMode({ kind: "edit", id: current.id })}
-                onUnauthorized={() => router.replace("/login")}
-              />
-            ) : null}
-          </DialogContent>
-        </Dialog>
-        {items.length === 0 ? (
-          <div
-            role="status"
-            className="flex flex-col items-center gap-3 px-4 py-14 text-center"
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground"
+              }
+              onSubmit={save}
+              onCancel={() => setOpen(false)}
+            />
+          ) : null}
+          {mode.kind === "edit" && current ? (
+            <OrderForm
+              key={current.id}
+              label="Edit order"
+              customerLocked={current.dealId != null}
+              submitLabel="Save order"
+              customers={customerChoices}
+              initial={{
+                customerId: current.customerId,
+                notes: current.notes,
+                items: current.items,
+              }}
+              onSubmit={save}
+              onArchive={archive}
+              onCancel={() => setMode({ kind: "view", id: current.id })}
+            />
+          ) : null}
+          {mode.kind === "view" && current ? (
+            <OrderDetail
+              key={current.id}
+              workspaceId={workspace.id}
+              order={current}
+              writable={writable}
+              onChanged={(updated) => {
+                setCurrent(updated);
+                void loadSummary();
+                void load(true);
+              }}
+              onEdit={() => setMode({ kind: "edit", id: current.id })}
+              onUnauthorized={() => router.replace("/login")}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      {items.length === 0 ? (
+        <RecordListEmpty
+          icon={ShoppingBag}
+          title={
+            filtered || tab !== "ALL" ? "No matching orders" : "No orders yet"
+          }
+          hint={
+            filtered || tab !== "ALL"
+              ? "Try a different search, filter or status."
+              : "Create an order when a customer buys something, or after you win a deal."
+          }
+          action={
+            !filtered && tab === "ALL" && writable ? createButton : undefined
+          }
+        />
+      ) : (
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Order</RecordHead>
+              <RecordHead>Customer</RecordHead>
+              <RecordHead>Items</RecordHead>
+              <RecordHead>Status</RecordHead>
+              <RecordHead className="md:max-lg:hidden">Date</RecordHead>
+              <RecordHead className="text-right">Total</RecordHead>
+            </>
+          }
+        >
+          {items.map((order) => (
+            <RecordRow
+              key={order.id}
+              selected={dialogOpen && current?.id === order.id}
+              className="cursor-pointer max-md:grid-cols-[auto_1fr_auto] max-md:items-baseline"
+              // The whole row is a pointer target; the number button inside is the keyboard one.
+              onClick={() => view(order)}
             >
-              <ShoppingBag className="size-5" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <p className="text-base font-medium">
-                {filtered || tab !== "ALL"
-                  ? "No matching orders"
-                  : "No orders yet"}
-              </p>
-              <p className="max-w-xs text-sm text-muted-foreground">
-                {filtered || tab !== "ALL"
-                  ? "Try a different search, filter or status."
-                  : "Create an order when a customer buys something, or after you win a deal."}
-              </p>
-            </div>
-            {!filtered && tab === "ALL" && writable ? (
-              <Button onClick={() => startCreate()}>
-                <Plus aria-hidden="true" />
-                New order
-              </Button>
-            ) : null}
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Order</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead className="hidden md:table-cell">Items</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden lg:table-cell">Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => view(order)}
-                      className="rounded font-mono text-muted-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      {orderNumber(order)}
-                    </button>
-                  </TableCell>
-                  <TableCell className="max-w-0 min-w-32 truncate font-medium">
-                    {order.customerName}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatMoney(order.total)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge tone={ORDER_STATUS_TONE[order.status]}>
-                      {orderStatusLabel(order.status)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground lg:table-cell">
-                    {formatOrderDate(order.createdAt)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-        {items.length > 0 ? (
-          <nav
-            aria-label="Order pages"
-            className="flex items-center justify-between gap-3 border-t px-4 py-3"
-          >
-            <span className="text-sm text-muted-foreground">
-              Showing {page * ORDERS_PAGE_SIZE + 1}-
-              {page * ORDERS_PAGE_SIZE + items.length} of {total}
-            </span>
-            <span className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                disabled={page >= lastPage}
-                onClick={() => setPage(page + 1)}
-              >
-                Next
-              </Button>
-            </span>
-          </nav>
-        ) : null}
-      </Card>
+              <RecordCell className="max-md:col-start-1 max-md:row-start-2">
+                <button
+                  type="button"
+                  className="rounded text-muted-foreground tabular-nums outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-md:text-[13px]"
+                >
+                  {orderNumber(order)}
+                </button>
+              </RecordCell>
+              <RecordCell className="truncate font-medium max-md:col-span-2 max-md:row-start-1 md:max-w-0 md:min-w-32">
+                {order.customerName}
+              </RecordCell>
+              <RecordCell className="max-md:col-start-2 max-md:row-start-2 max-md:text-[13px] max-md:text-muted-foreground">
+                {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+              </RecordCell>
+              <RecordCell className="max-md:col-start-3 max-md:row-start-2 max-md:justify-self-end">
+                <Badge {...ORDER_STATUS_BADGE[order.status]}>
+                  {orderStatusLabel(order.status)}
+                </Badge>
+              </RecordCell>
+              <RecordCell className="text-muted-foreground max-lg:hidden">
+                {formatOrderDate(order.createdAt)}
+              </RecordCell>
+              <RecordCell className="text-right font-medium tabular-nums max-md:col-start-3 max-md:row-start-1">
+                {formatMoney(order.total)}
+              </RecordCell>
+            </RecordRow>
+          ))}
+        </RecordTable>
+      )}
+      {items.length > 0 ? (
+        <RecordListPages
+          label="Order pages"
+          page={page}
+          pageSize={ORDERS_PAGE_SIZE}
+          count={items.length}
+          total={total}
+          onPage={setPage}
+        />
+      ) : null}
     </div>
   );
 }

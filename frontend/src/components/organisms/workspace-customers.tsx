@@ -1,23 +1,26 @@
 "use client";
 
-import { AlertCircle, Archive, Pencil, Plus, Users } from "lucide-react";
+import { Archive, Pencil, Plus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
-import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import { CustomerForm } from "@/components/molecules/customer-form";
+import {
+  RecordCell,
+  RecordHead,
+  RecordListEmpty,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListPages,
+  RecordListSkeleton,
+  RecordListToolbar,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import type { ApiResult } from "@/lib/api/call";
 import {
   archiveCustomer,
@@ -114,6 +117,11 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
     setBusyId(undefined);
   }
 
+  function startCreate() {
+    setMode({ kind: "create" });
+    setOpen(true);
+  }
+
   function chooseStatus(next: CustomerStatus) {
     setStatus(next);
     setPage(0);
@@ -123,101 +131,57 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
     setNotice(undefined);
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>All customers</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
-    return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading customers"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex items-center gap-4 px-4 py-4">
-              <Skeleton className="h-4 w-40 max-w-full" />
-              <Skeleton className="hidden h-4 w-32 md:block" />
-              <Skeleton className="ml-auto hidden h-4 w-48 lg:block" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    );
+    return <RecordListSkeleton title="Customers" label="Loading customers" />;
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Customers"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
   const { items, total } = state.data;
-  const lastPage = Math.max(0, Math.ceil(total / CUSTOMERS_PAGE_SIZE) - 1);
   const editing =
     mode.kind === "edit" ? items.find((c) => c.id === mode.id) : undefined;
   const formOpen = open && (mode.kind === "create" || !!editing);
 
+  const createButton = writable ? (
+    <Button onClick={startCreate}>
+      <Plus aria-hidden="true" />
+      Add customer
+    </Button>
+  ) : undefined;
+  // The backend counts the status being shown only.
+  const countOf = (option: CustomerStatus) =>
+    option === status ? total : undefined;
+
   return (
-    <Card animate className="w-full gap-0 py-0">
-      <div className="flex flex-wrap items-center gap-3 border-b p-4">
-        {heading(
-          `${total} ${status === "ACTIVE" ? "active" : "archived"} ${total === 1 ? "customer" : "customers"} in ${workspace.name}`,
-        )}
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+    <div className="flex flex-1 flex-col">
+      <RecordListHeader title="Customers" action={createButton} />
+      <RecordListToolbar
+        tabs={
           <SegmentedControl
+            variant="underline"
             label="Customer status"
             value={status}
             options={[
-              { value: "ACTIVE", label: "Active" },
-              { value: "ARCHIVED", label: "Archived" },
+              { value: "ACTIVE", label: "Active", count: countOf("ACTIVE") },
+              {
+                value: "ARCHIVED",
+                label: "Archived",
+                count: countOf("ARCHIVED"),
+              },
             ]}
             onChange={chooseStatus}
           />
-          {writable ? (
-            <Button
-              onClick={() => {
-                setMode({ kind: "create" });
-                setOpen(true);
-              }}
-            >
-              <Plus aria-hidden="true" />
-              Add customer
-            </Button>
-          ) : null}
-        </div>
-      </div>
-      {notice ? (
-        <p
-          role="alert"
-          className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {notice}
-        </p>
-      ) : null}
+        }
+      />
+      <RecordListNotice>{notice}</RecordListNotice>
       <Dialog
         open={formOpen}
         onOpenChange={setOpen}
@@ -254,101 +218,61 @@ export function WorkspaceCustomers({ workspace }: { workspace: Workspace }) {
         </DialogContent>
       </Dialog>
       {items.length === 0 ? (
-        <div
-          role="status"
-          className="flex flex-col items-center gap-3 px-4 py-14 text-center"
+        <RecordListEmpty
+          icon={Users}
+          title={
+            status === "ACTIVE" ? "No customers yet" : "No archived customers"
+          }
+          hint={
+            status === "ACTIVE"
+              ? "Add your first customer so deals, tickets and orders have someone to belong to."
+              : "Archived customers appear here. Archiving frees a slot against the plan limit."
+          }
+          action={status === "ACTIVE" && writable ? createButton : undefined}
+        />
+      ) : (
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Customer</RecordHead>
+              <RecordHead>Company</RecordHead>
+              <RecordHead className="max-lg:hidden">Phone</RecordHead>
+              <RecordHead className="max-xl:hidden">Added</RecordHead>
+              <RecordHead className="w-24 text-right">
+                <span className="sr-only">Actions</span>
+              </RecordHead>
+            </>
+          }
         >
-          <span
-            aria-hidden="true"
-            className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground"
-          >
-            <Users className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <p className="text-base font-medium">
-              {status === "ACTIVE"
-                ? "No customers yet"
-                : "No archived customers"}
-            </p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {status === "ACTIVE"
-                ? "Add your first customer so deals, tickets and orders have someone to belong to."
-                : "Archived customers appear here. Archiving frees a slot against the plan limit."}
-            </p>
-          </div>
-          {status === "ACTIVE" && writable ? (
-            <Button
-              onClick={() => {
-                setMode({ kind: "create" });
+          {items.map((customer) => (
+            <CustomerRow
+              key={customer.id}
+              customer={customer}
+              writable={writable && customer.status === "ACTIVE"}
+              busy={busyId === customer.id}
+              confirming={archivingId === customer.id}
+              onEdit={() => {
+                setMode({ kind: "edit", id: customer.id });
                 setOpen(true);
               }}
-            >
-              <Plus aria-hidden="true" />
-              Add customer
-            </Button>
-          ) : null}
-        </div>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Customer</TableHead>
-              <TableHead className="hidden md:table-cell">Company</TableHead>
-              <TableHead className="hidden lg:table-cell">Phone</TableHead>
-              <TableHead className="hidden xl:table-cell">Added</TableHead>
-              <TableHead className="w-24 text-right">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((customer) => (
-              <CustomerRow
-                key={customer.id}
-                customer={customer}
-                writable={writable && customer.status === "ACTIVE"}
-                busy={busyId === customer.id}
-                confirming={archivingId === customer.id}
-                onEdit={() => {
-                  setMode({ kind: "edit", id: customer.id });
-                  setOpen(true);
-                }}
-                onAskArchive={() => setArchivingId(customer.id)}
-                onCancelArchive={() => setArchivingId(undefined)}
-                onArchive={() => void archive(customer.id)}
-              />
-            ))}
-          </TableBody>
-        </Table>
+              onAskArchive={() => setArchivingId(customer.id)}
+              onCancelArchive={() => setArchivingId(undefined)}
+              onArchive={() => void archive(customer.id)}
+            />
+          ))}
+        </RecordTable>
       )}
       {items.length > 0 ? (
-        <nav
-          aria-label="Customer pages"
-          className="flex items-center justify-between gap-3 border-t px-4 py-3"
-        >
-          <span className="text-sm text-muted-foreground">
-            Showing {page * CUSTOMERS_PAGE_SIZE + 1}-
-            {page * CUSTOMERS_PAGE_SIZE + items.length} of {total}
-          </span>
-          <span className="flex gap-2">
-            <Button
-              variant="outline"
-              disabled={page === 0}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              disabled={page >= lastPage}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </span>
-        </nav>
+        <RecordListPages
+          label="Customer pages"
+          page={page}
+          pageSize={CUSTOMERS_PAGE_SIZE}
+          count={items.length}
+          total={total}
+          onPage={setPage}
+        />
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -377,23 +301,23 @@ function CustomerRow({
 }: CustomerRowProps) {
   const muted = <span className="text-muted-foreground">-</span>;
   return (
-    <TableRow>
-      <TableCell className="max-w-0 min-w-40">
+    <RecordRow className="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center">
+      <RecordCell className="md:max-w-0 md:min-w-40">
         <p className="truncate font-medium">{customer.name}</p>
         {customer.email ? (
           <p className="truncate text-muted-foreground">{customer.email}</p>
         ) : null}
-      </TableCell>
-      <TableCell className="hidden md:table-cell">
+      </RecordCell>
+      <RecordCell className="max-md:hidden">
         {customer.company || muted}
-      </TableCell>
-      <TableCell className="hidden lg:table-cell">
+      </RecordCell>
+      <RecordCell className="max-lg:hidden">
         {customer.phone || muted}
-      </TableCell>
-      <TableCell className="hidden text-muted-foreground xl:table-cell">
+      </RecordCell>
+      <RecordCell className="text-muted-foreground max-xl:hidden">
         {dateFormat.format(new Date(customer.createdAt))}
-      </TableCell>
-      <TableCell className="text-right">
+      </RecordCell>
+      <RecordCell className="text-right max-md:col-start-2 max-md:row-start-1 md:py-1">
         {writable ? (
           confirming ? (
             <span
@@ -409,7 +333,7 @@ function CustomerRow({
               </Button>
             </span>
           ) : (
-            <span className="inline-flex items-center">
+            <span className="-mr-2 inline-flex items-center align-middle">
               <Button
                 variant="ghost"
                 size="icon"
@@ -430,7 +354,7 @@ function CustomerRow({
             </span>
           )
         ) : null}
-      </TableCell>
-    </TableRow>
+      </RecordCell>
+    </RecordRow>
   );
 }

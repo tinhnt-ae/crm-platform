@@ -1,4 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { WorkspaceNav } from "@/components/organisms/workspace-nav";
@@ -98,16 +104,47 @@ describe("AppShell with a sidebar", () => {
     expect(screen.getByRole("main")).not.toHaveClass("max-w-6xl");
   });
 
-  it("places the section navigation and the content in the page", () => {
+  it("places the content, the switcher, the navigation and the account link in the page once", () => {
     render(
-      <AppShell title="CRM Platform" sidebar={<nav aria-label="Sections" />}>
+      <AppShell
+        title="CRM Platform"
+        switcher={<button type="button">Acme</button>}
+        sidebar={<nav aria-label="Sections" />}
+        account={<a href="/account">Account</a>}
+      >
         <p>content</p>
       </AppShell>,
     );
     expect(screen.getByText("content")).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("navigation", { name: "Sections" }),
-    ).toHaveLength(2);
     expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "CRM Platform" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Acme" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: "Sections" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Account" })).toBeInTheDocument();
+  });
+
+  it("opens the navigation from the Menu button and closes it when a link is followed", async () => {
+    render(
+      <AppShell
+        title="CRM Platform"
+        sidebar={
+          <nav aria-label="Sections">
+            <a href="#leads">Leads</a>
+          </nav>
+        }
+      >
+        <p>content</p>
+      </AppShell>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = await screen.findByRole("dialog", { name: "Menu" });
+    fireEvent.click(within(menu).getByRole("link", { name: "Leads" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 });

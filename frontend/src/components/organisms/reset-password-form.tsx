@@ -16,8 +16,8 @@ export function ResetPasswordForm() {
 
   if (done) {
     return (
-      <Card animate className="mx-auto w-full max-w-md">
-        <CardContent role="status" className="flex flex-col gap-3 text-center">
+      <Card className="w-full">
+        <CardContent role="status" className="flex flex-col items-start gap-3">
           <p>Password updated.</p>
           <TextLink href="/login">Log in</TextLink>
         </CardContent>

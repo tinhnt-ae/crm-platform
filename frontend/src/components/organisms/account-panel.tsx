@@ -5,12 +5,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
 import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
+import { Avatar } from "@/components/atoms/avatar";
+import { Card } from "@/components/atoms/card";
 import { currentUser, logout } from "@/lib/api/auth";
 
 /** Organism: shows the signed-in user (from /api/me) and a logout button. Redirects to login if unauthenticated. */
@@ -30,19 +26,12 @@ export function AccountPanel() {
   }, [router]);
 
   return (
-    <Card animate className="mx-auto w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Your account</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <h2 className="text-xl font-semibold tracking-tight">Your account</h2>
+      <Card className="flex-row flex-wrap items-center justify-between gap-4 px-5 py-4">
         {email ? (
-          <div className="flex animate-fade-in items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-base font-semibold text-accent-foreground uppercase"
-            >
-              {email.charAt(0)}
-            </span>
+          <div className="flex min-w-0 animate-fade-in items-center gap-3">
+            <Avatar name={email} className="size-10 text-base" />
             <p className="min-w-0 text-sm">
               <span className="block text-muted-foreground">Signed in as</span>
               <span className="block truncate font-medium">{email}</span>
@@ -52,7 +41,7 @@ export function AccountPanel() {
           <div
             role="status"
             aria-label="Loading your account"
-            className="flex items-center gap-3"
+            className="flex flex-1 items-center gap-3"
           >
             <Skeleton className="size-10 rounded-full" />
             <div className="flex flex-1 flex-col gap-2">
@@ -64,6 +53,7 @@ export function AccountPanel() {
         <Button
           variant="outline"
           size="lg"
+          className="max-sm:w-full"
           loading={loggingOut}
           onClick={async () => {
             setLoggingOut(true);
@@ -74,7 +64,7 @@ export function AccountPanel() {
         >
           Log out
         </Button>
-      </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }

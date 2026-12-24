@@ -1,24 +1,26 @@
 "use client";
 
-import { AlertCircle, UserMinus, UserPlus } from "lucide-react";
+import { UserMinus, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
-import { Card, CardContent, CardTitle } from "@/components/atoms/card";
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
 import { Select } from "@/components/atoms/select";
 import { Skeleton } from "@/components/atoms/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/atoms/table";
 import { MemberAddForm } from "@/components/molecules/member-add-form";
+import {
+  RecordCell,
+  RecordHead,
+  RecordListError,
+  RecordListHeader,
+  RecordListNotice,
+  RecordListTotals,
+  RecordRow,
+  RecordTable,
+} from "@/components/molecules/record-list";
 import { currentUser } from "@/lib/api/auth";
 import type { ApiResult } from "@/lib/api/call";
 import {
@@ -125,54 +127,35 @@ export function WorkspaceMembers({
     else setNotice(memberErrorMessage(result));
   }
 
-  const heading = (subtitle?: string) => (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <CardTitle className="text-base">
-        <h3>Members</h3>
-      </CardTitle>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
-    </div>
-  );
-
   if (state.kind === "loading") {
     return (
-      <Card className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <div
-          role="status"
-          aria-label="Loading members"
-          className="flex flex-col divide-y"
-        >
-          {[0, 1, 2].map((row) => (
-            <div key={row} className="flex items-center gap-3 px-4 py-4">
-              <Skeleton className="size-8 rounded-full" />
-              <Skeleton className="h-4 w-56 max-w-full" />
-            </div>
-          ))}
+      <div className="flex flex-col">
+        <RecordListHeader title="Members" />
+        <div role="status" aria-label="Loading members">
+          <Skeleton className="mt-1 h-4 w-20" />
+          <div className="-mx-(--gutter) mt-3 flex flex-col divide-y border-t">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="flex h-14 items-center gap-3 px-(--gutter)"
+              >
+                <Skeleton className="size-8 rounded-full" />
+                <Skeleton className="h-4 w-56 max-w-full" />
+              </div>
+            ))}
+          </div>
         </div>
-      </Card>
+      </div>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex items-center gap-3 border-b p-4">{heading()}</div>
-        <CardContent className="flex flex-col items-start gap-4 p-4">
-          <p role="alert" className="flex items-center gap-2 text-sm">
-            <AlertCircle
-              className="size-4 shrink-0 text-destructive"
-              aria-hidden="true"
-            />
-            {state.message}
-          </p>
-          <Button variant="outline" onClick={() => void load()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
+      <RecordListError
+        title="Members"
+        message={state.message}
+        onRetry={() => void load()}
+      />
     );
   }
 
@@ -180,126 +163,124 @@ export function WorkspaceMembers({
   const addable = rolesYouCanAdd(workspace.role);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card animate className="w-full gap-0 py-0">
-        <div className="flex flex-wrap items-center gap-3 border-b p-4">
-          {heading(
-            `${members.length} ${members.length === 1 ? "person" : "people"} in ${workspace.name}`,
-          )}
-          {addable.length > 0 ? (
-            <Button className="ml-auto" onClick={() => setInviting(true)}>
+    <div className="flex flex-col">
+      <RecordListHeader
+        title="Members"
+        action={
+          addable.length > 0 ? (
+            <Button onClick={() => setInviting(true)}>
               <UserPlus aria-hidden="true" />
               Add member
             </Button>
-          ) : null}
-        </div>
-        {notice ? (
-          <p
-            role="alert"
-            className="animate-fade-up m-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          >
-            {notice}
-          </p>
-        ) : null}
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>Member</TableHead>
-              <TableHead className="w-36">Role</TableHead>
-              <TableHead className="w-24 text-right">
+          ) : undefined
+        }
+      />
+      <RecordListTotals
+        totals={[
+          {
+            label: members.length === 1 ? "person" : "people",
+            value: String(members.length),
+          },
+        ]}
+      />
+      <RecordListNotice>{notice}</RecordListNotice>
+      <div className="-mx-(--gutter) mt-3 border-y px-(--gutter)">
+        <RecordTable
+          head={
+            <>
+              <RecordHead>Member</RecordHead>
+              <RecordHead className="w-48">Role</RecordHead>
+              <RecordHead className="w-48 text-right">
                 <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {members.map((member) => {
-              const self = member.userId === meId;
-              const { permissions } = member;
-              return (
-                <TableRow key={member.userId}>
-                  <TableCell className="max-w-0 min-w-36">
-                    <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground uppercase"
-                      >
-                        {member.email.charAt(0)}
-                      </span>
-                      <p className="min-w-0 truncate font-medium">
-                        {member.email}
-                        {self ? (
-                          <span className="font-normal text-muted-foreground">
-                            {" "}
-                            (you)
-                          </span>
-                        ) : null}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {permissions.canChangeRole ? (
-                      <Select
-                        aria-label={`Role for ${member.email}`}
-                        className="h-8 w-32 text-sm"
-                        value={member.role}
-                        disabled={busyId === member.userId}
-                        onChange={(e) =>
-                          void changeRole(
-                            member.userId,
-                            e.target.value as MemberRole,
-                          )
-                        }
-                      >
-                        {permissions.assignableRoles.map((role) => (
-                          <option key={role} value={role}>
-                            {roleLabel(role)}
-                          </option>
-                        ))}
-                      </Select>
-                    ) : (
-                      <Badge tone="neutral">{roleLabel(member.role)}</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {permissions.canRemove && !self ? (
-                      removingId === member.userId ? (
-                        <span
-                          role="group"
-                          aria-label={`Confirm removing ${member.email}`}
-                          className="inline-flex items-center gap-2"
-                        >
-                          <Button
-                            variant="destructive"
-                            loading={busyId === member.userId}
-                            onClick={() => void remove(member.userId)}
-                          >
-                            Remove
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => setRemovingId(undefined)}
-                          >
-                            Cancel
-                          </Button>
+              </RecordHead>
+            </>
+          }
+        >
+          {members.map((member) => {
+            const self = member.userId === meId;
+            const { permissions } = member;
+            return (
+              <RecordRow
+                key={member.userId}
+                className="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center"
+              >
+                <RecordCell className="max-md:col-span-2 md:max-w-0">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={member.email} />
+                    <p className="min-w-0 truncate font-medium">
+                      {member.email}
+                      {self ? (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          (you)
                         </span>
-                      ) : (
+                      ) : null}
+                    </p>
+                  </div>
+                </RecordCell>
+                <RecordCell className="max-md:pl-11">
+                  {permissions.canChangeRole ? (
+                    <Select
+                      aria-label={`Role for ${member.email}`}
+                      className="h-8 w-32 text-sm max-md:h-10"
+                      value={member.role}
+                      disabled={busyId === member.userId}
+                      onChange={(e) =>
+                        void changeRole(
+                          member.userId,
+                          e.target.value as MemberRole,
+                        )
+                      }
+                    >
+                      {permissions.assignableRoles.map((role) => (
+                        <option key={role} value={role}>
+                          {roleLabel(role)}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <Badge tone="neutral">{roleLabel(member.role)}</Badge>
+                  )}
+                </RecordCell>
+                <RecordCell className="text-right">
+                  {permissions.canRemove && !self ? (
+                    removingId === member.userId ? (
+                      <span
+                        role="group"
+                        aria-label={`Confirm removing ${member.email}`}
+                        className="inline-flex items-center gap-2"
+                      >
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove ${member.email}`}
-                          onClick={() => setRemovingId(member.userId)}
+                          variant="destructive"
+                          loading={busyId === member.userId}
+                          onClick={() => void remove(member.userId)}
                         >
-                          <UserMinus />
+                          Remove
                         </Button>
-                      )
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </Card>
+                        <Button
+                          variant="outline"
+                          onClick={() => setRemovingId(undefined)}
+                        >
+                          Cancel
+                        </Button>
+                      </span>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove ${member.email}`}
+                        onClick={() => setRemovingId(member.userId)}
+                      >
+                        <UserMinus />
+                      </Button>
+                    )
+                  ) : null}
+                </RecordCell>
+              </RecordRow>
+            );
+          })}
+        </RecordTable>
+      </div>
       {addable.length > 0 ? (
         <Dialog open={inviting} onOpenChange={setInviting}>
           <DialogContent
@@ -324,7 +305,7 @@ export function WorkspaceMembers({
           </DialogContent>
         </Dialog>
       ) : null}
-      <div className="flex flex-col items-start gap-3 rounded-2xl border border-destructive/25 p-4">
+      <section className="flex flex-col items-start gap-3 pt-6">
         <div>
           <h3 className="text-sm font-semibold">Leave workspace</h3>
           <p className="text-sm text-muted-foreground">
@@ -359,7 +340,7 @@ export function WorkspaceMembers({
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

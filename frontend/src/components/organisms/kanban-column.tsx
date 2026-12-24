@@ -2,7 +2,6 @@
 
 import { Plus } from "lucide-react";
 
-import { Badge } from "@/components/atoms/badge";
 import { Button } from "@/components/atoms/button";
 import { DealCard } from "@/components/molecules/deal-card";
 import {
@@ -17,6 +16,8 @@ type KanbanColumnProps = {
   column: DealColumn;
   writable: boolean;
   draggingId?: string;
+  /** The deal open in the side panel. */
+  openId?: string;
   /** True while a card is being dragged over this column. */
   over: boolean;
   hintId: string;
@@ -29,11 +30,12 @@ type KanbanColumnProps = {
   onAdd: () => void;
 };
 
-/** Organism: one pipeline stage with its count, total, cards and an Add deal button. */
+/** Organism: one pipeline stage: a column from `md`, a group of rows below it. */
 export function KanbanColumn({
   column,
   writable,
   draggingId,
+  openId,
   over,
   hintId,
   onOpen,
@@ -67,16 +69,34 @@ export function KanbanColumn({
           : undefined
       }
       className={cn(
-        "flex min-w-0 flex-col gap-2.5 rounded-2xl bg-muted/70 p-3 transition-shadow duration-150",
-        over && "ring-2 ring-ring/60",
+        "flex min-w-0 flex-col md:gap-2 md:px-3 md:pt-2 md:pb-5",
+        over && "bg-accent/60",
       )}
     >
-      <header className="flex items-center gap-2 px-1">
+      <header
+        className={cn(
+          "flex items-center gap-1.5 text-sm max-md:border-b max-md:bg-muted/60 max-md:py-1 max-md:pl-(--gutter) md:flex-wrap md:gap-y-0",
+          writable ? "max-md:pr-2" : "max-md:pr-(--gutter)",
+        )}
+      >
         <h3 className="font-semibold">{label}</h3>
-        <Badge>{column.count}</Badge>
-        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground tabular-nums">
+          {column.count}
+        </span>
+        <span className="text-muted-foreground tabular-nums max-md:ml-auto md:order-last md:w-full">
           {formatMoney(column.total)}
         </span>
+        {writable ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Add deal to ${label}`}
+            className="text-muted-foreground max-md:size-10 md:-mr-2 md:ml-auto"
+            onClick={onAdd}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+          </Button>
+        ) : null}
       </header>
       {column.deals.map((deal) => (
         <DealCard
@@ -84,6 +104,7 @@ export function KanbanColumn({
           deal={deal}
           writable={writable}
           dragging={draggingId === deal.id}
+          selected={openId === deal.id}
           hintId={hintId}
           onOpen={onOpen}
           onNudge={onNudge}
@@ -92,20 +113,9 @@ export function KanbanColumn({
         />
       ))}
       {hidden > 0 ? (
-        <p className="px-1 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground max-md:px-(--gutter) max-md:py-3">
           {hidden} more not shown
         </p>
-      ) : null}
-      {writable ? (
-        <Button
-          variant="ghost"
-          className="justify-start text-muted-foreground"
-          onClick={onAdd}
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Add deal
-          <span className="sr-only"> to {label}</span>
-        </Button>
       ) : null}
     </section>
   );

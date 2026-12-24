@@ -3,10 +3,12 @@
 import { AlertCircle, ChevronsUpDown, Plus } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "cn";
 
 import { Button } from "@/components/atoms/button";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
+import { roleLabel } from "@/lib/api/members";
 import { WORKSPACES_CHANGED } from "@/lib/api/workspace-events";
 import {
   createWorkspace,
@@ -25,7 +27,12 @@ type State =
  * The active workspace comes from the URL (`/workspaces/[workspaceId]`).
  * Roles shown here are informational; the backend enforces access.
  */
-export function WorkspaceSwitcher() {
+export function WorkspaceSwitcher({
+  inRail = false,
+}: {
+  /** In the app rail: a plain control that also names the caller's role, opening to the right. */
+  inRail?: boolean;
+}) {
   const router = useRouter();
   const activeId = useParams<{ workspaceId?: string }>().workspaceId;
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -74,7 +81,7 @@ export function WorkspaceSwitcher() {
   if (state.kind === "loading") {
     return (
       <div role="status" aria-label="Loading workspaces">
-        <Skeleton className="h-9 w-40" />
+        <Skeleton className={inRail ? "h-9 w-32" : "h-9 w-40"} />
       </div>
     );
   }
@@ -113,24 +120,44 @@ export function WorkspaceSwitcher() {
     >
       <Button
         ref={triggerRef}
-        variant="outline"
+        variant={inRail ? "ghost" : "outline"}
         aria-expanded={open}
         aria-controls="workspace-panel"
-        className="h-9 max-w-56 gap-2"
+        className={cn(
+          "gap-2",
+          inRail
+            ? "h-11 max-w-52 justify-start px-2 hover:bg-foreground/5 aria-expanded:bg-foreground/5 md:w-45"
+            : "h-9 max-w-56 max-md:h-10",
+        )}
         onClick={() => {
           setOpen((value) => !value);
           setCreating(empty);
         }}
       >
-        <span className="truncate">
-          {empty ? "Create a workspace" : (active?.name ?? "Select workspace")}
+        <span className="flex min-w-0 flex-col text-left">
+          <span className="truncate">
+            {empty
+              ? "Create a workspace"
+              : (active?.name ?? "Select workspace")}
+          </span>
+          {inRail && active ? (
+            <span className="text-xs font-normal text-muted-foreground">
+              {roleLabel(active.role)}
+            </span>
+          ) : null}
         </span>
-        <ChevronsUpDown aria-hidden="true" />
+        <ChevronsUpDown
+          className="ml-auto text-muted-foreground"
+          aria-hidden="true"
+        />
       </Button>
       {open ? (
         <div
           id="workspace-panel"
-          className="absolute right-0 z-50 mt-2 w-72 animate-fade-up rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          className={cn(
+            "absolute z-50 mt-1 w-72 animate-pop-in rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10",
+            inRail ? "left-0 origin-top-left" : "right-0 origin-top-right",
+          )}
         >
           {!empty ? (
             <ul aria-label="Your workspaces" className="flex flex-col gap-1">
@@ -187,7 +214,7 @@ export function WorkspaceSwitcher() {
             <Button
               variant="ghost"
               size="lg"
-              className="mt-1 w-full justify-start"
+              className="mt-1 w-full justify-start px-3 text-sm"
               onClick={() => setCreating(true)}
             >
               <Plus aria-hidden="true" />

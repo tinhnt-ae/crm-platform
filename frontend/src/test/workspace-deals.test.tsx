@@ -125,10 +125,11 @@ describe("WorkspaceDeals", () => {
       await screen.findByRole("heading", { name: "Deals", level: 2 }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        "$184,500 open across 1 deal · $42,300 won this month",
-      ),
-    ).toBeInTheDocument();
+      (await screen.findByText("open in 1 deal")).parentElement,
+    ).toHaveTextContent("$184,500");
+    expect(screen.getByText("won this month").parentElement).toHaveTextContent(
+      "$42,300",
+    );
     for (const name of [
       "Prospecting",
       "Qualified",
@@ -144,7 +145,7 @@ describe("WorkspaceDeals", () => {
     expect(screen.getByLabelText("Owner")).toHaveValue("");
   });
 
-  it("TC-14 shows title, contact, amount, close date and badges on the card", async () => {
+  it("TC-14 shows title, contact, amount, close date and the closing-soon mark on the card", async () => {
     await renderAs("SALES", [
       deal("d1", "Webb - Expansion", {
         stage: "NEGOTIATION",
@@ -163,9 +164,7 @@ describe("WorkspaceDeals", () => {
     expect(within(negotiation).getByText("Closing soon")).toBeVisible();
     expect(within(negotiation).getByText("Jan 15")).toBeVisible();
     const won = screen.getByRole("region", { name: /^Won/ });
-    expect(
-      within(won).getByText("Won", { selector: "span[data-slot=badge]" }),
-    ).toBeVisible();
+    expect(within(won).getByText("Nair - Setup")).toBeVisible();
   });
 
   it("TC-04 TC-17 hides every write control from a Viewer", async () => {
@@ -262,9 +261,7 @@ describe("WorkspaceDeals", () => {
       name: "Qualified, 2 deals",
     });
     expect(within(qualified).getByText("$3,000")).toBeVisible();
-    expect(
-      within(qualified).getByText("2", { selector: "[data-slot=badge]" }),
-    ).toBeVisible();
+    expect(within(qualified).getByText("2")).toBeVisible();
     expect(screen.getAllByRole("button", { name: /Add deal/ })).toHaveLength(5);
   });
 
@@ -272,7 +269,7 @@ describe("WorkspaceDeals", () => {
     await renderAs("SALES");
     await waitFor(() =>
       expect(
-        screen.getByRole("option", { name: "Owner: hana@acme.test" }),
+        screen.getByRole("option", { name: "hana@acme.test" }),
       ).toBeInTheDocument(),
     );
     fireEvent.change(screen.getByLabelText("Owner"), {
@@ -417,6 +414,18 @@ describe("WorkspaceDeals", () => {
     expect(
       within(dialog).queryByRole("link", { name: "Create an order from it" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks the card of the deal that is open", async () => {
+    await renderAs("SALES");
+    const card = screen
+      .getByText("Larsson - Pilot")
+      .closest("[data-slot=deal-card]")!;
+    fireEvent.click(card);
+    const dialog = await screen.findByRole("dialog", { name: /Edit/ });
+    expect(card).toHaveAttribute("data-selected", "true");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(card).not.toHaveAttribute("data-selected"));
   });
 
   it("does not offer an order from a deal that is not won", async () => {

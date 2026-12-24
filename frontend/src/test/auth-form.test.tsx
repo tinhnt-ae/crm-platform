@@ -22,6 +22,20 @@ const fields = [
 ];
 
 describe("AuthForm", () => {
+  it("names the page with a heading", () => {
+    render(
+      <AuthForm
+        title="Log in"
+        submitLabel="Go"
+        fields={fields}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Log in", level: 1 }),
+    ).toBeInTheDocument();
+  });
+
   it("blocks submit and shows errors for invalid input", async () => {
     const onSubmit = vi.fn();
     render(

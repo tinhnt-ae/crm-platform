@@ -148,7 +148,7 @@ describe("WorkspaceDetail sections", () => {
     render(<WorkspaceDetail section="members" />);
     expect(await screen.findByTestId("members")).toBeInTheDocument();
     expect(screen.queryByLabelText("Rename workspace")).not.toBeInTheDocument();
-    expect(screen.getByText("Owner")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull();
   });
 
   it("shows the API keys section in settings to Owner and Admin only", async () => {

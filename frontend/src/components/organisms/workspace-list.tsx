@@ -6,12 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/atoms/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
+import { Card } from "@/components/atoms/card";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { WorkspaceNameForm } from "@/components/molecules/workspace-name-form";
 import { roleLabel } from "@/lib/api/members";
@@ -26,6 +21,16 @@ type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "ready"; workspaces: Workspace[] };
+
+/** The page title over one column of content. */
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+      <h2 className="text-xl font-semibold tracking-tight">Your workspaces</h2>
+      {children}
+    </div>
+  );
+}
 
 /** Organism: the workspace management home. Lists the caller's workspaces and creates new ones. */
 export function WorkspaceList() {
@@ -47,31 +52,28 @@ export function WorkspaceList() {
 
   if (state.kind === "loading") {
     return (
-      <Card className="mx-auto w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle>
-            <h2>Your workspaces</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+      <Page>
+        <Card className="gap-0 py-0">
           <div
             role="status"
             aria-label="Loading workspaces"
-            className="flex flex-col gap-3"
+            className="flex flex-col divide-y"
           >
             {[0, 1, 2].map((row) => (
-              <Skeleton key={row} className="h-14 w-full" />
+              <div key={row} className="flex h-14 items-center px-5">
+                <Skeleton className="h-4 w-40" />
+              </div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </Card>
+      </Page>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <Card animate className="mx-auto w-full max-w-2xl">
-        <CardContent className="flex flex-col items-start gap-4">
+      <Page>
+        <div className="flex flex-col items-start gap-4">
           <p role="alert" className="flex items-center gap-2 text-sm">
             <AlertCircle
               className="size-4 shrink-0 text-destructive"
@@ -82,8 +84,8 @@ export function WorkspaceList() {
           <Button variant="outline" size="lg" onClick={() => void load()}>
             Retry
           </Button>
-        </CardContent>
-      </Card>
+        </div>
+      </Page>
     );
   }
 
@@ -93,6 +95,7 @@ export function WorkspaceList() {
       id="new-workspace-name"
       label="Workspace name"
       submitLabel="Create workspace"
+      inline={workspaces.length > 0}
       onSubmit={async (name) => {
         const result = await createWorkspace(name);
         if (!result.ok) {
@@ -107,72 +110,56 @@ export function WorkspaceList() {
 
   if (workspaces.length === 0) {
     return (
-      <Card animate className="mx-auto w-full max-w-md">
-        <CardContent className="flex flex-col items-start gap-4">
-          <span
-            aria-hidden="true"
-            className="grid size-10 place-items-center rounded-full bg-accent text-accent-foreground"
-          >
-            <Building2 className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold tracking-tight">
-              Create your first workspace
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              A workspace holds your team&apos;s customers and work. You become
-              its Owner.
-            </p>
-          </div>
-          <div className="w-full">{create}</div>
-        </CardContent>
+      <Card className="mx-auto w-full max-w-md items-start gap-4 px-6">
+        <span
+          aria-hidden="true"
+          className="grid size-10 place-items-center rounded-lg bg-muted text-muted-foreground"
+        >
+          <Building2 className="size-5" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold tracking-tight">
+            Create your first workspace
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            A workspace holds your team&apos;s customers and work. You become
+            its Owner.
+          </p>
+        </div>
+        <div className="w-full">{create}</div>
       </Card>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card animate className="mx-auto w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle>
-            <h2>Your workspaces</h2>
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Pick one to see its members, or create a new one.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <ul className="flex flex-col gap-3">
-            {workspaces.map((workspace) => (
-              <li key={workspace.id}>
-                <Link
-                  href={`/workspaces/${workspace.id}`}
-                  className="flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 py-2 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {workspace.name}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {roleLabel(workspace.role)}
-                  </span>
-                  <ChevronRight
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
+    <Page>
+      <Card className="gap-0 py-0">
+        <ul className="divide-y">
+          {workspaces.map((workspace) => (
+            <li key={workspace.id}>
+              <Link
+                href={`/workspaces/${workspace.id}`}
+                className="flex min-h-14 items-center gap-3 px-5 py-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+              >
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {workspace.name}
+                </span>
+                <span className="text-muted-foreground">
+                  {roleLabel(workspace.role)}
+                </span>
+                <ChevronRight
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <section className="flex flex-col gap-3 border-t bg-muted/40 px-5 pt-4 pb-2 max-sm:pb-5">
+          <h3 className="font-semibold">New workspace</h3>
+          {create}
+        </section>
       </Card>
-      <Card className="mx-auto w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle>
-            <h2>New workspace</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>{create}</CardContent>
-      </Card>
-    </div>
+    </Page>
   );
 }
