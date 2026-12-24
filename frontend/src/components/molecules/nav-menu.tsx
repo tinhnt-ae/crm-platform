@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/atoms/button";
@@ -16,6 +17,7 @@ export function NavMenu({ children }: { children: React.ReactNode }) {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
+        <Menu aria-hidden="true" />
         Menu
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

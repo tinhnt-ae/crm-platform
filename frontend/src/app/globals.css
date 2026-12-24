@@ -91,14 +91,21 @@
   --elev-2:
     0 1px 2px oklch(0.25 0.04 250 / 6%), 0 8px 24px oklch(0.25 0.04 250 / 8%);
 
+  /* Avatars: lightness and chroma of the circle and its letters; the hue comes from the name. */
+  --avatar-bg: 0.92 0.045;
+  --avatar-fg: 0.4 0.1;
+
   /* Motion: only transform and opacity are animated. */
   --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-move: cubic-bezier(0.77, 0, 0.175, 1);
   --motion-panel: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
 }
 
 .dark {
+  --avatar-bg: 0.35 0.065;
+  --avatar-fg: 0.92 0.04;
   --background: oklch(0.17 0.012 200);
   --foreground: oklch(0.95 0.005 190);
   --card: oklch(0.21 0.013 200);
@@ -143,6 +150,7 @@
   --animate-fade-up: fade-up var(--dur-base) var(--motion-out) both;
   --animate-fade-in: fade-in var(--dur-fast) var(--motion-out) both;
   --animate-pop-in: pop-in var(--dur-fast) var(--motion-out) both;
+  --animate-appear-late: fade-in var(--dur-base) var(--motion-out) 150ms both;
   --animate-shake: shake 320ms var(--motion-out) both;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 }
@@ -212,6 +220,40 @@
   }
 }
 
+/*
+ * Children that enter with `animate-fade-up` follow each other while the container has
+ * `data-entering`. The steps shrink, and everything after the eighth child arrives with it.
+ */
+@utility stagger {
+  &[data-entering] > :nth-child(2) {
+    animation-delay: 35ms;
+  }
+  &[data-entering] > :nth-child(3) {
+    animation-delay: 65ms;
+  }
+  &[data-entering] > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  &[data-entering] > :nth-child(5) {
+    animation-delay: 110ms;
+  }
+  &[data-entering] > :nth-child(6) {
+    animation-delay: 125ms;
+  }
+  &[data-entering] > :nth-child(7) {
+    animation-delay: 135ms;
+  }
+  &[data-entering] > :nth-child(n + 8) {
+    animation-delay: 140ms;
+  }
+}
+
+/* Colours of an avatar whose `--avatar-hue` is set from its name. */
+@utility avatar-tone {
+  background-color: oklch(var(--avatar-bg) var(--avatar-hue));
+  color: oklch(var(--avatar-fg) var(--avatar-hue));
+}
+
 /* The chevron of a native select, in a grey that reads on light and dark. */
 @utility select-chevron {
   appearance: none;
@@ -235,6 +277,9 @@
   .animate-fade-up,
   .animate-pop-in {
     animation-name: fade-in !important;
+  }
+  .stagger > * {
+    animation-delay: 0ms !important;
   }
   .animate-shimmer,
   [aria-invalid="true"] {

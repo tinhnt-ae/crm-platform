@@ -96,7 +96,6 @@ export function ApiKeyCreateForm({ onSubmit }: ApiKeyCreateFormProps) {
       </div>
       <p id="api-key-role-help" className="text-sm text-muted-foreground">
         The key can do what a member with this role can, in this workspace only.
-        Sales covers customers, orders, activities and tickets.
       </p>
       {formError ? (
         <p

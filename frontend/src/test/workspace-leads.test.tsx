@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceLeads } from "@/components/organisms/workspace-leads";
+import { WorkspaceLeads } from "@/components/organisms/leads/workspace-leads";
 import type { Lead } from "@/lib/api/leads";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 
@@ -118,7 +118,7 @@ describe("WorkspaceLeads", () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.getByText("bao@acme.test", { selector: "td" }),
+        screen.getByText("bao@acme.test", { selector: "td *" }),
       ).toBeInTheDocument(),
     );
   });
@@ -271,7 +271,7 @@ describe("WorkspaceLeads", () => {
     api.listLeads.mockResolvedValue(page([lead("l1", "Ann")], 45));
     render(<WorkspaceLeads workspace={workspace("SALES")} />);
     await screen.findByText("Ann");
-    expect(screen.getByText(/Showing 1-1 of 45/)).toBeInTheDocument();
+    expect(screen.getByText(/1-1 of 45/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(lastQuery()[2]).toBe(1));
   });

@@ -1,5 +1,5 @@
-import { SignedInNav } from "@/components/organisms/signed-in-nav";
-import { WorkspaceList } from "@/components/organisms/workspace-list";
+import { SignedInNav } from "@/components/organisms/account/signed-in-nav";
+import { WorkspaceList } from "@/components/organisms/workspace/workspace-list";
 import { AppShell } from "@/components/templates/app-shell";
 
 export default function WorkspacesPage() {

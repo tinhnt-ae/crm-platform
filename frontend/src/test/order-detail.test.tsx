@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { OrderDetail } from "@/components/organisms/order-detail";
+import { OrderDetail } from "@/components/organisms/orders/order-detail";
 import type { Order } from "@/lib/api/orders";
 
 const order = (externalRef?: string | null): Order => ({

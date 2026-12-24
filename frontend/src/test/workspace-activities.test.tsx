@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceActivities } from "@/components/organisms/workspace-activities";
+import { WorkspaceActivities } from "@/components/organisms/activities/workspace-activities";
 import type { Activity, ActivityPage } from "@/lib/api/activities";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 

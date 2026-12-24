@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceTickets } from "@/components/organisms/workspace-tickets";
+import { WorkspaceTickets } from "@/components/organisms/tickets/workspace-tickets";
 import type { Ticket, TicketMessage } from "@/lib/api/tickets";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 
@@ -140,7 +140,7 @@ describe("WorkspaceTickets", () => {
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.getByText("bao@acme.test", { selector: "td" }),
+        screen.getByText("bao@acme.test", { selector: "td *" }),
       ).toBeInTheDocument(),
     );
   });

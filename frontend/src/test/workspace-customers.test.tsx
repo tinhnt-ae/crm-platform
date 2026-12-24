@@ -5,9 +5,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceCustomers } from "@/components/organisms/workspace-customers";
+import { WorkspaceCustomers } from "@/components/organisms/customers/workspace-customers";
 import type { Customer } from "@/lib/api/customers";
 import type { Role, Workspace } from "@/lib/api/workspaces";
 
@@ -89,6 +90,40 @@ describe("WorkspaceCustomers", () => {
     ).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("keeps the tabs and the rows in place while the other status loads", async () => {
+    await renderAs("SALES", [customer("c1", "Globex")]);
+    let answer: (value: unknown) => void = () => {};
+    api.listCustomers.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Archived" }));
+    expect(
+      screen.queryByRole("status", { name: "Loading customers" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Globex")).toBeInTheDocument();
+    // The old total is not shown as the count of the new tab.
+    expect(screen.getByRole("button", { name: "Archived" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    answer(ok(page([])));
+    expect(
+      await screen.findByText("No archived customers"),
+    ).toBeInTheDocument();
+  });
+
+  it("still ends in the error state when effects run twice, as in development", async () => {
+    api.listCustomers.mockResolvedValue(fail(500, undefined, "boom"));
+    render(
+      <StrictMode>
+        <WorkspaceCustomers workspace={workspace("SALES")} />
+      </StrictMode>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
+  });
+
   it("shows an empty state", async () => {
     await renderAs("SALES", []);
     expect(screen.getByText("No customers yet")).toBeInTheDocument();
@@ -101,9 +136,11 @@ describe("WorkspaceCustomers", () => {
     api.listCustomers.mockResolvedValueOnce(fail(500, undefined, "boom"));
     render(<WorkspaceCustomers workspace={workspace("SALES")} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
-    api.listCustomers.mockResolvedValueOnce(ok(page([customer("c1", "A")])));
+    api.listCustomers.mockResolvedValueOnce(
+      ok(page([customer("c1", "Acorn")])),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("A")).toBeInTheDocument();
+    expect(await screen.findByText("Acorn")).toBeInTheDocument();
   });
 
   it("redirects to login on 401", async () => {
@@ -148,7 +185,7 @@ describe("WorkspaceCustomers", () => {
     await renderAs("SALES", []);
     fireEvent.click(screen.getAllByRole("button", { name: "Add customer" })[0]);
     const form = screen.getByRole("form", { name: "Add a customer" });
-    fireEvent.change(within(form).getByLabelText("Email (optional)"), {
+    fireEvent.change(within(form).getByLabelText("Email"), {
       target: { value: "nope" },
     });
     fireEvent.click(within(form).getByRole("button", { name: "Add customer" }));
@@ -251,7 +288,7 @@ describe("WorkspaceCustomers", () => {
       ok({ items: [customer("c1", "First")], page: 0, size: 20, total: 45 }),
     );
     render(<WorkspaceCustomers workspace={workspace("SALES")} />);
-    await screen.findByText(/Showing 1-1 of 45/);
+    await screen.findByText(/1-1 of 45/);
     api.listCustomers.mockResolvedValue(
       ok({ items: [customer("c21", "Second")], page: 1, size: 20, total: 45 }),
     );

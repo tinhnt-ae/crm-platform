@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
-import { Textarea } from "@/components/atoms/textarea";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
+import { useCustomerContacts } from "@/hooks/use-customer-contacts";
+import { useFormRequest } from "@/hooks/use-form-request";
 import { FormField } from "@/components/molecules/form-field";
 import type { OwnerChoice } from "@/components/molecules/lead-form";
 import {
@@ -63,40 +64,14 @@ export function TicketForm({
   const [priority, setPriority] = useState<TicketPriority>(
     initial?.priority ?? "MEDIUM",
   );
-  const [contacts, setContacts] = useState<TicketContactChoice[] | null>([]);
+  const { contacts, clearContacts } = useCustomerContacts(
+    customerId,
+    loadContacts,
+  );
   const [subjectError, setSubjectError] = useState<string>();
   const [customerError, setCustomerError] = useState<string>();
   const [descriptionError, setDescriptionError] = useState<string>();
-  const [formError, setFormError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const [confirmArchive, setConfirmArchive] = useState(false);
-  const wanted = useRef(customerId);
-
-  useEffect(() => {
-    wanted.current = customerId;
-    if (!customerId) return;
-    let cancelled = false;
-    void loadContacts(customerId).then((found) => {
-      if (!cancelled && wanted.current === customerId) setContacts(found);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [customerId, loadContacts]);
-
-  const contactChoices = customerId ? contacts : [];
-
-  async function run(action: () => Promise<string | undefined>) {
-    setFormError(undefined);
-    setPending(true);
-    try {
-      setFormError(await action());
-    } catch {
-      setFormError("Could not reach the server. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const { formError, pending, run } = useFormRequest();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,6 +111,7 @@ export function TicketForm({
             id="ticket-subject"
             name="subject"
             label="Subject"
+            required
             autoComplete="off"
             value={subject}
             error={subjectError}
@@ -150,160 +126,82 @@ export function TicketForm({
             }}
           />
         </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="ticket-description">Description (optional)</Label>
-          <Textarea
-            id="ticket-description"
-            name="description"
-            value={description}
-            aria-invalid={descriptionError ? true : undefined}
-            aria-describedby={
-              descriptionError ? "ticket-description-error" : undefined
-            }
-            onChange={(e) => {
-              setDescription(e.target.value);
-              if (
-                descriptionError &&
-                !validateTicketDescription(e.target.value)
-              )
-                setDescriptionError(undefined);
-            }}
-          />
-          <div aria-live="polite" className="min-h-5">
-            {descriptionError ? (
-              <p
-                id="ticket-description-error"
-                className="text-sm text-destructive"
-              >
-                {descriptionError}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ticket-customer">Customer</Label>
-          <Select
-            id="ticket-customer"
-            name="customerId"
-            value={customerId}
-            aria-invalid={customerError ? true : undefined}
-            aria-describedby={
-              customerError ? "ticket-customer-error" : undefined
-            }
-            onChange={(e) => {
-              setCustomerId(e.target.value);
-              setContacts([]);
-              setContactId("");
-              setCustomerError(undefined);
-            }}
-          >
-            <option value="">Choose a customer</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <div aria-live="polite" className="min-h-5">
-            {customerError ? (
-              <p
-                id="ticket-customer-error"
-                className="text-sm text-destructive"
-              >
-                {customerError}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ticket-contact">Contact (optional)</Label>
-          <Select
-            id="ticket-contact"
-            name="contactId"
-            value={contactId}
-            disabled={!customerId}
-            onChange={(e) => setContactId(e.target.value)}
-          >
-            <option value="">No contact</option>
-            {(contactChoices ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <div aria-live="polite" className="min-h-5">
-            {contactChoices === null ? (
-              <p className="text-sm text-muted-foreground">
-                Could not load this customer&apos;s contacts.
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ticket-priority">Priority</Label>
-          <Select
-            id="ticket-priority"
-            name="priority"
-            value={priority}
-            onChange={(e) => setPriority(e.target.value as TicketPriority)}
-          >
-            {TICKET_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {ticketPriorityLabel(p)}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="ticket-assignee">Assignee (optional)</Label>
-          <Select
-            id="ticket-assignee"
-            name="assigneeId"
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {assignees.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-          </Select>
-          <div className="min-h-5" />
-        </div>
+        <TextAreaField
+          id="ticket-description"
+          name="description"
+          label="Description"
+          className="sm:col-span-2"
+          value={description}
+          error={descriptionError}
+          onValue={(text) => {
+            setDescription(text);
+            if (descriptionError && !validateTicketDescription(text))
+              setDescriptionError(undefined);
+          }}
+        />
+        <SelectField
+          id="ticket-customer"
+          name="customerId"
+          label="Customer"
+          required
+          empty="Choose a customer"
+          error={customerError}
+          value={customerId}
+          options={customers.map((c) => ({ value: c.id, label: c.name }))}
+          onValue={(id) => {
+            setCustomerId(id);
+            clearContacts();
+            setContactId("");
+            setCustomerError(undefined);
+          }}
+        />
+        <SelectField
+          id="ticket-contact"
+          name="contactId"
+          label="Contact"
+          empty="No contact"
+          disabled={!customerId}
+          hint={
+            contacts === null
+              ? "Could not load this customer's contacts."
+              : undefined
+          }
+          value={contactId}
+          options={(contacts ?? []).map((c) => ({
+            value: c.id,
+            label: c.name,
+          }))}
+          onValue={setContactId}
+        />
+        <SelectField
+          id="ticket-priority"
+          name="priority"
+          label="Priority"
+          value={priority}
+          options={TICKET_PRIORITIES.map((x) => ({
+            value: x,
+            label: ticketPriorityLabel(x),
+          }))}
+          onValue={(p) => setPriority(p as TicketPriority)}
+        />
+        <SelectField
+          id="ticket-assignee"
+          name="assigneeId"
+          label="Assignee"
+          empty="Unassigned"
+          value={assigneeId}
+          options={assignees.map((o) => ({ value: o.id, label: o.email }))}
+          onValue={setAssigneeId}
+        />
       </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-        {onArchive ? (
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className="ml-auto"
-            disabled={pending}
-            onClick={() => {
-              if (!confirmArchive) setConfirmArchive(true);
-              else void run(onArchive);
-            }}
-          >
-            {confirmArchive ? "Confirm archive" : "Archive ticket"}
-          </Button>
-        ) : null}
-      </div>
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+        archiveLabel="Archive ticket"
+        onArchive={onArchive ? () => void run(onArchive) : undefined}
+      />
     </form>
   );
 }

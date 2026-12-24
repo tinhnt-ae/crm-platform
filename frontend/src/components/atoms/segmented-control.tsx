@@ -1,4 +1,8 @@
+"use client";
+
 import { cn } from "cn";
+
+import { useActiveIndicator } from "@/hooks/use-active-indicator";
 
 type SegmentedControlProps<T extends string> = {
   /** Accessible name of the group. */
@@ -20,14 +24,19 @@ function SegmentedControl<T extends string>({
   variant = "segmented",
   className,
 }: SegmentedControlProps<T>) {
+  const { containerRef, indicatorRef } = useActiveIndicator<
+    HTMLDivElement,
+    HTMLSpanElement
+  >("x");
   return (
     <div
+      ref={containerRef}
       role="group"
       aria-label={label}
       data-slot="segmented-control"
       className={cn(
         variant === "underline"
-          ? "flex gap-5 overflow-x-auto [scrollbar-width:none]"
+          ? "relative flex gap-5 overflow-x-auto [scrollbar-width:none]"
           : "inline-flex rounded-lg bg-muted p-0.5",
         className,
       )}
@@ -37,16 +46,17 @@ function SegmentedControl<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
+          data-active={value === option.value ? true : undefined}
           onClick={() => onChange(option.value)}
           className={cn(
             "inline-flex shrink-0 items-center gap-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
             variant === "underline"
-              ? "h-11 border-b-2 focus-visible:ring-inset md:h-10"
+              ? "h-11 focus-visible:ring-inset md:h-10"
               : "h-7 rounded-md px-3",
             value !== option.value
-              ? "border-transparent text-muted-foreground hover:text-foreground"
+              ? "text-muted-foreground hover:text-foreground"
               : variant === "underline"
-                ? "border-primary text-foreground"
+                ? "text-foreground"
                 : "bg-card text-foreground shadow-sm",
           )}
         >
@@ -65,6 +75,13 @@ function SegmentedControl<T extends string>({
           )}
         </button>
       ))}
+      {variant === "underline" ? (
+        <span
+          ref={indicatorRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-primary opacity-0 transition-transform duration-(--dur-base) ease-(--motion-move)"
+        />
+      ) : null}
     </div>
   );
 }

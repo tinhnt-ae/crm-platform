@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { WorkspaceNav } from "@/components/organisms/workspace-nav";
+import { WorkspaceNav } from "@/components/organisms/workspace/workspace-nav";
 import { AppShell } from "@/components/templates/app-shell";
 
 const route = vi.hoisted(() => ({
@@ -73,6 +73,15 @@ describe("WorkspaceNav", () => {
       "Members",
       "Settings",
     ]);
+  });
+
+  it("gives every section an icon that screen readers skip", () => {
+    route.params = { workspaceId: "w1" };
+    route.pathname = "/workspaces/w1/deals";
+    render(<WorkspaceNav />);
+    for (const link of screen.getAllByRole("link")) {
+      expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   it("renders nothing outside a workspace", () => {

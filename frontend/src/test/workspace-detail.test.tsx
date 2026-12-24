@@ -1,14 +1,22 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceDetail } from "@/components/organisms/workspace-detail";
+import {
+  WorkspaceDetail,
+  type WorkspaceSection,
+} from "@/components/organisms/workspace/workspace-detail";
+import { WorkspaceProvider } from "@/components/organisms/workspace/workspace-provider";
 import type { Workspace } from "@/lib/api/workspaces";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-const route = vi.hoisted(() => ({ params: {} as Record<string, string> }));
+const route = vi.hoisted(() => ({
+  params: {} as Record<string, string>,
+  pathname: "/workspaces/w1/settings",
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => nav,
   useParams: () => route.params,
+  usePathname: () => route.pathname,
 }));
 
 const api = vi.hoisted(() => ({
@@ -19,12 +27,12 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/workspaces", () => api);
 
 // The members section has its own tests; here it is replaced by a stub.
-vi.mock("@/components/organisms/workspace-members", () => ({
+vi.mock("@/components/organisms/members/workspace-members", () => ({
   WorkspaceMembers: () => <div data-testid="members" />,
 }));
 
 // The API keys section has its own tests; here it is replaced by a stub.
-vi.mock("@/components/organisms/workspace-api-keys", () => ({
+vi.mock("@/components/organisms/workspace/workspace-api-keys", () => ({
   WorkspaceApiKeys: () => <div data-testid="api-keys" />,
 }));
 
@@ -41,6 +49,12 @@ const fail = (status: number, message: string) => ({
   message,
 });
 
+const detail = (section?: WorkspaceSection) => (
+  <WorkspaceProvider>
+    <WorkspaceDetail section={section} />
+  </WorkspaceProvider>
+);
+
 beforeEach(() => {
   vi.clearAllMocks();
   route.params = { workspaceId: "w1" };
@@ -51,7 +65,7 @@ describe("WorkspaceDetail", () => {
     for (const role of ["OWNER", "ADMIN"] as const) {
       api.getWorkspace.mockResolvedValue(ok(ws(role)));
       api.renameWorkspace.mockResolvedValue(ok(ws(role, "Renamed")));
-      const view = render(<WorkspaceDetail />);
+      const view = render(detail());
       const input = await screen.findByLabelText("Rename workspace");
       expect(input).toHaveValue("Acme");
       fireEvent.change(input, { target: { value: " Renamed " } });
@@ -65,11 +79,11 @@ describe("WorkspaceDetail", () => {
   it("TC-05 Sales, Support and Viewer see the role and no rename control", async () => {
     for (const role of ["SALES", "SUPPORT", "VIEWER"] as const) {
       api.getWorkspace.mockResolvedValue(ok(ws(role)));
-      const view = render(<WorkspaceDetail />);
+      const view = render(detail());
+      expect(await screen.findByText("Your role in Acme:")).toBeInTheDocument();
       expect(
-        await screen.findByRole("heading", { name: "Settings" }),
+        screen.getByRole("heading", { name: "Settings" }),
       ).toBeInTheDocument();
-      expect(screen.getByText("Your role in Acme:")).toBeInTheDocument();
       expect(
         screen.queryByLabelText("Rename workspace"),
       ).not.toBeInTheDocument();
@@ -83,7 +97,7 @@ describe("WorkspaceDetail", () => {
     api.renameWorkspace.mockResolvedValue(
       fail(403, "Your role does not allow this action"),
     );
-    render(<WorkspaceDetail />);
+    render(detail());
     fireEvent.change(await screen.findByLabelText("Rename workspace"), {
       target: { value: "Nope" },
     });
@@ -97,7 +111,7 @@ describe("WorkspaceDetail", () => {
   it("shows a skeleton first, then a not-found state for a 404 with a way back", async () => {
     api.getWorkspace.mockResolvedValue(fail(404, "Workspace not found"));
     route.params = { workspaceId: "nope" };
-    render(<WorkspaceDetail />);
+    render(detail());
     expect(
       screen.getByRole("status", { name: "Loading workspace" }),
     ).toBeInTheDocument();
@@ -113,26 +127,24 @@ describe("WorkspaceDetail", () => {
     api.getWorkspace
       .mockResolvedValueOnce(fail(500, "Could not load the workspace"))
       .mockResolvedValueOnce(ok(ws("VIEWER")));
-    render(<WorkspaceDetail />);
+    render(detail());
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load the workspace",
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(
-      await screen.findByRole("heading", { name: "Settings" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Your role in Acme:")).toBeInTheDocument();
 
     api.getWorkspace.mockResolvedValueOnce(
       fail(401, "Authentication required"),
     );
     route.params = { workspaceId: "w2" };
-    render(<WorkspaceDetail />);
+    render(detail());
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login"));
   });
 
   it("rename validation blocks blank names before any request", async () => {
     api.getWorkspace.mockResolvedValue(ok(ws("OWNER")));
-    render(<WorkspaceDetail />);
+    render(detail());
     fireEvent.change(await screen.findByLabelText("Rename workspace"), {
       target: { value: "   " },
     });
@@ -142,10 +154,49 @@ describe("WorkspaceDetail", () => {
   });
 });
 
+describe("WorkspaceProvider", () => {
+  it("keeps the page while it reads the workspace again on a page change", async () => {
+    api.getWorkspace.mockResolvedValue(ok(ws("OWNER")));
+    const view = render(detail());
+    await screen.findByLabelText("Rename workspace");
+
+    api.getWorkspace.mockResolvedValue(ok(ws("VIEWER")));
+    const changed = vi.fn();
+    window.addEventListener("crm:workspaces-changed", changed);
+    route.pathname = "/workspaces/w1/members";
+    view.rerender(detail());
+    expect(
+      screen.queryByRole("status", { name: "Loading workspace" }),
+    ).not.toBeInTheDocument();
+    // The role changed meanwhile: the page and the rail follow.
+    expect(
+      await screen.findByText(/Only Owners and Admins/),
+    ).toBeInTheDocument();
+    expect(changed).toHaveBeenCalledOnce();
+    window.removeEventListener("crm:workspaces-changed", changed);
+  });
+
+  it("goes to login or shows not found when that read says so", async () => {
+    api.getWorkspace.mockResolvedValue(ok(ws("OWNER")));
+    const view = render(detail());
+    await screen.findByLabelText("Rename workspace");
+    api.getWorkspace.mockResolvedValue(fail(404, "Workspace not found"));
+    route.pathname = "/workspaces/w1/leads";
+    view.rerender(detail());
+    expect(
+      await screen.findByRole("heading", { name: "Workspace not found" }),
+    ).toBeInTheDocument();
+    api.getWorkspace.mockResolvedValue(fail(401, "Authentication required"));
+    route.pathname = "/workspaces/w1/orders";
+    view.rerender(detail());
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login"));
+  });
+});
+
 describe("WorkspaceDetail sections", () => {
   it("shows the members section without the rename form", async () => {
     api.getWorkspace.mockResolvedValue(ok(ws("OWNER")));
-    render(<WorkspaceDetail section="members" />);
+    render(detail("members"));
     expect(await screen.findByTestId("members")).toBeInTheDocument();
     expect(screen.queryByLabelText("Rename workspace")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull();
@@ -160,7 +211,7 @@ describe("WorkspaceDetail sections", () => {
       "VIEWER",
     ] as const) {
       api.getWorkspace.mockResolvedValue(ok(ws(role)));
-      const view = render(<WorkspaceDetail section="settings" />);
+      const view = render(detail("settings"));
       await screen.findByText(`Your role in Acme:`);
       const shown = screen.queryByTestId("api-keys") !== null;
       expect(shown).toBe(role === "OWNER" || role === "ADMIN");

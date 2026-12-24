@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceApiKeys } from "@/components/organisms/workspace-api-keys";
+import { WorkspaceApiKeys } from "@/components/organisms/workspace/workspace-api-keys";
 import type { ApiKey } from "@/lib/api/api-keys";
 import type { Workspace } from "@/lib/api/workspaces";
 

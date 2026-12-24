@@ -6,9 +6,9 @@ Copy the pattern from the canonical file instead of inventing a new one. Paths a
 
 | Need                                   | Model                                                                                                        | Notes                                                                                                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Credentials or single-purpose form     | `components/organisms/login-form.tsx` with `molecules/auth-form.tsx` and `molecules/form-field.tsx`          | Fields are config (`name`, `label`, `type`, `autoComplete`, `validate`); the organism supplies `onSubmit` and the footer links. Validators live in `lib/validation.ts`. |
-| Confirmation or status after an action | `components/organisms/forgot-password-form.tsx`                                                              | `Card animate` with a `role="status"` `CardContent` and a `TextLink` out.                                                                                               |
-| Loading then content                   | `components/organisms/account-panel.tsx`                                                                     | `Skeleton` placeholders shaped like the content, then `animate-fade-in`. Buttons use `loading`.                                                                         |
+| Credentials or single-purpose form     | `components/organisms/auth/login-form.tsx` with `molecules/auth-form.tsx` and `molecules/form-field.tsx`          | Fields are config (`name`, `label`, `type`, `autoComplete`, `validate`); the organism supplies `onSubmit` and the footer links. Validators live in `lib/validation.ts`. |
+| Confirmation or status after an action | `components/organisms/auth/forgot-password-form.tsx`                                                              | `Card animate` with a `role="status"` `CardContent` and a `TextLink` out.                                                                                               |
+| Loading then content                   | `components/organisms/account/account-panel.tsx`                                                                     | `Skeleton` placeholders shaped like the content, then `animate-fade-in`. Buttons use `loading`.                                                                         |
 | Page                                   | `app/login/page.tsx`, `app/page.tsx`                                                                         | Compose a template and an organism; no logic.                                                                                                                           |
 | Layouts                                | `templates/auth-layout.tsx` (signed out), `templates/app-shell.tsx` (app)                                    | Both include the brand mark; `AppShell` has the skip link and `<main id="main">`.                                                                                       |
 | Buttons and links                      | `atoms/button.tsx` (`loading`, `size="lg"`), `buttonVariants` for link-styled buttons, `atoms/text-link.tsx` |                                                                                                                                                                         |
@@ -16,16 +16,17 @@ Copy the pattern from the canonical file instead of inventing a new one. Paths a
 
 ## Data views (lists, tables, dialogs)
 
-Parts: `molecules/record-list.tsx`. Model: `organisms/workspace-orders.tsx` (totals, underline tabs, table that becomes two-line rows on mobile, side panel, dialog form, pagination) with `organisms/order-detail.tsx` and `organisms/order-tones.ts`. Page shell: `app/workspaces/[workspaceId]/orders/page.tsx`. Rules are in the README section "App pages and data views". Skeleton, empty and error states keep the page title in place so the layout does not jump.
+Parts: `molecules/record-list/`. Model: `organisms/orders/workspace-orders.tsx` (totals, underline tabs, table that becomes two-line rows on mobile, side panel, dialog form, pagination) with `organisms/orders/order-detail.tsx` and `organisms/order-tones.ts`. Page shell: `app/workspaces/[workspaceId]/orders/page.tsx`. Rules are in the README section "App pages and data views". Skeleton, empty and error states keep the page title in place so the layout does not jump.
 
 ## Motion utilities (defined in `app/globals.css`)
 
 - `animate-fade-up`: entrance for a card or hero block (220 ms). Use on one container per view.
-- `animate-fade-in`: content swapping in after a skeleton (150 ms). Routes and tabs do not animate.
+- `animate-fade-in`: content swapping in after a skeleton (150 ms). The rail never animates on a page change.
 - `animate-pop-in`: a menu growing from its trigger; pair it with an `origin-*` class.
+- `animate-appear-late`: on the `role="status"` container of a skeleton; it shows only when loading takes over 150 ms.
 - `animate-shake`: applied by `aria-invalid` on inputs; do not add elsewhere.
 - `animate-shimmer`: skeleton pulse only.
-- Stagger a second element with `[animation-delay:60ms]`; never more than 40-50 ms steps.
+- Stagger a list with `stagger` and `data-entering` on the container and `animate-fade-up` on its children; a single second block takes `[animation-delay:60ms]`.
 
 ## State recipes
 

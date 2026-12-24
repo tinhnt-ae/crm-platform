@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WorkspaceSwitcher } from "@/components/organisms/workspace-switcher";
+import { WorkspaceSwitcher } from "@/components/organisms/workspace/workspace-switcher";
 import { notifyWorkspacesChanged } from "@/lib/api/workspace-events";
 import type { Workspace } from "@/lib/api/workspaces";
 
@@ -170,6 +170,11 @@ describe("WorkspaceSwitcher", () => {
     fireEvent.keyDown(screen.getByRole("list"), { key: "Escape" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
+    // The panel stays in the page to animate out, but nobody can reach it.
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /New workspace/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("TC-16 another user's workspaces are never shown after the user changes", async () => {

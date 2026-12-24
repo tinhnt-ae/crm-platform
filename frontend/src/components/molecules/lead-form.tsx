@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/atoms/button";
-import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
-import { Textarea } from "@/components/atoms/textarea";
+import { TextAreaField } from "@/components/molecules/text-area-field";
+import { SelectField } from "@/components/molecules/select-field";
+import { FormFooter } from "@/components/molecules/form-footer";
 import { FormField } from "@/components/molecules/form-field";
 import {
   LEAD_SOURCES,
@@ -104,6 +103,7 @@ export function LeadForm({
           id="lead-name"
           name="name"
           label="Name"
+          required
           autoComplete="off"
           value={name}
           error={nameError}
@@ -119,7 +119,7 @@ export function LeadForm({
         <FormField
           id="lead-company"
           name="company"
-          label="Company (optional)"
+          label="Company"
           autoComplete="off"
           value={company}
           onChange={(e) => setCompany(e.target.value)}
@@ -128,7 +128,7 @@ export function LeadForm({
           id="lead-email"
           name="email"
           type="email"
-          label="Email (optional)"
+          label="Email"
           autoComplete="off"
           value={email}
           error={emailError}
@@ -143,83 +143,61 @@ export function LeadForm({
           id="lead-phone"
           name="phone"
           type="tel"
-          label="Phone (optional)"
+          label="Phone"
           autoComplete="off"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lead-source">Source</Label>
-          <Select
-            id="lead-source"
-            name="source"
-            value={source}
-            onChange={(e) => setSource(e.target.value as LeadSource)}
-          >
-            {LEAD_SOURCES.map((s) => (
-              <option key={s} value={s}>
-                {sourceLabel(s)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lead-status">Status</Label>
-          <Select
-            id="lead-status"
-            name="status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as LeadStatus)}
-          >
-            {LEAD_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="lead-owner">Owner (optional)</Label>
-          <Select
-            id="lead-owner"
-            name="ownerId"
-            value={ownerId}
-            onChange={(e) => setOwnerId(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {owners.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.email}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="lead-notes">Notes (optional)</Label>
-        <Textarea
-          id="lead-notes"
-          name="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+        <SelectField
+          id="lead-source"
+          name="source"
+          label="Source"
+          flush
+          value={source}
+          options={LEAD_SOURCES.map((x) => ({
+            value: x,
+            label: sourceLabel(x),
+          }))}
+          onValue={(s) => setSource(s as LeadSource)}
+        />
+        <SelectField
+          id="lead-status"
+          name="status"
+          label="Status"
+          flush
+          value={status}
+          options={LEAD_STATUSES.map((x) => ({
+            value: x,
+            label: statusLabel(x),
+          }))}
+          onValue={(s) => setStatus(s as LeadStatus)}
+        />
+        <SelectField
+          id="lead-owner"
+          name="ownerId"
+          label="Owner"
+          empty="Unassigned"
+          flush
+          className="sm:col-span-2"
+          value={ownerId}
+          options={owners.map((o) => ({ value: o.id, label: o.email }))}
+          onValue={setOwnerId}
         />
       </div>
-      {formError ? (
-        <p
-          role="alert"
-          className="animate-fade-up rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
-          {formError}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" size="lg" loading={pending}>
-          {submitLabel}
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
+      <TextAreaField
+        id="lead-notes"
+        name="notes"
+        label="Notes"
+        flush
+        value={notes}
+        onValue={setNotes}
+      />
+      <FormFooter
+        error={formError}
+        pending={pending}
+        submitLabel={submitLabel}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

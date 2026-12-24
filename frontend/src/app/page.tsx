@@ -1,8 +1,8 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/atoms/button";
-import { HomePreview } from "@/components/organisms/home-preview";
-import { SignedInRedirect } from "@/components/organisms/signed-in-redirect";
+import { HomePreview } from "@/components/organisms/home/home-preview";
+import { SignedInRedirect } from "@/components/organisms/auth/signed-in-redirect";
 import { AppShell } from "@/components/templates/app-shell";
 
 export default function Home() {
@@ -15,8 +15,7 @@ export default function Home() {
             Every customer, deal and conversation in one workspace.
           </h2>
           <p className="max-w-xl text-base text-pretty text-muted-foreground">
-            A CRM for small businesses: keep contacts, leads and support in
-            sync, with each team member seeing exactly what they should.
+            The CRM for small businesses.
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
