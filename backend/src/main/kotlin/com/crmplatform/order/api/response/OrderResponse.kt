@@ -12,6 +12,7 @@ data class OrderResponse(
   val customerId: UUID,
   val customerName: String?,
   val dealId: UUID?,
+  val externalRef: String?,
   val status: OrderStatus,
   val notes: String?,
   val itemCount: Int,

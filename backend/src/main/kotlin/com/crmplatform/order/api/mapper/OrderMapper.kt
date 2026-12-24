@@ -20,6 +20,7 @@ fun OrderRequest.toInput() =
     dealId,
     notes,
     items?.map { OrderItemInput(it.productName, it.quantity, it.unitPrice) },
+    externalRef,
   )
 
 fun OrderItem.toResponse() = OrderItemResponse(id, productName, quantity, unitPrice, lineTotal)
@@ -32,6 +33,7 @@ fun Order.toResponse() =
     customerId,
     customerName,
     dealId,
+    externalRef,
     status,
     notes,
     items.size,

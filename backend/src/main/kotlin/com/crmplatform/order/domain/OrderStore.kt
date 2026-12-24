@@ -22,7 +22,7 @@ interface OrderStore {
     id: UUID,
   ): Order?
 
-  /** Replaces notes, customer and the whole item list. The deal link never changes. */
+  /** Replaces notes, customer and the whole item list. The deal link and external reference never change. */
   fun update(
     workspaceId: UUID,
     id: UUID,
