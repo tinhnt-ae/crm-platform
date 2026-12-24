@@ -16,7 +16,7 @@ class OrderReader(
   private val customerStore: CustomerStore,
   private val items: OrderItemRepository,
 ) {
-  /** Workspace, not archived, plus the customer and number-search filters (never the status filter). */
+  /** Workspace, not archived, plus every filter except the status. */
   fun scoped(
     workspaceId: UUID,
     filter: OrderFilter,
@@ -26,6 +26,9 @@ class OrderReader(
         cb.and(cb.equal(root.get<UUID>("workspaceId"), workspaceId), cb.isNull(root.get<Instant>("archivedAt")))
       }
     filter.customerId?.let { c -> spec = spec.and { root, _, cb -> cb.equal(root.get<UUID>("customerId"), c) } }
+    filter.externalRef?.takeIf { it.isNotEmpty() }?.let { ref ->
+      spec = spec.and { root, _, cb -> cb.equal(root.get<String>("externalRef"), ref) }
+    }
     filter.search?.takeIf { it.isNotEmpty() }?.let { text ->
       // Only digits can match an order number, so `%` and `_` are literal by construction: they match nothing.
       spec =
@@ -70,6 +73,7 @@ class OrderReader(
         row.updatedAt,
         rowItems,
         names[row.customerId],
+        row.externalRef,
       )
     }
   }

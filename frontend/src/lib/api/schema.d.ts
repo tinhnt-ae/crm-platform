@@ -32,7 +32,7 @@ export interface paths {
         };
         /** One order with its items (any member) */
         get: operations["get_1"];
-        /** Replace the customer, notes and the whole item list of a DRAFT order (Owner, Admin or Sales). Not the status and not the deal link. */
+        /** Replace the customer, notes and the whole item list of a DRAFT order (Owner, Admin or Sales). Not the status, the deal link or externalRef, which are ignored. */
         put: operations["update_1"];
         post?: never;
         /** Archive a DRAFT order (soft delete, idempotent; Owner, Admin or Sales). Cancel a started order. */
@@ -215,10 +215,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List orders, newest first (any member). Filter by status, customerId and search (digits of the order number). counts ignore the status filter. */
+        /** List orders, newest first (any member). Filter by status, customerId, externalRef (exact match) and search (digits of the order number). counts ignore the status filter. */
         get: operations["list_2"];
         put?: never;
-        /** Create a DRAFT order with 1 to 100 items (Owner, Admin or Sales). The number and all totals are computed by the server; a status or total in the body is ignored. With dealId the deal must be WON, the customer comes from it, and the deal may have only one live order. */
+        /** Create a DRAFT order with 1 to 100 items (Owner, Admin or Sales). The number and all totals are computed by the server; a status or total in the body is ignored. With dealId the deal must be WON, the customer comes from it, and the deal may have only one live order. externalRef (at most 200 characters) is the client's own reference and is only set here. */
         post: operations["create_2"];
         delete?: never;
         options?: never;
@@ -735,6 +735,7 @@ export interface components {
             dealId?: string | null;
             notes?: string | null;
             items?: components["schemas"]["OrderItemRequest"][] | null;
+            externalRef?: string | null;
         };
         OrderItemResponse: {
             /** Format: uuid */
@@ -757,6 +758,7 @@ export interface components {
             customerName?: string | null;
             /** Format: uuid */
             dealId?: string | null;
+            externalRef?: string | null;
             /** @enum {string} */
             status: "DRAFT" | "PAID" | "FULFILLED" | "CANCELLED";
             notes?: string | null;
@@ -2495,7 +2497,10 @@ export interface operations {
     create_1: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional, 1 to 100 printable ASCII characters, ideally a UUID. Repeating the request with the same key returns the first record, as it is now, instead of creating another. Keys belong to the workspace and do not expire. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -2507,9 +2512,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description Created, or the first record again when the Idempotency-Key was already used */
             201: {
                 headers: {
+                    /** @description true when the key was already used and nothing was created; absent otherwise */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2559,6 +2566,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TicketResponse"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used for another operation or other data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2670,7 +2686,10 @@ export interface operations {
     addMessage: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional, 1 to 100 printable ASCII characters, ideally a UUID. Repeating the request with the same key returns the first record, as it is now, instead of creating another. Keys belong to the workspace and do not expire. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 workspaceId: string;
                 ticketId: string;
@@ -2683,9 +2702,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description Created, or the first record again when the Idempotency-Key was already used */
             201: {
                 headers: {
+                    /** @description true when the key was already used and nothing was created; absent otherwise */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2737,6 +2758,15 @@ export interface operations {
                     "*/*": components["schemas"]["TicketMessageResponse"];
                 };
             };
+            /** @description idempotency_key_reused: the key was used for another operation or other data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     list_2: {
@@ -2745,6 +2775,7 @@ export interface operations {
                 status?: "DRAFT" | "PAID" | "FULFILLED" | "CANCELLED";
                 customerId?: string;
                 search?: string;
+                externalRef?: string;
                 page?: number;
                 size?: number;
             };
@@ -2797,7 +2828,10 @@ export interface operations {
     create_2: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional, 1 to 100 printable ASCII characters, ideally a UUID. Repeating the request with the same key returns the first record, as it is now, instead of creating another. Keys belong to the workspace and do not expire. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -2809,9 +2843,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description Created, or the first record again when the Idempotency-Key was already used */
             201: {
                 headers: {
+                    /** @description true when the key was already used and nothing was created; absent otherwise */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
@@ -2861,6 +2897,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used for another operation or other data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3487,7 +3532,10 @@ export interface operations {
     create_5: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional, 1 to 100 printable ASCII characters, ideally a UUID. Repeating the request with the same key returns the first record, as it is now, instead of creating another. Keys belong to the workspace and do not expire. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -3499,9 +3547,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description Created, or the first record again when the Idempotency-Key was already used */
             201: {
                 headers: {
+                    /** @description true when the key was already used and nothing was created; absent otherwise */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3546,6 +3596,15 @@ export interface operations {
             };
             /** @description The workspace is at its active-customer limit (code customer_limit_reached) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used for another operation or other data */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3855,7 +3914,10 @@ export interface operations {
     create_8: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional, 1 to 100 printable ASCII characters, ideally a UUID. Repeating the request with the same key returns the first record, as it is now, instead of creating another. Keys belong to the workspace and do not expire. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 workspaceId: string;
             };
@@ -3867,9 +3929,11 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
+            /** @description Created, or the first record again when the Idempotency-Key was already used */
             201: {
                 headers: {
+                    /** @description true when the key was already used and nothing was created; absent otherwise */
+                    "Idempotency-Replayed"?: boolean;
                     [name: string]: unknown;
                 };
                 content: {
@@ -3910,6 +3974,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityResponse"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used for another operation or other data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ErrorResponse"];
                 };
             };
         };

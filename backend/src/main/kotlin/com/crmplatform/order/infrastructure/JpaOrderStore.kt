@@ -54,6 +54,7 @@ class JpaOrderStore(
         OrderStatus.DRAFT,
         fields.notes,
         fields.total,
+        fields.externalRef,
         createdAt = now,
         updatedAt = now,
       )

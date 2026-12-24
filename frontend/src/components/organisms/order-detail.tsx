@@ -162,6 +162,14 @@ export function OrderDetail({
               <dd>{formatOrderDateLong(order.fulfilledAt)}</dd>
             </div>
           ) : null}
+          {order.externalRef ? (
+            <div className="flex flex-col gap-1">
+              <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                External reference
+              </dt>
+              <dd className="wrap-anywhere">{order.externalRef}</dd>
+            </div>
+          ) : null}
         </dl>
         {error ? (
           <p

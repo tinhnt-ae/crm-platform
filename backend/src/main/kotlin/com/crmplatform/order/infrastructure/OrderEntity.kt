@@ -32,6 +32,8 @@ class OrderEntity(
   var notes: String?,
   @Column(nullable = false, precision = 18, scale = 2)
   var total: BigDecimal,
+  @Column(name = "external_ref", length = 200, updatable = false)
+  var externalRef: String? = null,
   @Column(name = "paid_at")
   var paidAt: Instant? = null,
   @Column(name = "fulfilled_at")

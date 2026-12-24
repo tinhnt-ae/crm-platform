@@ -44,6 +44,8 @@ data class Order(
   val items: List<OrderItem> = emptyList(),
   /** Filled in by the store. */
   val customerName: String? = null,
+  /** The client's own reference, set on create only. */
+  val externalRef: String? = null,
 )
 
 /** A validated line. The line total is always derived here, never taken from a client. */
@@ -61,15 +63,17 @@ data class OrderFields(
   val dealId: UUID?,
   val notes: String?,
   val items: List<OrderItemFields>,
+  val externalRef: String? = null,
 ) {
   val total: BigDecimal get() = items.fold(BigDecimal.ZERO.setScale(2)) { sum, item -> sum + item.lineTotal }
 }
 
-/** [search] is already trimmed. */
+/** [search] and [externalRef] are already trimmed; [externalRef] matches exactly. */
 data class OrderFilter(
   val status: OrderStatus?,
   val customerId: UUID?,
   val search: String?,
+  val externalRef: String? = null,
 )
 
 data class OrderPage(
@@ -94,6 +98,7 @@ data class OrderInput(
   val dealId: UUID?,
   val notes: String?,
   val items: List<OrderItemInput>?,
+  val externalRef: String? = null,
 )
 
 data class OrderItemInput(

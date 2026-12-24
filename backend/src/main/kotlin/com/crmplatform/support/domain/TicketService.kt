@@ -85,6 +85,15 @@ class TicketService(
     return enrichMessages(tickets.messages(workspaceId, id))
   }
 
+  /** Throws unless the caller may write tickets: not found for an outsider, forbidden for a lower role. */
+  @Transactional(readOnly = true)
+  fun requireWriter(
+    actorId: UUID,
+    workspaceId: UUID,
+  ) {
+    access.require(workspaceId, actorId, Role.SUPPORT)
+  }
+
   fun create(
     actorId: UUID,
     workspaceId: UUID,
@@ -187,43 +196,43 @@ class TicketService(
     val emails = if (ids.isEmpty()) emptyMap() else users.emailsOf(ids)
     return items.map { message -> message.copy(authorEmail = message.authorId?.let(emails::get)) }
   }
+}
 
-  private fun validate(input: TicketInput): TicketFields {
-    val subject = input.subject?.trim().orEmpty()
-    val description = input.description?.trim()?.takeIf { it.isNotEmpty() }
-    val customerId = input.customerId
-    val problem =
-      when {
-        subject.isEmpty() -> {
-          InvalidTicketInputException("common.validation.required", listOf("subject"))
-        }
-
-        subject.length > TICKET_SUBJECT_MAX -> {
-          InvalidTicketInputException("common.validation.maxLength", listOf("subject", TICKET_SUBJECT_MAX))
-        }
-
-        (description?.length ?: 0) > TICKET_DESCRIPTION_MAX -> {
-          InvalidTicketInputException("common.validation.maxLength", listOf("description", TICKET_DESCRIPTION_MAX))
-        }
-
-        customerId == null -> {
-          InvalidTicketInputException("common.validation.required", listOf("customerId"))
-        }
-
-        else -> {
-          null
-        }
+private fun validate(input: TicketInput): TicketFields {
+  val subject = input.subject?.trim().orEmpty()
+  val description = input.description?.trim()?.takeIf { it.isNotEmpty() }
+  val customerId = input.customerId
+  val problem =
+    when {
+      subject.isEmpty() -> {
+        InvalidTicketInputException("common.validation.required", listOf("subject"))
       }
-    if (problem != null) throw problem
-    return TicketFields(
-      subject,
-      description,
-      checkNotNull(customerId),
-      input.contactId,
-      input.assigneeId,
-      input.priority ?: TicketPriority.MEDIUM,
-    )
-  }
+
+      subject.length > TICKET_SUBJECT_MAX -> {
+        InvalidTicketInputException("common.validation.maxLength", listOf("subject", TICKET_SUBJECT_MAX))
+      }
+
+      (description?.length ?: 0) > TICKET_DESCRIPTION_MAX -> {
+        InvalidTicketInputException("common.validation.maxLength", listOf("description", TICKET_DESCRIPTION_MAX))
+      }
+
+      customerId == null -> {
+        InvalidTicketInputException("common.validation.required", listOf("customerId"))
+      }
+
+      else -> {
+        null
+      }
+    }
+  if (problem != null) throw problem
+  return TicketFields(
+    subject,
+    description,
+    checkNotNull(customerId),
+    input.contactId,
+    input.assigneeId,
+    input.priority ?: TicketPriority.MEDIUM,
+  )
 }
 
 private fun validMessage(body: String?): String {

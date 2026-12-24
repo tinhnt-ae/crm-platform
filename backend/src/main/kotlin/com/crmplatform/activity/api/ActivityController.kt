@@ -13,10 +13,24 @@ import com.crmplatform.activity.domain.ActivityPage
 import com.crmplatform.activity.domain.ActivityService
 import com.crmplatform.activity.domain.ActivityStatus
 import com.crmplatform.activity.domain.ActivityType
+import com.crmplatform.common.api.response.ErrorResponse
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY
+import com.crmplatform.idempotency.api.IDEMPOTENCY_KEY_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REPLAYED_DOC
+import com.crmplatform.idempotency.api.IDEMPOTENCY_REUSED_DOC
+import com.crmplatform.idempotency.api.IdempotentCreates
+import com.crmplatform.idempotency.domain.CreateOperation
+import com.crmplatform.idempotency.domain.IdempotentCreate
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.headers.Header
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -25,6 +39,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -49,6 +64,7 @@ private const val BAD_REFERENCE =
 @Tag(name = "Activities")
 class ActivityController(
   private val activities: ActivityService,
+  private val creates: IdempotentCreates,
 ) {
   @GetMapping
   @Operation(
@@ -103,18 +119,47 @@ class ActivityController(
   @Operation(
     summary = "Log an activity, open (Owner, Admin, Sales or Support). A note has no due time.",
     responses = [
-      ApiResponse(responseCode = "201", description = "Created"),
+      ApiResponse(
+        responseCode = "201",
+        description = "Created, or the first record again when the Idempotency-Key was already used",
+        headers = [
+          Header(
+            name = IDEMPOTENCY_REPLAYED,
+            description = IDEMPOTENCY_REPLAYED_DOC,
+            schema = Schema(type = "boolean"),
+          ),
+        ],
+      ),
       ApiResponse(responseCode = "400", description = "Invalid body"),
       ApiResponse(responseCode = "401", description = UNAUTHORIZED),
       ApiResponse(responseCode = "403", description = FORBIDDEN),
       ApiResponse(responseCode = "404", description = "$NO_WORKSPACE, or $BAD_REFERENCE"),
+      ApiResponse(
+        responseCode = "422",
+        description = IDEMPOTENCY_REUSED_DOC,
+        content = [Content(schema = Schema(implementation = ErrorResponse::class))],
+      ),
     ],
   )
   fun create(
     @AuthenticationPrincipal jwt: Jwt,
     @PathVariable workspaceId: UUID,
+    @Parameter(description = IDEMPOTENCY_KEY_DOC)
+    @RequestHeader(IDEMPOTENCY_KEY, required = false) idempotencyKey: String?,
     @RequestBody body: ActivityRequest,
-  ): ActivityResponse = activities.create(UUID.fromString(jwt.subject), workspaceId, body.toInput()).toResponse()
+  ): ResponseEntity<ActivityResponse> {
+    val actorId = UUID.fromString(jwt.subject)
+    val request =
+      IdempotentCreate(
+        CreateOperation.ACTIVITY,
+        payload = body,
+        authorize = { activities.requireWriter(actorId, workspaceId) },
+        create = { activities.create(actorId, workspaceId, body.toInput()) },
+        idOf = { it.id },
+        load = { activities.get(actorId, workspaceId, it) },
+      )
+    return creates.respond(workspaceId, idempotencyKey, request) { it.toResponse() }
+  }
 
   @PutMapping("/{activityId}")
   @Operation(

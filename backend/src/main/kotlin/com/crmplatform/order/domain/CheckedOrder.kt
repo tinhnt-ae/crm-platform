@@ -36,6 +36,15 @@ internal fun validateOrder(
   return CheckedOrder(input.customerId, notes, checkNotNull(input.items).map(::validOrderItem))
 }
 
+/** Opaque to the CRM: only trimmed and limited in length. */
+internal fun validExternalRef(value: String?): String? {
+  val ref = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+  if (ref.length > ORDER_EXTERNAL_REF_MAX) {
+    throw InvalidOrderInputException("common.validation.maxLength", listOf("externalRef", ORDER_EXTERNAL_REF_MAX))
+  }
+  return ref
+}
+
 private fun validOrderItem(item: OrderItemInput): OrderItemFields {
   val name = item.productName?.trim().orEmpty()
   val quantity = item.quantity
