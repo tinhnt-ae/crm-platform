@@ -1,7 +1,7 @@
 package com.crmplatform.workspace.infrastructure
 
 import com.crmplatform.audit.domain.AuditTrail
-import com.crmplatform.auth.infrastructure.UserRepository
+import com.crmplatform.auth.domain.UserStore
 import com.crmplatform.common.domain.DB_CLOCK
 import com.crmplatform.workspace.domain.MemberRecord
 import com.crmplatform.workspace.domain.MemberService
@@ -125,20 +125,17 @@ class JpaMemberStore(
   private fun WorkspaceMemberEntity.toRecord() = MemberRecord(userId, role, createdAt)
 }
 
-/** Reads users through the auth module's repository so the workspace domain never imports auth code. */
+/** Reads users through the auth module's store port so the workspace domain never imports auth code. */
 @Component
 class JpaUserDirectory(
-  private val users: UserRepository,
+  private val users: UserStore,
 ) : UserDirectory {
   @Transactional(readOnly = true)
   override fun findActiveByEmail(email: String): UserRef? =
     users.findByEmail(email)?.takeIf { it.enabled }?.let { UserRef(it.id, it.email) }
 
   @Transactional(readOnly = true)
-  override fun emailsOf(ids: Collection<UUID>): Map<UUID, String> {
-    val found = users.findAllById(ids)
-    return found.associate { it.id to it.email }
-  }
+  override fun emailsOf(ids: Collection<UUID>): Map<UUID, String> = users.emailsOf(ids)
 }
 
 @Configuration

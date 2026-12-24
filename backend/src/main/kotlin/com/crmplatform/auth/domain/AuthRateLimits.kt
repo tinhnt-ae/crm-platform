@@ -1,7 +1,5 @@
 package com.crmplatform.auth.domain
 
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
 
@@ -12,15 +10,14 @@ import java.time.Duration
  * their own address. Per email there is only a high ceiling, which needs many distinct addresses to reach.
  * Reservations are taken before the password is checked so concurrent guesses cannot exceed a limit.
  */
-@Component
 class AuthRateLimits(
   clock: Clock,
-  @Value("\${app.rate-limit.ip-requests-per-minute:60}") ipPerMinute: Int,
-  @Value("\${app.rate-limit.login-attempts-per-email-ip:5}") loginPairAttempts: Int,
-  @Value("\${app.rate-limit.login-ip-budget:20}") loginIpBudget: Int,
-  @Value("\${app.rate-limit.login-email-ceiling:50}") loginEmailCeiling: Int,
-  @Value("\${app.rate-limit.reset-attempts-per-email-ip:3}") resetPairAttempts: Int,
-  @Value("\${app.rate-limit.reset-email-ceiling:10}") resetEmailCeiling: Int,
+  ipPerMinute: Int,
+  loginPairAttempts: Int,
+  loginIpBudget: Int,
+  loginEmailCeiling: Int,
+  resetPairAttempts: Int,
+  resetEmailCeiling: Int,
 ) {
   init {
     require(

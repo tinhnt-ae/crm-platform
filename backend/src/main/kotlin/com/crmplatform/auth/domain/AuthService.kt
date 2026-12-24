@@ -1,16 +1,5 @@
 package com.crmplatform.auth.domain
 
-import com.crmplatform.auth.infrastructure.PasswordResetTokenEntity
-import com.crmplatform.auth.infrastructure.PasswordResetTokenRepository
-import com.crmplatform.auth.infrastructure.RefreshTokenEntity
-import com.crmplatform.auth.infrastructure.RefreshTokenRepository
-import com.crmplatform.auth.infrastructure.UserEntity
-import com.crmplatform.auth.infrastructure.UserRepository
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.dao.DataIntegrityViolationException
-import org.springframework.security.crypto.password.PasswordEncoder
-import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
@@ -29,41 +18,39 @@ data class UserView(
   val email: String,
 )
 
-@Service
-class AuthService(
-  private val users: UserRepository,
-  private val refreshTokens: RefreshTokenRepository,
-  private val resetTokens: PasswordResetTokenRepository,
+/**
+ * Registration, login, token rotation and password reset. Transactions are declared per method because [login] must
+ * not hold one, so the class and every public method are explicitly open for the transaction proxy.
+ */
+open class AuthService(
+  private val users: UserStore,
+  private val refreshTokens: RefreshTokenStore,
+  private val resetTokens: ResetTokenStore,
   private val resetLinkIssuer: ResetLinkIssuer,
-  @Qualifier("authTaskExecutor") private val authExecutor: Executor,
-  private val passwordEncoder: PasswordEncoder,
+  private val authExecutor: Executor,
+  private val passwords: PasswordHasher,
   private val accessTokens: AccessTokenIssuer,
   private val limits: AuthRateLimits,
   private val clock: Clock,
-  @Value("\${app.auth.refresh-token-ttl:P14D}") private val refreshTtl: Duration,
+  private val refreshTtl: Duration,
 ) {
   // Compared against when the email is unknown so response time does not reveal which emails exist.
   // Computed eagerly so even the first unknown-email login pays only one bcrypt check.
-  private val dummyHash: String = passwordEncoder.encode("dummy-password-for-timing")!!
+  private val dummyHash: String = passwords.hash("dummy-password-for-timing")
 
   @Transactional
-  fun register(
+  open fun register(
     email: String,
     password: String,
   ): UserView {
     val normalized = normalize(email)
     if (users.existsByEmail(normalized)) throw EmailAlreadyRegisteredException()
-    val user = UserEntity(UUID.randomUUID(), normalized, passwordEncoder.encode(password)!!)
-    try {
-      users.saveAndFlush(user)
-    } catch (_: DataIntegrityViolationException) {
-      throw EmailAlreadyRegisteredException()
-    }
+    val user = users.insert(normalized, passwords.hash(password))
     return UserView(user.id, user.email)
   }
 
   // Not transactional: the bcrypt check should not hold a database connection.
-  fun login(
+  open fun login(
     email: String,
     password: String,
     client: String,
@@ -73,15 +60,15 @@ class AuthService(
     if (!limits.tryLogin(key, client)) throw TooManyAttemptsException()
     val user = users.findByEmail(key)
     val hash = user?.passwordHash ?: dummyHash
-    val matches = passwordEncoder.matches(password, hash)
+    val matches = passwords.matches(password, hash)
     if (user == null || !matches || !user.enabled) throw InvalidCredentialsException()
     limits.loginSucceeded(key, client)
     return issuePair(user, UUID.randomUUID())
   }
 
   @Transactional(noRollbackFor = [InvalidTokenException::class])
-  fun refresh(rawToken: String): TokenPair {
-    val stored = refreshTokens.findByTokenHash(OpaqueTokens.hash(rawToken)) ?: throw InvalidTokenException()
+  open fun refresh(rawToken: String): TokenPair {
+    val stored = refreshTokens.findByHash(OpaqueTokens.hash(rawToken)) ?: throw InvalidTokenException()
     val now = clock.instant()
     if (stored.revokedAt != null) {
       // A rotated token was presented again: assume theft and kill the whole family.
@@ -89,26 +76,26 @@ class AuthService(
       rejectToken()
     }
     // Atomic claim: of two concurrent requests with the same token only one wins; the loser is treated as reuse.
-    if (refreshTokens.claim(stored.id, now) == 0) {
+    if (!refreshTokens.claim(stored.id, now)) {
       refreshTokens.revokeFamily(stored.familyId, now)
       rejectToken()
     }
-    val user = users.findById(stored.userId).orElse(null)
+    val user = users.find(stored.userId)
     if (user == null || !user.enabled || stored.expiresAt.isBefore(now)) rejectToken()
     return issuePair(user, stored.familyId)
   }
 
   @Transactional
-  fun logout(rawToken: String) {
-    val stored = refreshTokens.findByTokenHash(OpaqueTokens.hash(rawToken)) ?: return
+  open fun logout(rawToken: String) {
+    val stored = refreshTokens.findByHash(OpaqueTokens.hash(rawToken)) ?: return
     refreshTokens.revokeFamily(stored.familyId, clock.instant())
   }
 
   @Transactional(readOnly = true)
-  fun currentUser(userId: UUID): UserView? = users.findById(userId).map { UserView(it.id, it.email) }.orElse(null)
+  open fun currentUser(userId: UUID): UserView? = users.find(userId)?.let { UserView(it.id, it.email) }
 
   /** Always returns normally. The token and mail work runs asynchronously so timing does not reveal accounts. */
-  fun requestPasswordReset(
+  open fun requestPasswordReset(
     email: String,
     client: String,
   ) {
@@ -123,17 +110,17 @@ class AuthService(
   }
 
   @Transactional(noRollbackFor = [InvalidTokenException::class])
-  fun resetPassword(
+  open fun resetPassword(
     rawToken: String,
     newPassword: String,
   ) {
-    val token = resetTokens.findByTokenHash(OpaqueTokens.hash(rawToken)) ?: rejectToken()
+    val token = resetTokens.findByHash(OpaqueTokens.hash(rawToken)) ?: rejectToken()
     val now = clock.instant()
     // Atomic single-use claim; also rejects expired tokens.
-    if (resetTokens.claim(token.id, now) == 0) rejectToken()
-    val user = users.findById(token.userId).orElse(null)
+    if (!resetTokens.claim(token.id, now)) rejectToken()
+    val user = users.find(token.userId)
     if (user == null || !user.enabled) rejectToken()
-    user.passwordHash = passwordEncoder.encode(newPassword)!!
+    users.changePassword(user.id, passwords.hash(newPassword))
     // Existing sessions must not survive a password reset.
     refreshTokens.revokeAllForUser(user.id, now)
     resetTokens.invalidateUnused(user.id, now)
@@ -141,19 +128,11 @@ class AuthService(
   }
 
   private fun issuePair(
-    user: UserEntity,
+    user: UserAccount,
     familyId: UUID,
   ): TokenPair {
     val raw = OpaqueTokens.generate()
-    refreshTokens.save(
-      RefreshTokenEntity(
-        id = UUID.randomUUID(),
-        userId = user.id,
-        familyId = familyId,
-        tokenHash = OpaqueTokens.hash(raw),
-        expiresAt = clock.instant().plus(refreshTtl),
-      ),
-    )
+    refreshTokens.insert(user.id, familyId, OpaqueTokens.hash(raw), clock.instant().plus(refreshTtl))
     val access = accessTokens.issue(user.id, user.email)
     return TokenPair(access.token, access.expiresAt, raw)
   }

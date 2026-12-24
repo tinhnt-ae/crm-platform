@@ -20,7 +20,7 @@ Status: accepted (backend). Builds on [0002](0002-workspaces.md).
 - **Serialization.** Every membership change and every rename first takes `SELECT ... FOR UPDATE` on the workspace row, then reads the caller's role, then writes, in one transaction. Two Owners leaving or demoting each other at once therefore cannot leave zero Owners (one request gets 409, or 403 once it has been demoted). The same lock closes CR-01 from ADR 0002: a demoted Admin cannot rename after the demotion commits.
 - **Check order** is non-member 404, then role 403, then input 400, then lookups. A non-manager never learns whether a user or member exists. An unknown role value is read as absent and rejected at the input step, after the role check. The one exception is a body that is not valid JSON: Spring must parse it before it can route the request, so that case is a 400 before authorization (it reveals nothing about any workspace).
 - **Unknown and disabled accounts look the same** (`404 user_not_found`, identical body), so a manager cannot probe account state.
-- **Boundary.** The workspace domain reads users through a `UserDirectory` port; the adapter in `workspace/infrastructure` uses the auth module's repository. The domain imports no auth code.
+- **Boundary.** The workspace domain reads users through a `UserDirectory` port; the adapter in `workspace/infrastructure` uses the auth module's `UserStore` port, not its repository. The domain imports no auth code.
 - **No schema change.** `workspace_members` from V3 already has the unique pair and the role check.
 
 ## Known limitations
