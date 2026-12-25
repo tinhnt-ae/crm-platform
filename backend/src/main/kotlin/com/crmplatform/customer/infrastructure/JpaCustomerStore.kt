@@ -11,6 +11,7 @@ import com.crmplatform.customer.domain.CustomerStatus.ACTIVE
 import com.crmplatform.customer.domain.CustomerStore
 import com.crmplatform.workspace.domain.WorkspaceAccess
 import com.crmplatform.workspace.domain.WorkspaceStore
+import jakarta.persistence.criteria.Expression
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -111,23 +112,18 @@ class JpaCustomerStore(
     workspaceId: UUID,
     status: CustomerStatus,
     query: String,
-  ): Specification<CustomerEntity> {
-    val pattern =
-      "%" +
-        query
-          .lowercase()
-          .replace("\\", "\\\\")
-          .replace("%", "\\%")
-          .replace("_", "\\_") + "%"
-    return Specification { root, _, cb ->
-      val contains = SEARCHED_FIELDS.map { cb.like(cb.lower(root.get<String>(it)), pattern, '\\') }
+  ): Specification<CustomerEntity> =
+    Specification { root, _, cb ->
+      // Accents go first: the database may not know the lower case of an accented letter.
+      fun plain(text: Expression<String>) = cb.lower(cb.function("unaccent", String::class.java, text))
+      // `locate` takes the text literally, so `%` and `_` need no escaping.
+      val contains = SEARCHED_FIELDS.map { cb.gt(cb.locate(plain(root.get(it)), plain(cb.literal(query))), 0) }
       cb.and(
         cb.equal(root.get<UUID>("workspaceId"), workspaceId),
         cb.equal(root.get<CustomerStatus>("status"), status),
         cb.or(*contains.toTypedArray()),
       )
     }
-  }
 
   private fun CustomerEntity.toDomain(): Customer =
     Customer(id, workspaceId, name, email, phone, company, notes, status, createdAt, updatedAt)

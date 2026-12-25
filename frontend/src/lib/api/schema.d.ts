@@ -338,7 +338,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List customers, sorted by name (any member). Defaults to ACTIVE customers. `q` (at most 100 characters) keeps those whose name, email, phone or company contains it, ignoring case. */
+        /** List customers, sorted by name (any member). Defaults to ACTIVE customers. `q` (at most 100 characters) keeps those whose name, email, phone or company contains it, ignoring case and accents. */
         get: operations["list_6"];
         put?: never;
         /** Create a customer (Owner, Admin, Sales or Support) */
