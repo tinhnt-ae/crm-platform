@@ -35,7 +35,7 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
     tab,
     priority,
     assignee,
-    customerId,
+    customer,
     search,
     page,
     setPage,
@@ -66,7 +66,7 @@ export function WorkspaceTickets({ workspace }: { workspace: Workspace }) {
 
   const { items, total, counts } = state.data;
   const filtered =
-    priority !== "" || assignee !== "" || customerId !== "" || search !== "";
+    priority !== "" || assignee !== "" || customer !== null || search !== "";
   const createButton = writable ? (
     <Button onClick={dialog.startCreate}>
       <Plus aria-hidden="true" />

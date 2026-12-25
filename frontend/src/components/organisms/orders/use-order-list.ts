@@ -1,8 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import { useSearchText } from "@/hooks/use-search-text";
-import { listCustomerChoices, type CustomerChoice } from "@/lib/api/contacts";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import {
   getOrderSummary,
   listOrders,
@@ -21,14 +22,15 @@ type State =
 
 export type OrderTab = "ALL" | OrderStatus;
 
-/** The orders on screen, with their filters and totals, and the customers to filter by. */
+/** The orders on screen, with their filters and totals, and the customer they are filtered by. */
 export function useOrderList(workspace: Workspace) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [summary, setSummary] = useState<OrderSummary | null>(null);
-  const [customers, setCustomers] = useState<CustomerChoice[]>([]);
   const [tab, setTab] = useState<OrderTab>("ALL");
-  const [customerId, setCustomerId] = useState("");
+  const [customer, setCustomer] = useState<CustomerChoice | null>(null);
+  const customerId = customer?.id ?? "";
+  const searchCustomers = useCustomerSearch(workspace.id, true);
   const [page, setPage] = useState(0);
   const { searchText, setSearchText, search } = useSearchText(setPage);
   const [notice, setNotice] = useState<string>();
@@ -87,27 +89,17 @@ export function useOrderList(workspace: Workspace) {
     void loadSummary();
   }, [loadSummary]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void listCustomerChoices(workspace.id).then((result) => {
-      if (!cancelled && result.ok) setCustomers(result.data);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspace.id]);
-
   return {
     state,
     summary,
-    customers,
+    searchCustomers,
     refreshing,
     notice,
     setNotice,
     tab,
     setTab,
-    customerId,
-    setCustomerId,
+    customer,
+    setCustomer,
     searchText,
     setSearchText,
     search,

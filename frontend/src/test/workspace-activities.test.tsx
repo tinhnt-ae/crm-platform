@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { searchIn } from "./customer-picker";
 import { WorkspaceActivities } from "@/components/organisms/activities/workspace-activities";
 import type { Activity, ActivityPage } from "@/lib/api/activities";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -25,7 +26,10 @@ vi.mock("@/lib/api/activities", async (original) => ({
   ...(await original<typeof import("@/lib/api/activities")>()),
   ...api,
 }));
-const contacts = vi.hoisted(() => ({ listCustomerChoices: vi.fn() }));
+const contacts = vi.hoisted(() => ({
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
+}));
 vi.mock("@/lib/api/contacts", async (original) => ({
   ...(await original<typeof import("@/lib/api/contacts")>()),
   ...contacts,
@@ -94,8 +98,8 @@ beforeEach(() => {
   members.listMembers.mockResolvedValue(
     ok([{ userId: "u1", email: "hana@acme.test", role: "OWNER" }]),
   );
-  contacts.listCustomerChoices.mockResolvedValue(
-    ok([{ id: "c1", name: "Larsson Home", archived: false }]),
+  contacts.searchCustomerChoices.mockImplementation(
+    searchIn([{ id: "c1", name: "Larsson Home", archived: false }]),
   );
   api.setActivityCompleted.mockResolvedValue(ok({}));
 });

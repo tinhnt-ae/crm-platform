@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { TextAreaField } from "@/components/molecules/text-area-field";
-import { SelectField } from "@/components/molecules/select-field";
+import { CustomerField } from "@/components/molecules/customer-field";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { FormFooter } from "@/components/molecules/form-footer";
 import { useFormRequest } from "@/hooks/use-form-request";
 import {
@@ -12,6 +13,7 @@ import {
   type ItemRow,
   type ItemRowErrors,
 } from "@/components/molecules/order-items-editor";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import type { OrderInput } from "@/lib/api/orders";
 import {
   validateOrderCustomer,
@@ -21,11 +23,8 @@ import {
   validateOrderUnitPrice,
 } from "@/lib/validation";
 
-export type OrderCustomerChoice = { id: string; name: string };
-
 /** The values the form starts from when editing a draft. */
 export type OrderFormInitial = {
-  customerId: string;
   notes?: string | null;
   items: { productName: string; quantity: number; unitPrice: number }[];
 };
@@ -33,7 +32,10 @@ export type OrderFormInitial = {
 type OrderFormProps = {
   label: string;
   submitLabel: string;
-  customers: OrderCustomerChoice[];
+  /** Finds the customers to choose from. */
+  searchCustomers: CustomerSearch;
+  /** The customer the record has now; it stays chosen even when archived. */
+  initialCustomer?: CustomerChoice | null;
   initial?: OrderFormInitial;
   /** Set when the order comes from a won deal: it is sent with the order and the customer is fixed. */
   dealId?: string;
@@ -53,7 +55,8 @@ const hasError = (e: ItemRowErrors) =>
 export function OrderForm({
   label,
   submitLabel,
-  customers,
+  searchCustomers,
+  initialCustomer = null,
   initial,
   dealId,
   customerLocked = false,
@@ -61,7 +64,8 @@ export function OrderForm({
   onArchive,
   onCancel,
 }: OrderFormProps) {
-  const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
+  const [customer, setCustomer] = useState(initialCustomer);
+  const customerId = customer?.id ?? "";
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [rows, setRows] = useState<ItemRow[]>(() =>
     initial && initial.items.length > 0
@@ -118,19 +122,16 @@ export function OrderForm({
       aria-label={label}
       className="flex flex-col gap-3"
     >
-      <SelectField
+      <CustomerField
         id="order-customer"
-        name="customerId"
-        label="Customer"
         required
-        empty="Choose a customer"
+        search={searchCustomers}
         disabled={fixed}
         error={customerError}
         hint={fixed ? "Set by the won deal." : undefined}
-        value={customerId}
-        options={customers.map((c) => ({ value: c.id, label: c.name }))}
-        onValue={(id) => {
-          setCustomerId(id);
+        value={customer}
+        onValue={(next) => {
+          setCustomer(next);
           setCustomerError(undefined);
         }}
       />

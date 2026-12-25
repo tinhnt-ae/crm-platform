@@ -1,8 +1,8 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
-import type { ActivityCustomerChoice } from "@/components/molecules/activity-form";
 import type { ActivityList } from "@/components/organisms/activities/use-activity-list";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import {
   activityErrorMessage,
   archiveActivity,
@@ -12,31 +12,22 @@ import {
   type ActivityInput,
 } from "@/lib/api/activities";
 import type { ApiResult } from "@/lib/api/call";
-import { listCustomerChoices } from "@/lib/api/contacts";
+import { getCustomerChoice, type CustomerChoice } from "@/lib/api/contacts";
 import type { Workspace } from "@/lib/api/workspaces";
 
 type Mode =
-  { kind: "idle" } | { kind: "create" } | { kind: "edit"; activity: Activity };
+  | { kind: "idle" }
+  | { kind: "create" }
+  | { kind: "edit"; activity: Activity; customer: CustomerChoice | null };
 
 /** The dialog of the activities page: what it edits, and what saving and archiving do. */
 export function useActivityDialog(workspace: Workspace, list: ActivityList) {
   const router = useRouter();
   const { load, setNotice, type, setType } = list;
-  const [customers, setCustomers] = useState<ActivityCustomerChoice[]>([]);
+  const searchCustomers = useCustomerSearch(workspace.id);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   // `open` closes the dialog at once; `mode` is kept until the exit animation ends.
   const [open, setOpen] = useState(false);
-
-  const loadCustomers = useCallback(async () => {
-    const result = await listCustomerChoices(workspace.id);
-    if (result.ok) {
-      setCustomers(
-        result.data
-          .filter((c) => !c.archived)
-          .map((c) => ({ id: c.id, name: c.name })),
-      );
-    }
-  }, [workspace.id]);
 
   async function settle(result: ApiResult<unknown>) {
     if (result.ok) {
@@ -77,17 +68,19 @@ export function useActivityDialog(workspace: Workspace, list: ActivityList) {
   function startCreate() {
     setMode({ kind: "create" });
     setOpen(true);
-    void loadCustomers();
   }
 
-  function startEdit(activity: Activity) {
-    setMode({ kind: "edit", activity });
+  async function startEdit(activity: Activity) {
+    setMode({
+      kind: "edit",
+      activity,
+      customer: await customerOf(workspace.id, activity),
+    });
     setOpen(true);
-    void loadCustomers();
   }
 
   return {
-    customers,
+    searchCustomers,
     mode,
     setMode,
     setOpen,
@@ -100,3 +93,20 @@ export function useActivityDialog(workspace: Workspace, list: ActivityList) {
 }
 
 export type ActivityDialogState = ReturnType<typeof useActivityDialog>;
+
+/** The customer of an activity. `relatedName` is the contact's name when there is a contact, so that one is looked up. */
+async function customerOf(
+  workspaceId: string,
+  { customerId, contactId, relatedName }: Activity,
+): Promise<CustomerChoice | null> {
+  if (!customerId) return null;
+  if (contactId) {
+    const result = await getCustomerChoice(workspaceId, customerId);
+    if (result.ok) return result.data;
+  }
+  return {
+    id: customerId,
+    name: (!contactId && relatedName) || "Customer",
+    archived: false,
+  };
+}

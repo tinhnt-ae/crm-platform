@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickCustomer, searchIn } from "./customer-picker";
 import { WorkspaceLeads } from "@/components/organisms/leads/workspace-leads";
 import type { Lead } from "@/lib/api/leads";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -25,7 +26,10 @@ vi.mock("@/lib/api/leads", async (original) => ({
   ...(await original<typeof import("@/lib/api/leads")>()),
   ...api,
 }));
-const contacts = vi.hoisted(() => ({ listCustomerChoices: vi.fn() }));
+const contacts = vi.hoisted(() => ({
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
+}));
 vi.mock("@/lib/api/contacts", async (original) => ({
   ...(await original<typeof import("@/lib/api/contacts")>()),
   ...contacts,
@@ -89,8 +93,8 @@ const lastQuery = () => api.listLeads.mock.calls.at(-1)!;
 beforeEach(() => {
   vi.clearAllMocks();
   members.listMembers.mockResolvedValue(ok(team));
-  contacts.listCustomerChoices.mockResolvedValue(
-    ok([
+  contacts.searchCustomerChoices.mockImplementation(
+    searchIn([
       { id: "c1", name: "Globex", archived: false },
       { id: "c2", name: "Old Co", archived: true },
     ]),
@@ -302,7 +306,7 @@ describe("WorkspaceLeads", () => {
     fireEvent.click(screen.getByRole("button", { name: "Convert Ann" }));
     const form = await screen.findByRole("form", { name: "Convert Ann" });
     expect(
-      within(form).getByRole("option", { name: "New customer: Blue Ltd" }),
+      within(form).getByPlaceholderText("New customer: Blue Ltd"),
     ).toBeInTheDocument();
     fireEvent.click(within(form).getByRole("button", { name: "Convert lead" }));
     await waitFor(() =>
@@ -316,13 +320,12 @@ describe("WorkspaceLeads", () => {
     api.convertLead.mockResolvedValue(ok({}));
     fireEvent.click(screen.getByRole("button", { name: "Convert Ann" }));
     const form = await screen.findByRole("form", { name: "Convert Ann" });
-    await within(form).findByRole("option", { name: "Add to Globex" });
+    fireEvent.mouseDown(within(form).getByLabelText("Customer"));
+    await screen.findByRole("option", { name: "Globex" });
     expect(
-      within(form).queryByRole("option", { name: /Old Co/ }),
+      screen.queryByRole("option", { name: /Old Co/ }),
     ).not.toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(form, "Customer", "Globex");
     fireEvent.click(within(form).getByRole("button", { name: "Convert lead" }));
     await waitFor(() =>
       expect(api.convertLead).toHaveBeenCalledWith("w1", "l1", "c1"),

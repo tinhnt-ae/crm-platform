@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickCustomer, searchIn } from "./customer-picker";
 import { WorkspaceDeals } from "@/components/organisms/deals/workspace-deals";
 import type { Deal, DealBoard } from "@/lib/api/deals";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -26,7 +27,8 @@ vi.mock("@/lib/api/deals", async (original) => ({
   ...api,
 }));
 const contacts = vi.hoisted(() => ({
-  listCustomerChoices: vi.fn(),
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
   listContacts: vi.fn(),
 }));
 vi.mock("@/lib/api/contacts", async (original) => ({
@@ -105,8 +107,8 @@ beforeEach(() => {
   members.listMembers.mockResolvedValue(
     ok([{ userId: "u1", email: "hana@acme.test", role: "OWNER" }]),
   );
-  contacts.listCustomerChoices.mockResolvedValue(
-    ok([{ id: "c1", name: "Larsson Home", archived: false }]),
+  contacts.searchCustomerChoices.mockImplementation(
+    searchIn([{ id: "c1", name: "Larsson Home", archived: false }]),
   );
   contacts.listContacts.mockResolvedValue(
     ok({ items: [{ id: "k1", name: "Emma Larsson" }] }),
@@ -286,17 +288,10 @@ describe("WorkspaceDeals", () => {
     const proposal = screen.getByRole("region", { name: /^Proposal/ });
     fireEvent.click(within(proposal).getByRole("button", { name: /Add deal/ }));
     const dialog = await screen.findByRole("dialog");
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("option", { name: "Larsson Home" }),
-      ).toBeInTheDocument(),
-    );
     fireEvent.change(within(dialog).getByLabelText("Title"), {
       target: { value: "  New one " },
     });
-    fireEvent.change(within(dialog).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(dialog, "Customer", "Larsson Home");
     await waitFor(() =>
       expect(
         within(dialog).getByRole("option", { name: "Emma Larsson" }),
@@ -347,17 +342,10 @@ describe("WorkspaceDeals", () => {
     api.createDeal.mockResolvedValue(fail(409, "customer_archived"));
     fireEvent.click(screen.getByRole("button", { name: "New deal" }));
     const dialog = await screen.findByRole("dialog");
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("option", { name: "Larsson Home" }),
-      ).toBeInTheDocument(),
-    );
     fireEvent.change(within(dialog).getByLabelText("Title"), {
       target: { value: "Keep me" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(dialog, "Customer", "Larsson Home");
     fireEvent.click(within(dialog).getByRole("button", { name: "Add deal" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "That customer is archived. Choose another one.",

@@ -21,7 +21,7 @@ export function DealDialog({
     setMode,
     setOpen,
     formOpen,
-    customerChoices,
+    searchCustomers,
     loadContacts,
     save,
     archive,
@@ -43,7 +43,7 @@ export function DealDialog({
           <DealForm
             label="Add a deal"
             submitLabel="Add deal"
-            customers={customerChoices}
+            searchCustomers={searchCustomers}
             owners={owners}
             loadContacts={loadContacts}
             initialStage={mode.stage}
@@ -56,9 +56,14 @@ export function DealDialog({
             key={mode.deal.id}
             label="Edit deal"
             submitLabel="Save deal"
-            customers={customerChoices}
+            searchCustomers={searchCustomers}
             owners={owners}
             loadContacts={loadContacts}
+            initialCustomer={{
+              id: mode.deal.customerId,
+              name: mode.deal.customerName ?? "Customer",
+              archived: false,
+            }}
             initial={{
               stage: mode.deal.stage,
               input: {

@@ -1,4 +1,5 @@
 import { Dialog, DialogContent } from "@/components/atoms/dialog";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { ContactForm } from "@/components/molecules/contact-form";
 import type { ContactActions } from "@/components/organisms/contacts/use-contact-actions";
 import type { Contact, CustomerChoice } from "@/lib/api/contacts";
@@ -7,13 +8,16 @@ import type { Contact, CustomerChoice } from "@/lib/api/contacts";
 export function ContactDialog({
   items,
   customers,
-  customerId,
+  customer,
+  searchCustomers,
   actions,
 }: {
   items: Contact[];
+  /** The customers that name the contacts. */
   customers: CustomerChoice[];
   /** The customer the list is filtered by; a new contact starts with it. */
-  customerId: string;
+  customer: CustomerChoice | null;
+  searchCustomers: CustomerSearch;
   actions: ContactActions;
 }) {
   const { mode, setMode, open, setOpen, save } = actions;
@@ -38,8 +42,8 @@ export function ContactDialog({
           <ContactForm
             label="Add a contact"
             submitLabel="Add contact"
-            customers={customers}
-            defaultCustomerId={customerId}
+            searchCustomers={searchCustomers}
+            initialCustomer={customer}
             onSubmit={save}
             onCancel={() => setOpen(false)}
           />
@@ -49,7 +53,14 @@ export function ContactDialog({
             key={editing.id}
             label={`Edit ${editing.name}`}
             submitLabel="Save changes"
-            customers={customers}
+            searchCustomers={searchCustomers}
+            initialCustomer={
+              customers.find((c) => c.id === editing.customerId) ?? {
+                id: editing.customerId,
+                name: "Customer",
+                archived: false,
+              }
+            }
             initial={editing}
             onSubmit={save}
             onCancel={() => setOpen(false)}

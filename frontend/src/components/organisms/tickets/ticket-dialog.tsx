@@ -25,7 +25,7 @@ export function TicketDialog({
     setOpen,
     current,
     setCurrent,
-    customerChoices,
+    searchCustomers,
     loadContacts,
     writable,
     dialogOpen,
@@ -61,7 +61,7 @@ export function TicketDialog({
             <TicketForm
               label="Open a ticket"
               submitLabel="Open ticket"
-              customers={customerChoices}
+              searchCustomers={searchCustomers}
               assignees={assigneeOptions}
               loadContacts={loadContacts}
               onSubmit={save}
@@ -73,9 +73,14 @@ export function TicketDialog({
               key={current.id}
               label="Edit ticket"
               submitLabel="Save ticket"
-              customers={customerChoices}
+              searchCustomers={searchCustomers}
               assignees={assigneeOptions}
               loadContacts={loadContacts}
+              initialCustomer={{
+                id: current.customerId,
+                name: current.customerName ?? "Customer",
+                archived: false,
+              }}
               initial={{
                 subject: current.subject,
                 description: current.description,

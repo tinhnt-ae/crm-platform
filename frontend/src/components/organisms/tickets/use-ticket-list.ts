@@ -2,8 +2,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMemberChoices } from "@/hooks/use-member-choices";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import { useSearchText } from "@/hooks/use-search-text";
-import { listCustomerChoices, type CustomerChoice } from "@/lib/api/contacts";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import {
   listTickets,
   TICKETS_PAGE_SIZE,
@@ -21,16 +22,17 @@ type State =
 
 export type TicketTab = "ALL" | TicketStatus;
 
-/** The tickets on screen with their filters, and the members and customers to filter by. */
+/** The tickets on screen with their filters, and the members to filter by. */
 export function useTicketList(workspace: Workspace) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const members = useMemberChoices(workspace.id);
-  const [customers, setCustomers] = useState<CustomerChoice[]>([]);
   const [tab, setTab] = useState<TicketTab>("ALL");
   const [priority, setPriority] = useState<TicketPriority | "">("");
   const [assignee, setAssignee] = useState("");
-  const [customerId, setCustomerId] = useState("");
+  const [customer, setCustomer] = useState<CustomerChoice | null>(null);
+  const customerId = customer?.id ?? "";
+  const searchCustomers = useCustomerSearch(workspace.id, true);
   const [page, setPage] = useState(0);
   const { searchText, setSearchText, search } = useSearchText(setPage);
   const [notice, setNotice] = useState<string>();
@@ -80,20 +82,10 @@ export function useTicketList(workspace: Workspace) {
     void load(loaded.current);
   }, [load]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void listCustomerChoices(workspace.id).then((result) => {
-      if (!cancelled && result.ok) setCustomers(result.data);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspace.id]);
-
   return {
     state,
     members,
-    customers,
+    searchCustomers,
     refreshing,
     notice,
     setNotice,
@@ -103,8 +95,8 @@ export function useTicketList(workspace: Workspace) {
     setPriority,
     assignee,
     setAssignee,
-    customerId,
-    setCustomerId,
+    customer,
+    setCustomer,
     searchText,
     setSearchText,
     search,

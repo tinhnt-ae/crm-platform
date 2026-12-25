@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Input } from "@/components/atoms/input";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
 import { Select } from "@/components/atoms/select";
+import { CustomerCombobox } from "@/components/molecules/customer-combobox";
 import { FILTER, RecordListToolbar } from "@/components/molecules/record-list";
 import type { TicketList } from "@/components/organisms/tickets/use-ticket-list";
 import {
@@ -25,15 +26,15 @@ export function TicketToolbar({
   narrow: (change: () => void) => void;
 }) {
   const {
-    customers,
+    searchCustomers,
     tab,
     setTab,
     priority,
     setPriority,
     assignee,
     setAssignee,
-    customerId,
-    setCustomerId,
+    customer,
+    setCustomer,
     searchText,
     setSearchText,
   } = list;
@@ -98,19 +99,15 @@ export function TicketToolbar({
           </option>
         ))}
       </Select>
-      <Select
+      <CustomerCombobox
         aria-label="Filter by customer"
         className={cn(FILTER, "md:w-44")}
-        value={customerId}
-        onChange={(e) => narrow(() => setCustomerId(e.target.value))}
-      >
-        <option value="">All customers</option>
-        {customers.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
+        placeholder="All customers"
+        clearable
+        search={searchCustomers}
+        value={customer}
+        onValue={(next) => narrow(() => setCustomer(next))}
+      />
     </RecordListToolbar>
   );
 }

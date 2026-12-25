@@ -1,9 +1,9 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import type { LeadList } from "@/components/organisms/leads/use-lead-list";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import type { ApiResult } from "@/lib/api/call";
-import { listCustomerChoices, type CustomerChoice } from "@/lib/api/contacts";
 import {
   archiveLead,
   canWriteLeads,
@@ -25,18 +25,12 @@ type Mode =
 export function useLeadActions(workspace: Workspace, list: LeadList) {
   const router = useRouter();
   const { load, setNotice } = list;
-  // Active customers a lead can be converted into; null until loaded or when they could not be read.
-  const [customers, setCustomers] = useState<CustomerChoice[] | null>(null);
+  const searchCustomers = useCustomerSearch(workspace.id);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   // `open` closes the dialog at once; `mode` is kept until the exit animation ends so the form stays visible.
   const [open, setOpen] = useState(false);
   const [archivingId, setArchivingId] = useState<string>();
   const [busyId, setBusyId] = useState<string>();
-
-  const loadCustomers = useCallback(async () => {
-    const result = await listCustomerChoices(workspace.id);
-    setCustomers(result.ok ? result.data.filter((c) => !c.archived) : null);
-  }, [workspace.id]);
 
   /** Returns a message for a failure, or refreshes the list after a success. */
   async function settle(result: ApiResult<unknown>) {
@@ -73,7 +67,6 @@ export function useLeadActions(workspace: Workspace, list: LeadList) {
   function startConvert(id: string) {
     setMode({ kind: "convert", id });
     setOpen(true);
-    void loadCustomers();
   }
 
   async function archive(id: string) {
@@ -105,7 +98,7 @@ export function useLeadActions(workspace: Workspace, list: LeadList) {
 
   return {
     writable: canWriteLeads(workspace.role),
-    customers,
+    searchCustomers,
     mode,
     setMode,
     open,
