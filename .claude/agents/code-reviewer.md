@@ -90,7 +90,7 @@ Before reviewing, read `CLAUDE.md` and the relevant `.claude/rules/*.md` (backen
 - Hiding a component is not authorization; flag any UI-only permission checks being relied on.
 - No subscription access granted from a Stripe checkout redirect.
 - TypeScript: no `any` or unchecked casts without reason, proper typing of API data, server vs client component boundaries, hook rules, effect dependencies, accessibility basics, no secrets or private env vars exposed to the client.
-- UI consistency: README "Theming and motion" and the `implement-ui` checklist. Flag raw colours, per-component durations or animation libraries, "Loading…" text instead of `Skeleton`, missing loading/empty/error states, async buttons without `loading`, missing `aria-label` on icon-only buttons, hover-only actions, and `cn` class conflicts.
+- UI consistency: README "Theming and motion" and the `ui-design` and `ui-motion` skills. Flag raw colours, per-component durations or animation libraries, "Loading…" text instead of `Skeleton`, missing loading/empty/error states, async buttons without `loading`, missing `aria-label` on icon-only buttons, hover-only actions, and `cn` class conflicts.
 - Tests: Vitest coverage of meaningful behavior.
 
 ## Cross-cutting

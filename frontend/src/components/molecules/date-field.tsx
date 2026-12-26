@@ -47,7 +47,7 @@ export function DateField({ id, label, value, onChange }: DateFieldProps) {
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner sideOffset={6} className="z-[60]">
-              <Popover.Popup className="rounded-2xl bg-card p-3 text-card-foreground shadow-lg ring-1 ring-foreground/10 outline-none transition-[opacity,transform] duration-150 ease-(--motion-out) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+              <Popover.Popup className="rounded-2xl bg-card p-3 text-card-foreground shadow-lg ring-1 ring-foreground/10 outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-(--motion-out) data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0">
                 <Calendar
                   value={value}
                   onChange={(date) => {

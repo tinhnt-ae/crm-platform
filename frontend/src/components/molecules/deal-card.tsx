@@ -1,9 +1,10 @@
 "use client";
 
 import { PersonName } from "@/components/molecules/person-cell";
+import { Amount } from "@/components/molecules/amount";
 import { Avatar } from "@/components/atoms/avatar";
 import { Badge } from "@/components/atoms/badge";
-import { formatCloseDate, formatMoney, type Deal } from "@/lib/api/deals";
+import { formatCloseDate, type Deal } from "@/lib/api/deals";
 import { cn } from "cn";
 
 type DealCardProps = {
@@ -94,7 +95,7 @@ export function DealCard({
         </span>
       </span>
       <span className="font-semibold tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:text-right">
-        {formatMoney(deal.amount)}
+        <Amount value={deal.amount} />
       </span>
       {deal.expectedCloseDate ? (
         <span className="text-right text-muted-foreground max-md:col-start-2 max-md:row-start-2">

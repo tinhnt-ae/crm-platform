@@ -29,7 +29,7 @@ A component may compose others from its own layer (e.g. `AuthForm` uses `FormFie
 - Forms: visible labels, validate on blur and submit (and re-validate on change once an error shows), keep entered values, errors are linked with `aria-describedby`, and the submit button is disabled only while the request is in flight (`loading`).
 - `cn` merges conflicting Tailwind classes: the later one wins, so a `className` passed to an atom can override its base. Still prefer a variant when an override repeats.
 - Keep a file to about 200 lines and the files of one module in one folder: `organisms/<module>/` holds the page (`workspace-orders.tsx`), its `*-table`, `*-dialog` and `*-toolbar`, and the hooks with its data and actions (`use-order-list.ts`, `use-order-dialog.ts`). Hooks shared by modules are in `src/hooks/`.
-- Workflow and checklist for agents: the `implement-ui` skill (`.claude/skills/implement-ui/`).
+- Workflow for agents: the `implement-ui` skill, with `ui-design` (choices and recipes), `ui-motion` and `review-ui` (style check and pictures) in `.claude/skills/`. This file holds the rules; the skills must not contradict it.
 
 ## App pages and data views
 

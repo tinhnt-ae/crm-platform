@@ -1,40 +1,51 @@
 ---
 name: implement-ui
-description: Build or change any frontend UI (page, component, form, layout, styling, animation) so it matches the project's design system and conventions. Use for every UI task, including the frontend phase of implement-feature.
+description: Build or change any frontend UI (page, component, form, layout, styling, animation) so it matches the project's design system and conventions. Use for every UI task, including the frontend phase of implement-feature. It says when to load ui-design, ui-motion and review-ui.
 ---
 
 # Implement UI
 
-Every screen must look and behave like the existing ones. The style rules live in one place, `frontend/src/components/README.md` ("Theming and motion"); this skill is the workflow around them. Recipes and canonical example files are in `reference.md`.
+Every screen must look and behave like the existing ones. This skill is the order of work. Three others hold the detail; load each at its step:
+
+| Skill       | Holds                                                      | Load it                                                       |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
+| `ui-design` | Surfaces, colour, size, wording; recipes and files to copy | Always, before the first edit                                 |
+| `ui-motion` | Whether and how things move                                | When a transition, dialog, menu, drag or skeleton is involved |
+| `review-ui` | Style check, pictures of every state, measurements         | Always, before you report                                     |
+
+The rules themselves live in one place, `frontend/src/components/README.md`. If a skill and the README disagree, the README wins; say so in the report. If the user asks for something that breaks a rule, do it and update the README in the same change.
 
 ## 1. Before writing
 
-- Read the README, `.claude/rules/frontend.md` and `reference.md`.
-- Open `docs/design/DESIGN.md` and the mockup for the screen (`docs/design/*.html`, start at `index.html`). Match its layout; compare your screenshot with it before reporting. Without a mockup, follow the layout rules in `DESIGN.md` and say which pattern you copied.
-- Inspect `src/components/` and reuse what exists. Add an atom, molecule or token only when nothing fits, and say why in the report.
-- Confirm every endpoint and field the UI needs is in `src/lib/api/schema.d.ts`. If not, stop and hand off to `implement-feature` (backend first). Never hand-write API calls or ship a dead control to work around it.
+- Read the README, `.claude/rules/frontend.md` and `ui-design`.
+- Read `docs/design/DESIGN.md`, and the mockup of the screen if there is one (`docs/design/*.html`): it gives the content and structure, while the look comes from the rules and the Orders screen.
+- Open the file you will copy (`ui-design/recipes.md`, "Files to copy") and what already exists in `src/components/`. Add an atom, molecule or token only when nothing fits, and say why in the report.
+- Every endpoint and field must be in `src/lib/api/schema.d.ts`. If not, stop and hand off to `implement-feature` (backend first). Never hand-write an API call or ship a control that does nothing.
+- This Next.js version differs from what you may remember: read `frontend/AGENTS.md` before using a framework API you have not seen in this code.
+- Write the four lines of "Before you move on" in `ui-design`. If the choice of surface is not obvious, ask the user.
 
 ## 2. Build bottom-up
 
-atoms (shadcn primitives go here) -> molecules -> organisms -> templates -> a thin page in `src/app/` that only composes. Dependencies point downward only. Feature organisms load data through a module in `src/lib/api/` (model: `account-panel.tsx`); shared molecules and atoms never fetch. Hiding UI is not authorization.
+atoms (shadcn primitives go here) -> molecules -> organisms -> templates -> a thin page in `src/app/` that only composes. Dependencies point downward only. Organisms load data through `src/lib/api/`; atoms and molecules never fetch, they take a callback. About 200 lines per file, one folder per module.
 
-## 3. Checklist (the rules are in the README; these are what it does not cover)
+Build the states together with the screen, not afterwards: loading, empty, nothing matching, error, busy, and a role that cannot write. Hiding a control is not authorization.
 
-- Satisfy every bullet of README "Theming and motion".
-- Every async action uses `Button loading`. Every data load shows `Skeleton`s shaped like the content, never "Loading…" text.
-- Every list or detail view has loading, empty and error states (recipes in `reference.md`).
-- One primary action per screen; secondary and Retry actions use `variant="outline"`. Use `size="lg"` for every standalone button; default size only inside dense toolbars.
-- No hover-only actions. Icon-only buttons need `aria-label`. Icons come from lucide, never emoji.
-- Unauthenticated screens use `AuthLayout`; app screens use `AppShell`. Inline links use `TextLink`. The brand `<h1>` lives in `AppShell`, so a page heading inside content is an `<h2>`.
-- Never edit `src/lib/api/schema.d.ts`; regenerate it. New tokens or keyframes go in `globals.css` and get a README line, not a local style.
+## 3. Rules people forget
+
+- One filled button per screen or dialog. Every async button uses `loading`.
+- Icon-only buttons have an `aria-label` with the name of the record. Nothing appears only on hover.
+- The brand is the `h1` in `AppShell`, so a page title is an `h2`.
+- A new kind of customer choice uses `CustomerField` or `CustomerCombobox`, never a `Select` with every customer.
+- Never edit `src/lib/api/schema.d.ts`; regenerate it. New tokens and keyframes go in `globals.css`, for light and dark, with a line in the README.
 - `--font-sans` must resolve to `--font-geist-sans`; a self-reference silently falls back to serif.
 
-## 4. Verify (run it, do not claim it)
+## 4. Verify
 
-- From `frontend/` with node on PATH (`source ~/.nvm/nvm.sh && nvm use`): `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`.
-- Add or update Vitest tests for behavior: each state, accessible names, focus. Mock the `src/lib/api` module with `vi.mock`, not `fetch`.
-- Look at it using the screenshot recipe in `reference.md`, and compare the screenshot with the matching mockup. List every difference you left in place. State plainly which states you did not capture.
+- Add or update Vitest tests for behaviour: each state, accessible names, focus, roles. Mock the `src/lib/api` module with `vi.mock`, not `fetch`.
+- Follow `review-ui` from start to end. Open the pictures.
 
 ## 5. Report
 
-New or changed components by layer, tokens added, checks run with results, states verified and not verified. Do not commit or push without explicit authorization.
+What changed by layer, the screen you copied, tokens or components added and why, each check with its result, what you did not check, and problems you noticed but left alone. Do not commit or push without explicit authorization.
+
+If you built the first of a kind (a timeline, a chart, tabs in a page), add it to "Files to copy" in `ui-design/recipes.md`.

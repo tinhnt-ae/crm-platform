@@ -99,8 +99,10 @@ function ContactRow({
           ) : null}
         </PersonCell>
       </RecordCell>
-      <RecordCell className="max-md:col-start-1 max-md:row-start-2 max-md:truncate max-md:pl-11 max-md:text-muted-foreground">
-        {customerName ?? muted}
+      <RecordCell className="max-md:col-start-1 max-md:row-start-2 max-md:pl-11 max-md:text-muted-foreground md:max-w-0 md:min-w-32">
+        <span className="block truncate" title={customerName}>
+          {customerName ?? muted}
+        </span>
       </RecordCell>
       <RecordCell className="max-lg:hidden">
         {contact.phone || muted}

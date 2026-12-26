@@ -28,17 +28,13 @@ All screens follow it. Outside a workspace (Workspaces, Account, signed-out page
 
 ## Components to add
 
-Existing: `Button`, `Input`, `Select`, `Textarea`, `Card`, `Table`, `Dialog`, `Badge`, `Skeleton`, `TextLink`, `WorkspaceNav`.
-
-Needed by the mockups:
+What exists is in `frontend/src/components/`. Still needed by the mockups:
 
 - `Tabs` for page sections. Status tabs exist: `SegmentedControl variant="underline"`.
 - `Progress` (usage bars; warn tone when full).
 - `Checkbox`.
 - `Alert` (info and warning tones).
 - `Timeline` item (icon, text, time) for activity and customer history.
-- `KanbanColumn` and `DealCard` for the pipeline.
-- `Badge` tones `warning` and `danger`, and a `--warning` token in `globals.css` (`oklch(0.55 0.13 70)`).
 
 ## Pages and their modules
 
@@ -66,6 +62,7 @@ Members and Settings are built and follow the same patterns. They are not mocked
 
 ## Rules for agents
 
+- Start with the `implement-ui` skill. It loads the design, motion and review skills.
 - Open the matching mockup before building a screen, and compare your screenshot with it before reporting.
 - If a screen has no mockup, follow the layout rules above and say which pattern you copied.
 - Roles are enforced by the backend. The mockups show the Owner view; hide controls a role cannot use as a convenience only.
