@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import { TextAreaField } from "@/components/molecules/text-area-field";
-import { SelectField } from "@/components/molecules/select-field";
+import { CustomerField } from "@/components/molecules/customer-field";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { FormFooter } from "@/components/molecules/form-footer";
 import { FormField } from "@/components/molecules/form-field";
 import type { ContactInput, CustomerChoice } from "@/lib/api/contacts";
@@ -17,11 +18,11 @@ type ContactFormProps = {
   /** Heading-free label for the form, e.g. "Add a contact". */
   label: string;
   submitLabel: string;
-  /** Customers the contact may belong to. An archived current customer is kept as its own option. */
-  customers: CustomerChoice[];
+  /** Finds the customers to choose from. */
+  searchCustomers: CustomerSearch;
+  /** The customer the contact has now (archived or not), or the one a new contact starts with. */
+  initialCustomer?: CustomerChoice | null;
   initial?: ContactInput;
-  /** Customer preselected on create. */
-  defaultCustomerId?: string;
   /** Resolves to an error message to show, or undefined on success. */
   onSubmit: (values: ContactInput) => Promise<string | undefined>;
   onCancel: () => void;
@@ -31,15 +32,14 @@ type ContactFormProps = {
 export function ContactForm({
   label,
   submitLabel,
-  customers,
+  searchCustomers,
+  initialCustomer = null,
   initial,
-  defaultCustomerId,
   onSubmit,
   onCancel,
 }: ContactFormProps) {
-  const [customerId, setCustomerId] = useState(
-    initial?.customerId ?? defaultCustomerId ?? "",
-  );
+  const [customer, setCustomer] = useState(initialCustomer);
+  const customerId = customer?.id ?? "";
   const [name, setName] = useState(initial?.name ?? "");
   const [jobTitle, setJobTitle] = useState(initial?.jobTitle ?? "");
   const [email, setEmail] = useState(initial?.email ?? "");
@@ -50,11 +50,6 @@ export function ContactForm({
   const [emailError, setEmailError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
-
-  // Active customers, plus the contact's current customer even when archived (it stays editable).
-  const options = customers.filter(
-    (c) => !c.archived || c.id === initial?.customerId,
-  );
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,20 +84,15 @@ export function ContactForm({
       aria-label={label}
       className="flex flex-col gap-3"
     >
-      <SelectField
+      <CustomerField
         id="contact-customer"
-        name="customerId"
-        label="Customer"
         required
-        empty="Select a customer"
+        placeholder="Select a customer"
+        search={searchCustomers}
         error={customerError}
-        value={customerId}
-        options={options.map((c) => ({
-          value: c.id,
-          label: c.archived ? `${c.name} (archived)` : c.name,
-        }))}
-        onValue={(id) => {
-          setCustomerId(id);
+        value={customer}
+        onValue={(next) => {
+          setCustomer(next);
           setCustomerError(undefined);
         }}
       />

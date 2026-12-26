@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { TextAreaField } from "@/components/molecules/text-area-field";
 import { SelectField } from "@/components/molecules/select-field";
+import { CustomerField } from "@/components/molecules/customer-field";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { FormFooter } from "@/components/molecules/form-footer";
 import { useCustomerContacts } from "@/hooks/use-customer-contacts";
 import { useFormRequest } from "@/hooks/use-form-request";
@@ -15,19 +17,22 @@ import {
   type TicketInput,
   type TicketPriority,
 } from "@/lib/api/tickets";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import {
   validateTicketCustomer,
   validateTicketDescription,
   validateTicketSubject,
 } from "@/lib/validation";
 
-export type TicketCustomerChoice = { id: string; name: string };
 export type TicketContactChoice = { id: string; name: string };
 
 type TicketFormProps = {
   label: string;
   submitLabel: string;
-  customers: TicketCustomerChoice[];
+  /** Finds the customers to choose from. */
+  searchCustomers: CustomerSearch;
+  /** The customer the record has now; it stays chosen even when archived. */
+  initialCustomer?: CustomerChoice | null;
   assignees: OwnerChoice[];
   /** Contacts of one customer, loaded by the caller. Resolves to null when they could not be read. */
   loadContacts: (customerId: string) => Promise<TicketContactChoice[] | null>;
@@ -43,7 +48,8 @@ type TicketFormProps = {
 export function TicketForm({
   label,
   submitLabel,
-  customers,
+  searchCustomers,
+  initialCustomer = null,
   assignees,
   loadContacts,
   initial,
@@ -53,7 +59,8 @@ export function TicketForm({
 }: TicketFormProps) {
   const [subject, setSubject] = useState(initial?.subject ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
+  const [customer, setCustomer] = useState(initialCustomer);
+  const customerId = customer?.id ?? "";
   const [contactId, setContactId] = useState(initial?.contactId ?? "");
   // A current assignee who left the workspace is not offered; saving then clears the assignee.
   const [assigneeId, setAssigneeId] = useState(
@@ -139,17 +146,14 @@ export function TicketForm({
               setDescriptionError(undefined);
           }}
         />
-        <SelectField
+        <CustomerField
           id="ticket-customer"
-          name="customerId"
-          label="Customer"
           required
-          empty="Choose a customer"
+          search={searchCustomers}
           error={customerError}
-          value={customerId}
-          options={customers.map((c) => ({ value: c.id, label: c.name }))}
-          onValue={(id) => {
-            setCustomerId(id);
+          value={customer}
+          onValue={(next) => {
+            setCustomer(next);
             clearContacts();
             setContactId("");
             setCustomerError(undefined);

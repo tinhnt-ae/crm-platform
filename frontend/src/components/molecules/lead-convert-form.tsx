@@ -4,15 +4,18 @@ import { useState } from "react";
 
 import { Button } from "@/components/atoms/button";
 import { Label } from "@/components/atoms/label";
-import { Select } from "@/components/atoms/select";
+import {
+  CustomerCombobox,
+  type CustomerSearch,
+} from "@/components/molecules/customer-combobox";
 import type { CustomerChoice } from "@/lib/api/contacts";
 
 type LeadConvertFormProps = {
   leadName: string;
   /** Name the new customer gets (the lead's company, else its name). */
   customerName: string;
-  /** Active customers the lead may join; null when they could not be loaded (only "new customer" is offered). */
-  customers: CustomerChoice[] | null;
+  /** Finds the active customers the lead may join. */
+  searchCustomers: CustomerSearch;
   /** Receives the chosen customer id, or undefined for a new customer. Resolves to an error message, or undefined on success. */
   onSubmit: (customerId: string | undefined) => Promise<string | undefined>;
   onCancel: () => void;
@@ -22,11 +25,12 @@ type LeadConvertFormProps = {
 export function LeadConvertForm({
   leadName,
   customerName,
-  customers,
+  searchCustomers,
   onSubmit,
   onCancel,
 }: LeadConvertFormProps) {
-  const [customerId, setCustomerId] = useState("");
+  // No customer means a new one is created.
+  const [customer, setCustomer] = useState<CustomerChoice | null>(null);
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
 
@@ -35,7 +39,7 @@ export function LeadConvertForm({
     setFormError(undefined);
     setPending(true);
     try {
-      setFormError(await onSubmit(customerId || undefined));
+      setFormError(await onSubmit(customer?.id));
     } catch {
       setFormError("Could not reach the server. Please try again.");
     } finally {
@@ -52,22 +56,17 @@ export function LeadConvertForm({
     >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="convert-customer">Customer</Label>
-        <Select
+        <CustomerCombobox
           id="convert-customer"
-          name="customerId"
-          value={customerId}
-          onChange={(e) => setCustomerId(e.target.value)}
-        >
-          <option value="">{`New customer: ${customerName}`}</option>
-          {(customers ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {`Add to ${c.name}`}
-            </option>
-          ))}
-        </Select>
+          placeholder={`New customer: ${customerName}`}
+          clearable
+          search={searchCustomers}
+          value={customer}
+          onValue={setCustomer}
+        />
         <p className="text-sm text-muted-foreground">
-          {customerId
-            ? `${leadName} becomes a contact of this customer.`
+          {customer
+            ? `${leadName} becomes a contact of ${customer.name}.`
             : `A customer named ${customerName} is created, with ${leadName} as its contact.`}
         </p>
       </div>

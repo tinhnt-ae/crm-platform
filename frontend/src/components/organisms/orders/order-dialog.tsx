@@ -26,7 +26,7 @@ export function OrderDialog({
     setOpen,
     current,
     setCurrent,
-    customerChoices,
+    searchCustomers,
     writable,
     dialogOpen,
     save,
@@ -68,13 +68,9 @@ export function OrderDialog({
             <OrderForm
               label="New order"
               submitLabel="Create order"
-              customers={customerChoices}
+              searchCustomers={searchCustomers}
               dealId={mode.dealId}
-              initial={
-                mode.customerId
-                  ? { customerId: mode.customerId, items: [] }
-                  : undefined
-              }
+              initialCustomer={mode.customer}
               onSubmit={save}
               onCancel={() => setOpen(false)}
             />
@@ -85,9 +81,13 @@ export function OrderDialog({
               label="Edit order"
               customerLocked={current.dealId != null}
               submitLabel="Save order"
-              customers={customerChoices}
+              searchCustomers={searchCustomers}
+              initialCustomer={{
+                id: current.customerId,
+                name: current.customerName ?? "Customer",
+                archived: false,
+              }}
               initial={{
-                customerId: current.customerId,
                 notes: current.notes,
                 items: current.items,
               }}

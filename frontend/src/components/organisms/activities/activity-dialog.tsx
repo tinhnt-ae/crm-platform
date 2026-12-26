@@ -15,7 +15,8 @@ export function ActivityDialog({
   assignees: OwnerChoice[];
   dialog: ActivityDialogState;
 }) {
-  const { customers, mode, setMode, setOpen, formOpen, save, archive } = dialog;
+  const { searchCustomers, mode, setMode, setOpen, formOpen, save, archive } =
+    dialog;
   return (
     <Dialog
       open={formOpen}
@@ -37,7 +38,7 @@ export function ActivityDialog({
           <ActivityForm
             label="Log an activity"
             submitLabel="Log activity"
-            customers={customers}
+            searchCustomers={searchCustomers}
             assignees={assignees}
             initialType={type}
             onSubmit={save}
@@ -49,18 +50,8 @@ export function ActivityDialog({
             key={mode.activity.id}
             label="Edit activity"
             submitLabel="Save activity"
-            customers={
-              customers.some((c) => c.id === mode.activity.customerId) ||
-              !mode.activity.customerId
-                ? customers
-                : [
-                    {
-                      id: mode.activity.customerId,
-                      name: mode.activity.relatedName ?? "Customer",
-                    },
-                    ...customers,
-                  ]
-            }
+            searchCustomers={searchCustomers}
+            initialCustomer={mode.customer}
             assignees={assignees}
             initial={mode.activity}
             onSubmit={save}

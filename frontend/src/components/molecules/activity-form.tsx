@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { TextAreaField } from "@/components/molecules/text-area-field";
 import { SelectField } from "@/components/molecules/select-field";
+import { CustomerField } from "@/components/molecules/customer-field";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { FormFooter } from "@/components/molecules/form-footer";
 import { useFormRequest } from "@/hooks/use-form-request";
 import { Input } from "@/components/atoms/input";
@@ -21,14 +23,16 @@ import {
   type ActivityInput,
   type ActivityType,
 } from "@/lib/api/activities";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import { validateActivityNotes, validateActivityTitle } from "@/lib/validation";
-
-export type ActivityCustomerChoice = { id: string; name: string };
 
 type ActivityFormProps = {
   label: string;
   submitLabel: string;
-  customers: ActivityCustomerChoice[];
+  /** Finds the customers to choose from. */
+  searchCustomers: CustomerSearch;
+  /** The customer the record has now; it stays chosen even when archived. */
+  initialCustomer?: CustomerChoice | null;
   assignees: OwnerChoice[];
   initial?: Activity;
   /** Type a new activity starts as (the tab it was logged from). */
@@ -44,7 +48,8 @@ type ActivityFormProps = {
 export function ActivityForm({
   label,
   submitLabel,
-  customers,
+  searchCustomers,
+  initialCustomer = null,
   assignees,
   initial,
   initialType = "TASK",
@@ -58,7 +63,8 @@ export function ActivityForm({
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [date, setDate] = useState(due.date);
   const [time, setTime] = useState(due.time);
-  const [customerId, setCustomerId] = useState(initial?.customerId ?? "");
+  const [customer, setCustomer] = useState(initialCustomer);
+  const customerId = customer?.id ?? "";
   // A current assignee who left the workspace is not offered; saving then clears the assignee.
   const [assigneeId, setAssigneeId] = useState(
     assignees.some((a) => a.id === initial?.assigneeId)
@@ -160,14 +166,12 @@ export function ActivityForm({
             </div>
           </>
         ) : null}
-        <SelectField
+        <CustomerField
           id="activity-customer"
-          name="customerId"
-          label="Customer"
-          empty="No customer"
-          value={customerId}
-          options={customers.map((c) => ({ value: c.id, label: c.name }))}
-          onValue={setCustomerId}
+          placeholder="No customer"
+          search={searchCustomers}
+          value={customer}
+          onValue={setCustomer}
         />
         <SelectField
           id="activity-assignee"

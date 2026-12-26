@@ -1,11 +1,9 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
-import type {
-  TicketContactChoice,
-  TicketCustomerChoice,
-} from "@/components/molecules/ticket-form";
+import type { TicketContactChoice } from "@/components/molecules/ticket-form";
 import type { TicketList } from "@/components/organisms/tickets/use-ticket-list";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import type { ApiResult } from "@/lib/api/call";
 import { listContacts } from "@/lib/api/contacts";
 import {
@@ -28,7 +26,8 @@ type Mode =
 /** The dialog of the tickets page: which ticket it shows, and what saving and archiving do. */
 export function useTicketDialog(workspace: Workspace, list: TicketList) {
   const router = useRouter();
-  const { customers, load, setNotice } = list;
+  const { load, setNotice } = list;
+  const searchCustomers = useCustomerSearch(workspace.id);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   // `open` closes the dialog at once; `mode` is kept until the exit animation ends.
   const [open, setOpen] = useState(false);
@@ -44,19 +43,6 @@ export function useTicketDialog(workspace: Workspace, list: TicketList) {
     },
     [workspace.id],
   );
-
-  /** Customers offered in the form; the ticket's own customer stays selectable even if it was archived. */
-  const customerChoices = useMemo<TicketCustomerChoice[]>(() => {
-    const active = customers
-      .filter((c) => !c.archived)
-      .map((c) => ({ id: c.id, name: c.name }));
-    if (!current || active.some((c) => c.id === current.customerId))
-      return active;
-    return [
-      { id: current.customerId, name: current.customerName ?? "Customer" },
-      ...active,
-    ];
-  }, [customers, current]);
 
   /** Returns a message for a failure, or refreshes the list after a success. */
   async function settle<T>(result: ApiResult<T>) {
@@ -118,7 +104,7 @@ export function useTicketDialog(workspace: Workspace, list: TicketList) {
     setOpen,
     current,
     setCurrent,
-    customerChoices,
+    searchCustomers,
     loadContacts,
     writable: canWriteTickets(workspace.role),
     dialogOpen:

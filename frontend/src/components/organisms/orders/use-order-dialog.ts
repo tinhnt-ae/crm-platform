@@ -1,9 +1,10 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import type { OrderCustomerChoice } from "@/components/molecules/order-form";
 import type { OrderList } from "@/components/organisms/orders/use-order-list";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import type { ApiResult } from "@/lib/api/call";
+import { getCustomerChoice, type CustomerChoice } from "@/lib/api/contacts";
 import {
   archiveOrder,
   canWriteOrders,
@@ -17,7 +18,7 @@ import type { Workspace } from "@/lib/api/workspaces";
 
 type Mode =
   | { kind: "idle" }
-  | { kind: "create"; dealId?: string; customerId?: string }
+  | { kind: "create"; dealId?: string; customer?: CustomerChoice }
   | { kind: "view"; id: string }
   | { kind: "edit"; id: string };
 
@@ -26,26 +27,14 @@ export function useOrderDialog(workspace: Workspace, list: OrderList) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { customers, load, loadSummary, setNotice } = list;
+  const { load, loadSummary, setNotice } = list;
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   // `open` closes the dialog at once; `mode` is kept until the exit animation ends.
   const [open, setOpen] = useState(false);
   // The order shown in the dialog, kept while the list behind it refreshes.
   const [current, setCurrent] = useState<Order>();
   const writable = canWriteOrders(workspace.role);
-
-  /** Customers offered in the form; the order's own customer stays selectable even if it was archived. */
-  const customerChoices = useMemo<OrderCustomerChoice[]>(() => {
-    const active = customers
-      .filter((c) => !c.archived)
-      .map((c) => ({ id: c.id, name: c.name }));
-    if (!current || active.some((c) => c.id === current.customerId))
-      return active;
-    return [
-      { id: current.customerId, name: current.customerName ?? "Customer" },
-      ...active,
-    ];
-  }, [customers, current]);
+  const searchCustomers = useCustomerSearch(workspace.id);
 
   /** Returns a message for a failure, or refreshes the list and the totals after a success. */
   async function settle<T>(result: ApiResult<T>) {
@@ -90,7 +79,7 @@ export function useOrderDialog(workspace: Workspace, list: OrderList) {
     setMode({ kind: "idle" });
   }
 
-  function startCreate(deal?: { dealId: string; customerId: string }) {
+  function startCreate(deal?: { dealId: string; customer: CustomerChoice }) {
     setCurrent(undefined);
     setMode({ kind: "create", ...deal });
     setOpen(true);
@@ -104,11 +93,17 @@ export function useOrderDialog(workspace: Workspace, list: OrderList) {
     if (dealLink.current || !fromDeal || !fromCustomer) return;
     dealLink.current = true;
     if (writable) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      startCreate({ dealId: fromDeal, customerId: fromCustomer });
+      void getCustomerChoice(workspace.id, fromCustomer).then((result) =>
+        startCreate({
+          dealId: fromDeal,
+          customer: result.ok
+            ? result.data
+            : { id: fromCustomer, name: "Customer", archived: false },
+        }),
+      );
     }
     router.replace(pathname);
-  }, [fromDeal, fromCustomer, writable, pathname, router]);
+  }, [fromDeal, fromCustomer, writable, workspace.id, pathname, router]);
 
   function view(order: Order) {
     setCurrent(order);
@@ -122,7 +117,7 @@ export function useOrderDialog(workspace: Workspace, list: OrderList) {
     setOpen,
     current,
     setCurrent,
-    customerChoices,
+    searchCustomers,
     writable,
     dialogOpen:
       open && mode.kind !== "idle" && (mode.kind === "create" || !!current),

@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickCustomer, searchIn } from "./customer-picker";
 import { WorkspaceContacts } from "@/components/organisms/contacts/workspace-contacts";
 import type { Contact } from "@/lib/api/contacts";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -17,6 +18,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 const api = vi.hoisted(() => ({
   listContacts: vi.fn(),
   listCustomerChoices: vi.fn(),
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
   createContact: vi.fn(),
   updateContact: vi.fn(),
   archiveContact: vi.fn(),
@@ -74,6 +77,7 @@ const renderAs = async (role: Role, items: Contact[]) => {
 beforeEach(() => {
   vi.clearAllMocks();
   api.listCustomerChoices.mockResolvedValue(ok(choices));
+  api.searchCustomerChoices.mockImplementation(searchIn(choices));
 });
 
 describe("WorkspaceContacts", () => {
@@ -88,6 +92,17 @@ describe("WorkspaceContacts", () => {
     expect(await screen.findByText("Ann")).toBeInTheDocument();
     expect(screen.getByText("CTO")).toBeInTheDocument();
     expect(screen.getAllByText("Globex").length).toBeGreaterThan(0);
+  });
+
+  it("names a customer that is not among the first ones", async () => {
+    api.getCustomerChoice.mockResolvedValue(
+      ok({ id: "c101", name: "Zeta Studio", archived: false }),
+    );
+    await renderAs("SALES", [contact("p1", "Ann", { customerId: "c101" })]);
+    expect(screen.getAllByText("Zeta Studio").length).toBeGreaterThan(0);
+    expect(api.getCustomerChoice).toHaveBeenCalledWith("w1", "c101");
+    fireEvent.click(screen.getByRole("button", { name: "Edit Ann" }));
+    expect(screen.getByLabelText("Customer")).toHaveValue("Zeta Studio");
   });
 
   it("shows an empty state with an add action", async () => {
@@ -137,9 +152,7 @@ describe("WorkspaceContacts", () => {
     expect(
       within(form).queryByRole("option", { name: /Old Co/ }),
     ).not.toBeInTheDocument();
-    fireEvent.change(within(form).getByLabelText("Customer"), {
-      target: { value: "c2" },
-    });
+    await pickCustomer(form, "Customer", "Initech");
     fireEvent.change(within(form).getByLabelText("Name"), {
       target: { value: "Ann" },
     });
@@ -174,9 +187,7 @@ describe("WorkspaceContacts", () => {
     api.createContact.mockResolvedValue(fail(409, "customer_archived", "x"));
     fireEvent.click(screen.getAllByRole("button", { name: "Add contact" })[0]);
     const form = screen.getByRole("form", { name: "Add a contact" });
-    fireEvent.change(within(form).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(form, "Customer", "Globex");
     fireEvent.change(within(form).getByLabelText("Name"), {
       target: { value: "Ann" },
     });
@@ -192,10 +203,8 @@ describe("WorkspaceContacts", () => {
     api.updateContact.mockResolvedValue(ok(contact("p1", "Ann B")));
     fireEvent.click(screen.getByRole("button", { name: "Edit Ann" }));
     const form = screen.getByRole("form", { name: "Edit Ann" });
-    expect(within(form).getByLabelText("Customer")).toHaveValue("c1");
-    fireEvent.change(within(form).getByLabelText("Customer"), {
-      target: { value: "c2" },
-    });
+    expect(within(form).getByLabelText("Customer")).toHaveValue("Globex");
+    await pickCustomer(form, "Customer", "Initech");
     fireEvent.change(within(form).getByLabelText("Name"), {
       target: { value: "Ann B" },
     });
@@ -256,14 +265,12 @@ describe("WorkspaceContacts", () => {
   it("filters by customer and preselects it when adding", async () => {
     await renderAs("OWNER", []);
     api.listContacts.mockResolvedValue(ok(page([])));
-    fireEvent.change(screen.getByLabelText("Filter by customer"), {
-      target: { value: "c2" },
-    });
+    await pickCustomer(document.body, "Filter by customer", "Initech");
     await screen.findByText(/Add who you talk to at this customer/);
     expect(api.listContacts).toHaveBeenLastCalledWith("w1", "ACTIVE", "c2", 0);
     fireEvent.click(screen.getAllByRole("button", { name: "Add contact" })[0]);
     const form = screen.getByRole("form", { name: "Add a contact" });
-    expect(within(form).getByLabelText("Customer")).toHaveValue("c2");
+    expect(within(form).getByLabelText("Customer")).toHaveValue("Initech");
   });
 
   it("pages through a long list", async () => {

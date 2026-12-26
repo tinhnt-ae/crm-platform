@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickCustomer, searchIn } from "./customer-picker";
 import { WorkspaceOrders } from "@/components/organisms/orders/workspace-orders";
 import type { Order } from "@/lib/api/orders";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -34,7 +35,10 @@ vi.mock("@/lib/api/orders", async (original) => ({
   ...(await original<typeof import("@/lib/api/orders")>()),
   ...api,
 }));
-const contacts = vi.hoisted(() => ({ listCustomerChoices: vi.fn() }));
+const contacts = vi.hoisted(() => ({
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
+}));
 vi.mock("@/lib/api/contacts", async (original) => ({
   ...(await original<typeof import("@/lib/api/contacts")>()),
   ...contacts,
@@ -100,8 +104,8 @@ beforeEach(() => {
       fulfilledThisMonth: 3,
     }),
   );
-  contacts.listCustomerChoices.mockResolvedValue(
-    ok([
+  contacts.searchCustomerChoices.mockImplementation(
+    searchIn([
       { id: "c1", name: "Globex", archived: false },
       { id: "c2", name: "Old Co", archived: true },
     ]),
@@ -139,9 +143,7 @@ describe("WorkspaceOrders", () => {
     fireEvent.click(within(tabs).getByRole("button", { name: /^Paid/ }));
     await waitFor(() => expect(lastFilters().status).toBe("PAID"));
     expect(api.listOrders.mock.calls.at(-1)![2]).toBe(0);
-    fireEvent.change(screen.getByLabelText("Filter by customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(document.body, "Filter by customer", "Globex");
     await waitFor(() => expect(lastFilters().customerId).toBe("c1"));
   });
 
@@ -267,9 +269,7 @@ describe("WorkspaceOrders", () => {
       within(dialog).queryByRole("option", { name: "Old Co" }),
     ).not.toBeInTheDocument();
 
-    fireEvent.change(within(dialog).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(dialog, "Customer", "Globex");
     fireEvent.change(within(dialog).getByLabelText("Product name, item 1"), {
       target: { value: "  Chair " },
     });
@@ -373,11 +373,14 @@ describe("WorkspaceOrders", () => {
 
   it("opens the form for a won deal from the link, with its customer fixed, and sends the deal", async () => {
     nav.params = new URLSearchParams("dealId=d1&customerId=c1");
+    contacts.getCustomerChoice.mockResolvedValue(
+      ok({ id: "c1", name: "Globex", archived: false }),
+    );
     api.listOrders.mockResolvedValue(page([]));
     render(<WorkspaceOrders workspace={workspace("SALES")} />);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText("Customer")).toBeDisabled();
-    expect(within(dialog).getByLabelText("Customer")).toHaveValue("c1");
+    expect(within(dialog).getByLabelText("Customer")).toHaveValue("Globex");
     expect(nav.replace).toHaveBeenCalledWith("/workspaces/w1/orders");
     fireEvent.change(within(dialog).getByLabelText("Product name, item 1"), {
       target: { value: "Setup" },

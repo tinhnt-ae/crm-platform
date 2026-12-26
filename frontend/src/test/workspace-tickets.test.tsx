@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pickCustomer, searchIn } from "./customer-picker";
 import { WorkspaceTickets } from "@/components/organisms/tickets/workspace-tickets";
 import type { Ticket, TicketMessage } from "@/lib/api/tickets";
 import type { Role, Workspace } from "@/lib/api/workspaces";
@@ -28,7 +29,8 @@ vi.mock("@/lib/api/tickets", async (original) => ({
   ...api,
 }));
 const contacts = vi.hoisted(() => ({
-  listCustomerChoices: vi.fn(),
+  searchCustomerChoices: vi.fn(),
+  getCustomerChoice: vi.fn(),
   listContacts: vi.fn(),
 }));
 vi.mock("@/lib/api/contacts", async (original) => ({
@@ -105,8 +107,8 @@ const lastFilters = () => api.listTickets.mock.calls.at(-1)![1];
 beforeEach(() => {
   vi.clearAllMocks();
   members.listMembers.mockResolvedValue(ok(team));
-  contacts.listCustomerChoices.mockResolvedValue(
-    ok([
+  contacts.searchCustomerChoices.mockImplementation(
+    searchIn([
       { id: "c1", name: "Globex", archived: false },
       { id: "c2", name: "Old Co", archived: true },
     ]),
@@ -186,9 +188,7 @@ describe("WorkspaceTickets", () => {
       target: { value: "unassigned" },
     });
     await waitFor(() => expect(lastFilters().assignee).toBe("unassigned"));
-    fireEvent.change(screen.getByLabelText("Filter by customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(document.body, "Filter by customer", "Globex");
     await waitFor(() => expect(lastFilters().customerId).toBe("c1"));
     expect(api.listTickets.mock.calls.at(-1)![2]).toBe(0);
   });
@@ -228,17 +228,10 @@ describe("WorkspaceTickets", () => {
     fireEvent.change(within(dialog).getByLabelText("Subject"), {
       target: { value: "  New one " },
     });
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("option", { name: "Globex" }),
-      ).toBeInTheDocument(),
-    );
     expect(
       within(dialog).queryByRole("option", { name: "Old Co" }),
     ).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(dialog, "Customer", "Globex");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Open ticket" }),
     );
@@ -282,14 +275,7 @@ describe("WorkspaceTickets", () => {
     fireEvent.change(within(dialog).getByLabelText("Subject"), {
       target: { value: "Keep me" },
     });
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("option", { name: "Globex" }),
-      ).toBeInTheDocument(),
-    );
-    fireEvent.change(within(dialog).getByLabelText("Customer"), {
-      target: { value: "c1" },
-    });
+    await pickCustomer(dialog, "Customer", "Globex");
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Open ticket" }),
     );

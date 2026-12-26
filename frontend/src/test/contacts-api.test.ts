@@ -14,7 +14,9 @@ import {
   contactErrorMessage,
   createContact,
   listContacts,
+  getCustomerChoice,
   listCustomerChoices,
+  searchCustomerChoices,
   updateContact,
 } from "@/lib/api/contacts";
 
@@ -88,8 +90,8 @@ describe("contacts api module", () => {
         data: {
           items: [
             init.params.query.status === "ACTIVE"
-              ? { id: "a", name: "Live Co" }
-              : { id: "b", name: "Old Co" },
+              ? { id: "a", name: "Live Co", status: "ACTIVE" }
+              : { id: "b", name: "Old Co", status: "ARCHIVED" },
           ],
         },
         response: { status: 200 },
@@ -101,6 +103,49 @@ describe("contacts api module", () => {
         { id: "a", name: "Live Co", archived: false },
         { id: "b", name: "Old Co", archived: true },
       ],
+    });
+  });
+
+  it("searches active customers with the text, and archived ones only when asked", async () => {
+    client.GET.mockResolvedValue({
+      data: {
+        total: 30,
+        items: [
+          { id: "a", name: "Lan", status: "ACTIVE", email: "lan@a.test" },
+        ],
+      },
+      response: { status: 200 },
+    });
+    expect(await searchCustomerChoices("w1", "  lan ")).toEqual({
+      ok: true,
+      data: {
+        more: true,
+        choices: [
+          { id: "a", name: "Lan", archived: false, detail: "lan@a.test" },
+        ],
+      },
+    });
+    const queries = () =>
+      client.GET.mock.calls.map(([, init]) => init.params.query);
+    expect(queries()).toEqual([
+      { page: 0, status: "ACTIVE", size: 20, q: "lan" },
+    ]);
+    client.GET.mockClear();
+    await searchCustomerChoices("w1", "", true);
+    expect(queries()).toEqual([
+      { page: 0, status: "ACTIVE", size: 20, q: undefined },
+      { page: 0, status: "ARCHIVED", size: 20, q: undefined },
+    ]);
+  });
+
+  it("reads one customer by id", async () => {
+    client.GET.mockResolvedValue({
+      data: { id: "b", name: "Old Co", status: "ARCHIVED" },
+      response: { status: 200 },
+    });
+    expect(await getCustomerChoice("w1", "b")).toEqual({
+      ok: true,
+      data: { id: "b", name: "Old Co", archived: true, detail: undefined },
     });
   });
 

@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { SelectField } from "@/components/molecules/select-field";
+import { CustomerField } from "@/components/molecules/customer-field";
+import type { CustomerSearch } from "@/components/molecules/customer-combobox";
 import { FormFooter } from "@/components/molecules/form-footer";
 import { useCustomerContacts } from "@/hooks/use-customer-contacts";
 import { useFormRequest } from "@/hooks/use-form-request";
@@ -15,13 +17,13 @@ import {
   type DealInput,
   type DealStage,
 } from "@/lib/api/deals";
+import type { CustomerChoice } from "@/lib/api/contacts";
 import {
   validateDealAmount,
   validateDealCustomer,
   validateDealTitle,
 } from "@/lib/validation";
 
-export type DealCustomerChoice = { id: string; name: string };
 export type DealContactChoice = { id: string; name: string };
 
 export type DealFormValues = { input: DealInput; stage: DealStage };
@@ -29,7 +31,10 @@ export type DealFormValues = { input: DealInput; stage: DealStage };
 type DealFormProps = {
   label: string;
   submitLabel: string;
-  customers: DealCustomerChoice[];
+  /** Finds the customers to choose from. */
+  searchCustomers: CustomerSearch;
+  /** The customer the record has now; it stays chosen even when archived. */
+  initialCustomer?: CustomerChoice | null;
   owners: OwnerChoice[];
   /** Contacts of one customer, loaded by the caller. Resolves to null when they could not be read. */
   loadContacts: (customerId: string) => Promise<DealContactChoice[] | null>;
@@ -47,7 +52,8 @@ type DealFormProps = {
 export function DealForm({
   label,
   submitLabel,
-  customers,
+  searchCustomers,
+  initialCustomer = null,
   owners,
   loadContacts,
   initial,
@@ -58,7 +64,8 @@ export function DealForm({
 }: DealFormProps) {
   const start = initial?.input;
   const [title, setTitle] = useState(start?.title ?? "");
-  const [customerId, setCustomerId] = useState(start?.customerId ?? "");
+  const [customer, setCustomer] = useState(initialCustomer);
+  const customerId = customer?.id ?? "";
   const [contactId, setContactId] = useState(start?.contactId ?? "");
   // A current owner who left the workspace is not offered; saving then clears the owner.
   const [ownerId, setOwnerId] = useState(
@@ -136,17 +143,14 @@ export function DealForm({
             }}
           />
         </div>
-        <SelectField
+        <CustomerField
           id="deal-customer"
-          name="customerId"
-          label="Customer"
           required
-          empty="Choose a customer"
+          search={searchCustomers}
           error={customerError}
-          value={customerId}
-          options={customers.map((c) => ({ value: c.id, label: c.name }))}
-          onValue={(id) => {
-            setCustomerId(id);
+          value={customer}
+          onValue={(next) => {
+            setCustomer(next);
             clearContacts();
             setContactId("");
             setCustomerError(undefined);

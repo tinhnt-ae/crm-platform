@@ -11,6 +11,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.text.Normalizer
 import java.util.UUID
 import kotlin.test.assertEquals
 
@@ -215,5 +216,31 @@ class CustomerApiTests(
     total("0%").andExpect(jsonPath("$.total").value(1))
     total("  ").andExpect(jsonPath("$.total").value(4))
     api.list(owner.token, ws, "?q=" + "x".repeat(101)).andExpect(status().isBadRequest)
+  }
+
+  @Test
+  fun `the search ignores Vietnamese accents, in the text and in the records`() {
+    val t = team()
+    listOf("Nguyễn Thị Ánh", "ĐẶNG Văn Đức", "Tran Van Nam").forEach {
+      api.create(t.owner.token, t.workspaceId, mapOf("name" to it)).andExpect(status().isCreated)
+    }
+
+    fun finds(
+      q: String,
+      name: String,
+    ) = api
+      .list(t.owner.token, t.workspaceId, "?q=$q")
+      .andExpect(jsonPath("$.total").value(1))
+      .andExpect(jsonPath("$.items[0].name").value(name))
+
+    finds("nguyen", "Nguyễn Thị Ánh")
+    finds("NGUYỄN", "Nguyễn Thị Ánh")
+    finds("thi anh", "Nguyễn Thị Ánh")
+    finds("dang", "ĐẶNG Văn Đức")
+    finds("đặng", "ĐẶNG Văn Đức")
+    finds("duc", "ĐẶNG Văn Đức")
+    finds("trần", "Tran Van Nam")
+    // Typed as letters followed by separate accent marks, as some keyboards and files do.
+    finds(Normalizer.normalize("nguyễn", Normalizer.Form.NFD), "Nguyễn Thị Ánh")
   }
 }

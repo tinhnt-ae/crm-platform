@@ -14,7 +14,8 @@ export function LeadDialog({
   owners: OwnerChoice[];
   actions: LeadActions;
 }) {
-  const { customers, mode, setMode, open, setOpen, save, convert } = actions;
+  const { searchCustomers, mode, setMode, open, setOpen, save, convert } =
+    actions;
   const editing =
     mode.kind === "edit" ? items.find((l) => l.id === mode.id) : undefined;
   const converting =
@@ -49,7 +50,7 @@ export function LeadDialog({
             key={converting.id}
             leadName={converting.name}
             customerName={converting.company || converting.name}
-            customers={customers}
+            searchCustomers={searchCustomers}
             onSubmit={convert}
             onCancel={() => setOpen(false)}
           />

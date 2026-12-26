@@ -5,7 +5,7 @@ import { Contact as ContactIcon, Plus } from "lucide-react";
 
 import { Button } from "@/components/atoms/button";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
-import { Select } from "@/components/atoms/select";
+import { CustomerCombobox } from "@/components/molecules/customer-combobox";
 import {
   FILTER,
   RecordListEmpty,
@@ -20,6 +20,7 @@ import { ContactDialog } from "@/components/organisms/contacts/contact-dialog";
 import { ContactTable } from "@/components/organisms/contacts/contact-table";
 import { useContactActions } from "@/components/organisms/contacts/use-contact-actions";
 import { useContactList } from "@/components/organisms/contacts/use-contact-list";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import { CONTACTS_PAGE_SIZE, type ContactStatus } from "@/lib/api/contacts";
 import type { Workspace } from "@/lib/api/workspaces";
 
@@ -40,10 +41,13 @@ export function WorkspaceContacts({ workspace }: { workspace: Workspace }) {
     setPage,
     load,
     customers,
-    customerId,
-    setCustomerId,
+    customer,
+    setCustomer,
+    searchCustomers,
   } = list;
   const { writable } = actions;
+  // A contact is added to an active customer; the filter also offers archived ones.
+  const searchActive = useCustomerSearch(workspace.id);
 
   function narrow(change: () => void) {
     change();
@@ -71,7 +75,7 @@ export function WorkspaceContacts({ workspace }: { workspace: Workspace }) {
   const shown = state.status;
   const hasActiveCustomer = customers.some((c) => !c.archived);
   const canAdd = writable && hasActiveCustomer;
-  const filtered = customerId !== "";
+  const filtered = customer !== null;
 
   const createButton = canAdd ? (
     <Button onClick={actions.startCreate}>
@@ -105,25 +109,22 @@ export function WorkspaceContacts({ workspace }: { workspace: Workspace }) {
           />
         }
       >
-        <Select
+        <CustomerCombobox
           aria-label="Filter by customer"
           className={cn(FILTER, "max-md:col-span-full md:w-48")}
-          value={customerId}
-          onChange={(e) => narrow(() => setCustomerId(e.target.value))}
-        >
-          <option value="">All customers</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.archived ? `${c.name} (archived)` : c.name}
-            </option>
-          ))}
-        </Select>
+          placeholder="All customers"
+          clearable
+          search={searchCustomers}
+          value={customer}
+          onValue={(next) => narrow(() => setCustomer(next))}
+        />
       </RecordListToolbar>
       <RecordListNotice>{notice}</RecordListNotice>
       <ContactDialog
         items={items}
         customers={customers}
-        customerId={customerId}
+        customer={customer}
+        searchCustomers={searchActive}
         actions={actions}
       />
       {items.length === 0 ? (

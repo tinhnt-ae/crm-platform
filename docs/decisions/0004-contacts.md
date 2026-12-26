@@ -15,5 +15,5 @@ Status: accepted. Builds on [0002](0002-workspaces.md); mirrors the customer mod
 
 ## Known limitations
 
-- The frontend customer picker and filter load one page of up to 100 active and 100 archived customers. A workspace with more customers needs a search-as-you-type picker.
+- The frontend customer picker and filter search on the server as you type (`q` of the customers list) and show the first 20 matches of each status. Lead, ticket and activity searches still tell accents apart.
 - A customer archived while a contact form is open is only detected on submit (409).

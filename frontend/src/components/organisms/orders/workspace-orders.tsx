@@ -6,7 +6,7 @@ import { Plus, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import { SegmentedControl } from "@/components/atoms/segmented-control";
-import { Select } from "@/components/atoms/select";
+import { CustomerCombobox } from "@/components/molecules/customer-combobox";
 import {
   FILTER,
   RecordListEmpty,
@@ -38,13 +38,13 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
   const {
     state,
     summary,
-    customers,
+    searchCustomers,
     refreshing,
     notice,
     tab,
     setTab,
-    customerId,
-    setCustomerId,
+    customer,
+    setCustomer,
     searchText,
     setSearchText,
     search,
@@ -76,7 +76,7 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
   }
 
   const { items, total, counts } = state.data;
-  const filtered = customerId !== "" || search !== "";
+  const filtered = customer !== null || search !== "";
   const createButton = writable ? (
     <Button onClick={() => dialog.startCreate()}>
       <Plus aria-hidden="true" />
@@ -137,19 +137,15 @@ export function WorkspaceOrders({ workspace }: { workspace: Workspace }) {
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
-        <Select
+        <CustomerCombobox
           aria-label="Filter by customer"
           className={cn(FILTER, "md:w-44")}
-          value={customerId}
-          onChange={(e) => narrow(() => setCustomerId(e.target.value))}
-        >
-          <option value="">All customers</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+          placeholder="All customers"
+          clearable
+          search={searchCustomers}
+          value={customer}
+          onValue={(next) => narrow(() => setCustomer(next))}
+        />
       </RecordListToolbar>
       <RecordListNotice>{notice}</RecordListNotice>
       <OrderDialog workspace={workspace} list={list} dialog={dialog} />

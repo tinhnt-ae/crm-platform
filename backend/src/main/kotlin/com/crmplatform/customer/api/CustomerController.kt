@@ -51,7 +51,7 @@ class CustomerController(
   @Operation(
     summary =
       "List customers, sorted by name (any member). Defaults to ACTIVE customers. `q` (at most 100 characters) " +
-        "keeps those whose name, email, phone or company contains it, ignoring case.",
+        "keeps those whose name, email, phone or company contains it, ignoring case and accents.",
     responses = [
       ApiResponse(responseCode = "200", description = "OK"),
       ApiResponse(

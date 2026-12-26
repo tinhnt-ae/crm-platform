@@ -1,14 +1,14 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
 import type {
   DealContactChoice,
-  DealCustomerChoice,
   DealFormValues,
 } from "@/components/molecules/deal-form";
 import type { DealBoardState } from "@/components/organisms/deals/use-deal-board";
+import { useCustomerSearch } from "@/hooks/use-customer-search";
 import type { ApiResult } from "@/lib/api/call";
-import { listContacts, listCustomerChoices } from "@/lib/api/contacts";
+import { listContacts } from "@/lib/api/contacts";
 import {
   archiveDeal,
   changeDealStage,
@@ -29,21 +29,10 @@ type Mode =
 export function useDealDialog(workspace: Workspace, board: DealBoardState) {
   const router = useRouter();
   const { load, setNotice } = board;
-  const [customers, setCustomers] = useState<DealCustomerChoice[]>([]);
+  const searchCustomers = useCustomerSearch(workspace.id);
   const [mode, setMode] = useState<Mode>({ kind: "idle" });
   // `open` closes the dialog at once; `mode` is kept until the exit animation ends.
   const [open, setOpen] = useState(false);
-
-  const loadCustomers = useCallback(async () => {
-    const result = await listCustomerChoices(workspace.id);
-    if (result.ok) {
-      setCustomers(
-        result.data
-          .filter((c) => !c.archived)
-          .map((c) => ({ id: c.id, name: c.name })),
-      );
-    }
-  }, [workspace.id]);
 
   const loadContacts = useCallback(
     async (customerId: string): Promise<DealContactChoice[] | null> => {
@@ -54,18 +43,6 @@ export function useDealDialog(workspace: Workspace, board: DealBoardState) {
     },
     [workspace.id],
   );
-
-  /** Customers offered in the form; the deal's own customer stays selectable even if it was archived. */
-  const customerChoices = useMemo(() => {
-    if (mode.kind !== "edit") return customers;
-    const own = mode.deal;
-    return customers.some((c) => c.id === own.customerId)
-      ? customers
-      : [
-          { id: own.customerId, name: own.customerName ?? "Customer" },
-          ...customers,
-        ];
-  }, [customers, mode]);
 
   async function settle(result: ApiResult<unknown>) {
     if (result.ok) {
@@ -125,13 +102,11 @@ export function useDealDialog(workspace: Workspace, board: DealBoardState) {
   function startCreate(stage: DealStage = "PROSPECTING") {
     setMode({ kind: "create", stage });
     setOpen(true);
-    void loadCustomers();
   }
 
   function startEdit(deal: Deal) {
     setMode({ kind: "edit", deal });
     setOpen(true);
-    void loadCustomers();
   }
 
   return {
@@ -139,7 +114,7 @@ export function useDealDialog(workspace: Workspace, board: DealBoardState) {
     setMode,
     setOpen,
     formOpen: open && mode.kind !== "idle",
-    customerChoices,
+    searchCustomers,
     loadContacts,
     save,
     archive,
