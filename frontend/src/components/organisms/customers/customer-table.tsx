@@ -85,8 +85,10 @@ function CustomerRow({
           {customer.name}
         </PersonCell>
       </RecordCell>
-      <RecordCell className="max-md:hidden">
-        {customer.company || muted}
+      <RecordCell className="max-md:hidden md:max-w-0 md:min-w-32">
+        <span className="block truncate" title={customer.company || undefined}>
+          {customer.company || muted}
+        </span>
       </RecordCell>
       <RecordCell className="max-lg:hidden">
         {customer.phone || muted}

@@ -116,6 +116,22 @@ export const formatMoney = (amount: number | null | undefined) => {
   return (Number.isInteger(value) ? WHOLE : CENTS).format(value);
 };
 
+const SHORT_FROM = 1_000_000;
+const SHORT = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+  // Cut, not rounded: $999,999,999.99 must not read as $1B.
+  roundingMode: "trunc",
+});
+/** `$1.25M` or `$999.99M` from a million up, and the full amount below that. For tight places only. */
+export const formatMoneyShort = (amount: number | null | undefined) =>
+  Math.abs(amount ?? 0) >= SHORT_FROM
+    ? SHORT.format(amount ?? 0)
+    : formatMoney(amount);
+
 const SHORT_DATE = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "2-digit",

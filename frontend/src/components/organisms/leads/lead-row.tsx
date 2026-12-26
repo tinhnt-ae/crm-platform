@@ -61,7 +61,11 @@ export function LeadRow({
           {lead.name}
         </PersonCell>
       </RecordCell>
-      <RecordCell className="max-md:hidden">{lead.company || muted}</RecordCell>
+      <RecordCell className="max-md:hidden md:max-w-0 md:min-w-32">
+        <span className="block truncate" title={lead.company || undefined}>
+          {lead.company || muted}
+        </span>
+      </RecordCell>
       <RecordCell className="max-lg:hidden">
         {sourceLabel(lead.source)}
       </RecordCell>

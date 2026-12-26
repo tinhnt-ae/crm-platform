@@ -16,6 +16,7 @@ import {
   dealErrorMessage,
   formatCloseDate,
   formatMoney,
+  formatMoneyShort,
   getBoard,
   moveInBoard,
   UNASSIGNED,
@@ -109,6 +110,15 @@ describe("deals api module", () => {
     expect(formatMoney(4200)).toBe("$4,200");
     expect(formatMoney(4200.5)).toBe("$4,200.50");
     expect(formatMoney(null)).toBe("$0");
+  });
+
+  it("shortens only large amounts, and never rounds them up", () => {
+    expect(formatMoneyShort(null)).toBe("$0");
+    expect(formatMoneyShort(999_999.99)).toBe("$999,999.99");
+    expect(formatMoneyShort(1_000_000)).toBe("$1M");
+    expect(formatMoneyShort(1_250_000)).toBe("$1.25M");
+    expect(formatMoneyShort(999_999_999.99)).toBe("$999.99M");
+    expect(formatMoneyShort(1_999_999_999.98)).toBe("$1.99B");
     expect(formatCloseDate("2027-01-05")).toBe("Jan 05");
     expect(formatCloseDate("2026-12-31")).toBe("Dec 31");
   });

@@ -2,15 +2,11 @@
 
 import { Plus } from "lucide-react";
 
+import { Amount } from "@/components/molecules/amount";
 import { Button } from "@/components/atoms/button";
 import { DealCard } from "@/components/molecules/deal-card";
 import type { DropPoint } from "@/components/organisms/deals/use-card-motion";
-import {
-  formatMoney,
-  stageLabel,
-  type Deal,
-  type DealColumn,
-} from "@/lib/api/deals";
+import { stageLabel, type Deal, type DealColumn } from "@/lib/api/deals";
 import { cn } from "cn";
 
 type KanbanColumnProps = {
@@ -86,7 +82,7 @@ export function KanbanColumn({
           {column.count}
         </span>
         <span className="text-muted-foreground tabular-nums max-md:ml-auto md:order-last md:w-full">
-          {formatMoney(column.total)}
+          <Amount value={column.total} />
         </span>
         {writable ? (
           <Button
