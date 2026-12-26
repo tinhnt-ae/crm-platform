@@ -57,4 +57,4 @@ Follow: analyze requirements → inspect repo and conventions → plan → get p
 - Don't claim verification you didn't run; report test results accurately.
 - Don't commit or push without explicit authorization.
 - Document important architectural decisions in `docs/decisions/`.
-- Harness skills in `.claude/skills/`: `implement-feature` (uses the `requirements-analyst`, `pre-review-verifier` and `code-reviewer` agents), `implement-ui`, `review-code`, `generate-tests`, `investigate-bug`. Skills should encode workflows, not duplicate project docs. Rules scoped by path are in `.claude/rules/`.
+- Harness skills in `.claude/skills/`: `implement-feature` (uses the `requirements-analyst`, `pre-review-verifier` and `code-reviewer` agents), `implement-ui` (with `ui-design`, `ui-motion` and `review-ui`), `review-code`, `generate-tests`, `investigate-bug`. Skills should encode workflows, not duplicate project docs. Rules scoped by path are in `.claude/rules/`.
